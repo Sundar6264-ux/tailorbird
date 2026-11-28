@@ -1,0 +1,66 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Applications{% endblock %}
+{% block body %}
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <h1 class="fk-h1">Applications</h1>
+    <a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('ws_add_jobs') }}">+ Add jobs by hand</a>
+  </div>
+  {% if notice %}<div class="fk-alert fk-alert--{{ notice_tone }}" role="{{ 'alert' if notice_tone == 'error' else 'status' }}" style="margin-top: 16px;">{{ notice }}</div>{% endif %}
+  {% if counts.get('draft_created') %}
+    <div class="fk-form" style="margin-top: 16px;">
+      <div><a class="fk-btn fk-btn--primary fk-btn--sm" href="{{ url_for('ws_start_drafts') }}">Start tailoring for {{ counts.get('draft_created') }} draft{{ 's' if counts.get('draft_created') != 1 }}</a>
+        <span class="fk-hint">Choose the drafts and the run settings first. Needs your Tailorbird API key unlocked.</span></div>
+    </div>
+  {% endif %}
+  {#- Updates as you type (owner request, 2026-10-01): the same page is fetched
+      and only #ws-results is swapped in, so the search box keeps focus, and the
+      address bar follows so a refresh or Back keeps the search. Apply still
+      works without JavaScript. -#}
+  <form class="ws-filters" method="get" action="{{ url_for('ws_applications') }}" role="search" aria-label="Filter applications"
+        hx-get="{{ url_for('ws_applications') }}" hx-select="#ws-results" hx-target="#ws-results" hx-swap="outerHTML"
+        hx-push-url="true" hx-trigger="input changed delay:300ms from:#f-q, change, submit">
+    <div class="fk-field"><label for="f-q">Employer or job title</label><input class="fk-input" id="f-q" name="q" type="search" value="{{ q }}" autocomplete="off"></div>
+    <div class="fk-field"><label for="f-s">Status</label>
+      <select class="fk-input" id="f-s" name="state"><option value="">Open and archived hidden</option><option value="ready" {{ 'selected' if state == 'ready' }}>Ready to apply{% if ready_total %} ({{ ready_total }}){% endif %}</option><option value="active" {{ 'selected' if state == 'active' }}>In progress</option><option value="followup" {{ 'selected' if state == 'followup' }}>Follow-up due{% if followups_due %} ({{ followups_due }}){% endif %}</option>
+        {% for s in state_choices %}<option value="{{ s }}" {{ 'selected' if state == s }}>{{ state_label(s) }}{% if counts.get(s) %} ({{ counts[s] }}){% endif %}</option>{% endfor %}</select></div>
+    <div class="fk-field"><label for="f-o">Sort by</label>
+      <select class="fk-input" id="f-o" name="sort">{% for k, l in (('ready', 'Ready to apply first'), ('newest', 'Newest'), ('deadline', 'Deadline'), ('fit', 'Fit score'), ('status', 'Status')) %}<option value="{{ k }}" {{ 'selected' if sort == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div><button class="fk-btn fk-btn--secondary" type="submit">Apply</button></div>
+  </form>
+
+  <div id="ws-results">
+  {% macro pager(where, label) %}
+    {% if pages > 1 %}
+    <nav class="fk-actions" aria-label="Application pages{{ label }}" style="{{ where }} justify-content: center; align-items: center;">
+      {% if prev_url %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ prev_url }}" rel="prev">Previous</a>{% else %}<span class="fk-btn fk-btn--secondary fk-btn--sm" aria-disabled="true" style="opacity: 0.45; pointer-events: none;">Previous</span>{% endif %}
+      <span class="fk-hint">Page {{ page }} of {{ pages }}</span>
+      {% if next_url %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ next_url }}" rel="next">Next</a>{% else %}<span class="fk-btn fk-btn--secondary fk-btn--sm" aria-disabled="true" style="opacity: 0.45; pointer-events: none;">Next</span>{% endif %}
+    </nav>
+    {% endif %}
+  {% endmacro %}
+  {% if not rows %}
+    <div class="fk-form-card ws-empty">
+      {% if q or state %}<p><b>Nothing matches those filters.</b></p><p><a href="{{ url_for('ws_applications') }}">Clear filters</a></p>
+      {% else %}<p><b>No applications yet.</b></p><p>Find a job in Job Portal and press <b>Tailor and add to queue</b>. It shows up here, and Tailorbird starts on the resume. Found one somewhere else? <a href="{{ url_for('ws_add_jobs') }}">Add it by hand</a>.</p>
+      <a class="fk-btn fk-btn--primary" href="{{ url_for('ws_jobs') }}">Browse jobs</a>{% endif %}
+    </div>
+  {% else %}
+    <p class="fk-hint" role="status" style="margin-top: 16px;">Showing {{ first }} to {{ last }} of {{ total }}</p>
+    {{ pager("margin-top: 8px; margin-bottom: 8px;", ", top") }}
+    <ul class="ws-list" aria-label="Applications">
+    {% for r in rows %}
+      <li class="ws-row">
+        <a class="ws-row-main" href="{{ url_for('ws_application', app_id=r.id) }}">
+          <span class="ws-row-title">{{ r.title }}</span>
+          <span class="ws-row-sub">{{ r.employer }}{% if r.location %}, {{ r.location }}{% endif %}</span>
+        </a>
+        <span class="ws-chip ws-chip--{{ state_tone(r.state) }}">{{ state_label(r.state) }}</span>
+        {% set o = outreach_summary.get(r.id) %}
+        <span class="ws-row-meta">{% if r.fit_score is not none %}Keyword match {{ r.fit_score }}{% endif %}{% if r.deadline %} &middot; Due {{ r.deadline }}{% endif %} &middot; {{ r.updated_at | day }}{% if o %} &middot; {% if o.due %}<span class="ws-chip ws-chip--warn">Follow-up due</span>{% elif o.replies %}Replied{% else %}Reached out ({{ o.sent }}){% endif %}{% endif %}</span>
+      </li>
+    {% endfor %}
+    </ul>
+    {{ pager("margin-top: 16px;", "") }}
+  {% endif %}
+  </div>
+{% endblock %}

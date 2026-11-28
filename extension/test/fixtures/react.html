@@ -1,0 +1,6 @@
+<!doctype html><html><body><form><label for="n">Full name</label><input id="n" type="text"><label for="c">City</label><input id="c" type="text" autocomplete="address-level2">
+<pre id="state">{}</pre></form><script>
+  // a controlled input: the framework only believes what arrives through input events
+  var state = {};
+  ['n', 'c'].forEach(function (id) { var el = document.getElementById(id); el.addEventListener('input', function (e) { state[id] = e.target.value; document.getElementById('state').textContent = JSON.stringify(state); }); });
+</script></body></html>

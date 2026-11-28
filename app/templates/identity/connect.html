@@ -1,0 +1,14 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Create or connect a Flockara account{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow">Optional</p>
+  <h1 class="fk-h1">Create or connect a Flockara account</h1>
+  <p class="fk-lede" style="margin-top: 12px;">A Flockara account is one sign in for {% if source == 'tailorbird' %}Tailorbird and Job Portal{% elif source == 'jobportal' %}Job Portal and Tailorbird{% else %}Tailorbird and Job Portal{% endif %}. You can keep using your current login and skip this.</p>
+  <div class="fk-grid fk-grid--2" style="margin-top: 24px;">
+    <div class="fk-card"><h2 class="fk-h3">I am new to Flockara</h2><p>Create an account, then connect your existing login from the Product access page.</p>
+      <a class="fk-btn fk-btn--primary" href="{{ url_for('signup_page') }}">Create an account</a></div>
+    <div class="fk-card"><h2 class="fk-h3">I already have one</h2><p>Sign in, then connect this login. Both passwords are needed, so nobody can connect an account that is not theirs.</p>
+      <a class="fk-btn fk-btn--secondary" href="{{ url_for('signin_page') }}?next=/access">Sign in</a></div>
+  </div>
+  <p style="margin-top: 22px;"><a class="fk-link" href="{{ jobportal_origin ~ '/jobs' if source == 'jobportal' else url_for('login_page') }}" hx-boost="false">Not now, take me back <span class="fk-arrow" aria-hidden="true">&rarr;</span></a></p>
+{% endblock %}

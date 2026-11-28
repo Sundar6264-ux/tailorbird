@@ -1,0 +1,27 @@
+{% if not request_id %}
+  <p class="muted" style="margin-top: 0;">Enter your request ID above, then press Enter or click Continue.</p>
+{% elif not run %}
+  <div class="alert alert-error">No request found with that ID.</div>
+{% elif run.status == "running" %}
+  <div class="alert alert-info">
+    Still running ({{ run.jobs_total }} job{{ "" if run.jobs_total == 1 else "s" }}, started
+    {{ (run.created_at | string)[:16] }}) - {{ phase }}. Good things take a queue, you'll get an email when it's done.
+  </div>
+{% elif run.status == "done" %}
+  <div class="alert alert-success">
+    Done - {{ run.jobs_succeeded }} resume(s) emailed, {{ run.jobs_failed }} failed.
+    Started {{ run.created_at }}.
+  </div>
+{% elif run.status == "mail_failed" %}
+  <div class="alert alert-warning">
+    Tailoring finished ({{ run.jobs_succeeded }} resume(s), {{ run.jobs_failed }} failed)
+    but the email could not be delivered. Contact whoever runs this server, quoting this request ID.
+  </div>
+{% elif run.status == "error" %}
+  <div class="alert alert-error">
+    This run failed before finishing (started {{ run.created_at }}). Contact whoever runs this
+    server, quoting this request ID, if you'd like it retried.
+  </div>
+{% else %}
+  <div class="alert alert-info">Status: {{ run.status }}</div>
+{% endif %}

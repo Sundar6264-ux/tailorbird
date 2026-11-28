@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><style>.hide{display:none}.dropdown-container{display:none}</style></head><body>
+<h1>Lever location box, 2026-10-01</h1>
+<!-- Markup copied from jobs.lever.co/atomcomputing/.../apply; behaviour as Lever's /js/retrieveLocations.js: results on
+     keydown after 500 ms, a choice only through mousedown on a result (it writes the hidden selectedLocation), and
+     leaving the box while results show empties it. The hidden "No location found" text sits inside the label. -->
+<form id="app" onsubmit="window.__submitted=true;return false;">
+  <div><label for="email">Email</label><input id="email" type="text"></div>
+  <ul><li class="application-question"><label><div class="application-label">Current location</div>
+    <div class="application-field"><input class="location-input" data-qa="location-input" id="location-input" type="text" maxlength="100" name="location"><input id="selected-location" type="hidden" name="selectedLocation">
+      <div class="dropdown-container"><div class="dropdown-results"></div><div class="dropdown-no-results hide">No location found. Try entering a different location</div><div class="dropdown-loading-results hide">Loading</div></div>
+    </div></label></li></ul>
+  <button type="submit">Submit application</button>
+</form>
+<script>
+// Lever's location box, as /js/retrieveLocations.js behaves
+(function () {
+  var input = document.getElementById('location-input'), hidden = document.getElementById('selected-location');
+  var box = document.querySelector('.dropdown-container'), results = document.querySelector('.dropdown-results'), timer = null;
+  var places = [{ name: 'San Francisco, California, United States' }, { name: 'San Francisco, Cebu, Philippines' }, { name: 'South San Francisco, California, United States' }];
+  input.addEventListener('input', function () { box.style.display = 'block'; });
+  input.addEventListener('keydown', function () { clearTimeout(timer); timer = setTimeout(function () {
+    results.innerHTML = ''; var q = input.value.toLowerCase();
+    places.filter(function (p) { return p.name.toLowerCase().indexOf(q) !== -1; }).forEach(function (p, i) {
+      var d = document.createElement('div'); d.className = 'break-word dropdown-location width-full py1 px2'; d.id = 'location-' + i; d.textContent = p.name; results.appendChild(d); });
+  }, 500); });
+  input.addEventListener('blur', function () { if (box.style.display !== 'none' && box.style.display !== '') { box.style.display = 'none'; results.innerHTML = ''; input.value = ''; hidden.value = ''; } });
+  document.addEventListener('mousedown', function (e) { var t = e.target.closest && e.target.closest('.dropdown-location'); if (!t) return;
+    box.style.display = 'none'; input.value = t.textContent; hidden.value = JSON.stringify(places.filter(function (p) { return p.name === t.textContent; })[0]); results.innerHTML = ''; });
+})();
+</script></body></html>

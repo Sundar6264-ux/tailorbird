@@ -1,0 +1,546 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Tailorbird{% endblock %}
+{% block pageclass %}page-dashboard{% endblock %}
+{% block content %}
+  <div class="brand-row">
+    <a class="brand" href="{{ url_for('account_dashboard') }}">
+      <span class="brand-mark">{% include "partials/mark.html" %}</span>
+      <h1>Tailorbird</h1>
+    </a>
+    <span class="muted">|</span>
+    <a href="{{ url_for('flockara_home') }}" class="flockara-text-link" hx-boost="false">Flockara</a>
+  </div>
+  <p class="tagline">Manage your profile, API key, resumes, and billing.</p>
+  <div class="action-row">
+    <a class="btn-nav" href="{{ url_for('index') }}">🧵 Start a tailoring run</a>
+    {% if is_admin %}
+      <a class="btn-nav" href="{{ url_for('admin_requests_list') }}">
+        📋 Pending requests{% if pending_request_count > 0 %} <span class="badge-alert">{{ pending_request_count }}</span>{% endif %}
+      </a>
+      <a class="btn-nav" href="{{ url_for('admin_accounts_list') }}">👥 Manage accounts</a>
+      {% if fk_sso(request) %}<a class="btn-nav" href="{{ url_for('admin_identities_page') }}" hx-boost="false">🪪 Flockara accounts</a>{% endif %}
+      <a class="btn-nav" href="{{ url_for('admin_batch_recovery') }}">
+        🩹 Batch recovery{% if stuck_run_count > 0 %} <span class="badge-alert">{{ stuck_run_count }}</span>{% endif %}
+      </a>
+    {% endif %}
+    {#- App switcher. The workspace needs the Flockara flag; Job Portal is always
+        reachable (its own page offers Continue with Flockara or its old login). -#}
+    {% if fk_sso(request) %}<a class="btn-nav" href="{{ url_for('workspace_home') }}" hx-boost="false">Flockara workspace</a>{% endif %}
+    <a class="btn-nav" href="{{ jobportal_origin }}/{{ 'auth/flockara/start?next=/jobs' if session_via(request) == 'flockara' else 'jobs' }}" hx-boost="false">Job Portal</a>
+    <a class="btn-nav" href="{{ url_for('logout') }}">Sign out</a>
+  </div>
+
+  <div class="layout" x-data="{
+        section: '{{ initial_section }}',
+        /* Every tab switch goes through here instead of assigning section
+           directly, so the three things that should happen on a tab change
+           happen every time.
+
+           1. The tab switches.
+           2. The page returns to the top. The intake page's identical
+              .sidenav already did this via its own goTo(); the dashboard's
+              did not, so switching tabs while scrolled down the Applications
+              list landed you mid-page in the new tab.
+           3. The address bar follows. ?section= is already a real,
+              server-honoured deep link (account_dashboard validates it
+              against _VALID_SECTIONS), so without this the URL and the
+              visible tab simply disagreed the moment you clicked anything -
+              refreshing or sharing the link silently threw you back to
+              Overview.
+
+           replaceState rather than pushState: a tab is a view of one page,
+           not a separate destination, so this keeps refresh/bookmark/share
+           honest without turning a single browser Back into a walk through
+           every tab visited along the way. */
+        goTo(name) {
+          this.section = name;
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          try {
+            const u = new URL(window.location.href);
+            u.searchParams.set('section', name);
+            history.replaceState(history.state, '', u);
+          } catch (e) { /* the tab still switched; only the URL did not follow */ }
+        }
+      }">
+    <nav class="sidenav">
+      <button type="button" :class="{active: section === 'overview'}" @click="goTo('overview')"><span class="nav-icon">📊</span><span class="nav-label">Overview</span></button>
+      <button type="button" :class="{active: section === 'profile'}" @click="goTo('profile')"><span class="nav-icon">👤</span><span class="nav-label">Profile</span></button>
+      <button type="button" :class="{active: section === 'apikey'}" @click="goTo('apikey')"><span class="nav-icon">🔑</span><span class="nav-label">API Key</span></button>
+      <button type="button" :class="{active: section === 'resumes'}" @click="goTo('resumes')"><span class="nav-icon">📄</span><span class="nav-label">Resumes</span></button>
+      <button type="button" :class="{active: section === 'applications'}" @click="goTo('applications')"><span class="nav-icon">🗂️</span><span class="nav-label">Applications</span></button>
+      <button type="button" :class="{active: section === 'billing'}" @click="goTo('billing')"><span class="nav-icon">💳</span><span class="nav-label">Billing</span></button>
+      <button type="button" :class="{active: section === 'help'}" @click="goTo('help')"><span class="nav-icon">📘</span><span class="nav-label">Help</span></button>
+    </nav>
+
+    <div class="main-content">
+
+      <div x-show="section === 'overview'" x-cloak x-transition.opacity.duration.150ms>
+        <div class="dash-hero">
+          <div>
+            <h3>Welcome back, {{ account.label }}</h3>
+            <p class="muted">
+              Member since {{ account.created | humandate }}{% if usage_summary.last_activity_at %} - last tailoring activity {{ usage_summary.last_activity_at | humandate }}{% endif %}
+            </p>
+          </div>
+        </div>
+
+        {% if fk_prompt(request) %}
+          <div class="alert alert-info alert-compact" role="region" aria-label="Flockara account" style="display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between;">
+            <span>Use one sign in for Tailorbird and Job Portal. <b>Optional.</b></span>
+            <span><a class="btn-nav" href="{{ url_for('connect_page') }}?source=tailorbird" hx-boost="false">Create or connect a Flockara account</a> <a class="link-button" href="/flockara/banner/dismiss" hx-boost="false">Not now</a></span>
+          </div>
+        {% endif %}
+
+        {#- Every dashboard notification is one wrapped line of prose, not a
+            heading + bulleted list + separate footer paragraph - fixed
+            2026-09-04 after several of these stacked made the page read as
+            a stack of small essays rather than a quick scan. Multiple items
+            fold into a comma-joined, capped ("+N more") clause inline
+            instead of a <ul> - see style.css's .alert-compact for the CSS
+            side of this. -#}
+        {% if batch_activity.running %}
+          <div class="alert alert-warning alert-compact">
+            <b>{{ batch_activity.running|length }} batch{{ "" if batch_activity.running|length == 1 else "es" }} running:</b>
+            {% for r in batch_activity.running[:3] %}{{ r.jobs_total }} job{{ "" if r.jobs_total == 1 else "s" }} since {{ (r.created_at | string)[11:16] }} ({{ r.phase }}){% if not loop.last %}, {% endif %}{% endfor %}{% if batch_activity.running|length > 3 %}, +{{ batch_activity.running|length - 3 }} more{% endif %}
+            - you'll get an email when each one's done.
+          </div>
+        {% endif %}
+
+        {% if needs_attention.stale_applied or needs_attention.forgotten_to_apply %}
+          <div class="alert alert-warning alert-compact">
+            <b>Needs attention:</b>
+            {% if needs_attention.stale_applied %}
+              {{ needs_attention.stale_applied|length }} application{{ "" if needs_attention.stale_applied|length == 1 else "s" }}
+              sitting at Applied/Interview 10+ days with no update
+              ({{ needs_attention.stale_applied[:3] | map(attribute="company") | join(", ") }}{% if needs_attention.stale_applied|length > 3 %}, +{{ needs_attention.stale_applied|length - 3 }} more{% endif %})
+            {% endif %}
+            {% if needs_attention.stale_applied and needs_attention.forgotten_to_apply %} · {% endif %}
+            {% if needs_attention.forgotten_to_apply %}
+              {{ needs_attention.forgotten_to_apply|length }} resume{{ "" if needs_attention.forgotten_to_apply|length == 1 else "s" }}
+              tailored 5+ days ago, still "Not yet applied"
+              ({{ needs_attention.forgotten_to_apply[:3] | map(attribute="company") | join(", ") }}{% if needs_attention.forgotten_to_apply|length > 3 %}, +{{ needs_attention.forgotten_to_apply|length - 3 }} more{% endif %})
+            {% endif %}
+            <a href="{{ url_for('account_dashboard') }}?section=applications" class="link-button"
+               hx-boost="false" @click.prevent="goTo('applications')">Review in Applications →</a>
+          </div>
+        {% endif %}
+
+        {#- Recently-completed runs (below Needs attention, not above it -
+            fixed 2026-09-04 after a real account with 8 runs finished in one
+            day rendered 8 separate green boxes that pushed Needs attention
+            so far down it read as "gone"/"hidden behind the batch message".
+            One line per outcome group now, capped to 3 named runs with a
+            "+N more" tail - see runs.py's active_and_recent_runs docstring
+            for why there's no dismiss button here either (a fixed 24h
+            window instead). -#}
+        {% set done_runs = batch_activity.recent_done | selectattr("status", "equalto", "done") | list %}
+        {% set failed_runs = batch_activity.recent_done | selectattr("status", "equalto", "error") | list %}
+        {% set mail_failed_runs = batch_activity.recent_done | selectattr("status", "equalto", "mail_failed") | list %}
+        {% if failed_runs %}
+          <div class="alert alert-error alert-compact">
+            <b>{{ failed_runs|length }} batch{{ "" if failed_runs|length == 1 else "es" }} failed:</b>
+            {% for r in failed_runs[:3] %}request {{ r.request_id }} ({{ r.error_message or "unknown error" }}){% if not loop.last %}, {% endif %}{% endfor %}{% if failed_runs|length > 3 %}, +{{ failed_runs|length - 3 }} more{% endif %}
+            - contact whoever runs this server, quoting the request ID, to retry one.
+          </div>
+        {% endif %}
+        {% if mail_failed_runs %}
+          <div class="alert alert-warning alert-compact">
+            <b>{{ mail_failed_runs|length }} batch{{ "" if mail_failed_runs|length == 1 else "es" }} finished, email failed:</b>
+            {% for r in mail_failed_runs[:3] %}{{ r.jobs_succeeded if r.jobs_succeeded is not none else "-" }}/{{ r.jobs_total }} tailored, request {{ r.request_id }} ({{ r.mail_error or "unknown error" }}){% if not loop.last %}, {% endif %}{% endfor %}{% if mail_failed_runs|length > 3 %}, +{{ mail_failed_runs|length - 3 }} more{% endif %}
+            - the PDFs are on disk, downloadable from Applications below.
+          </div>
+        {% endif %}
+        {% if done_runs %}
+          <div class="alert alert-success alert-compact">
+            <b>{{ done_runs|length }} batch{{ "" if done_runs|length == 1 else "es" }} completed:</b>
+            {% for r in done_runs[:3] %}{{ r.jobs_succeeded if r.jobs_succeeded is not none else "-" }}/{{ r.jobs_total }} resume(s) since {{ (r.created_at | string)[11:16] }}{% if not loop.last %}, {% endif %}{% endfor %}{% if done_runs|length > 3 %}, +{{ done_runs|length - 3 }} more{% endif %}
+            - check your email (or Drive folder) for the results.
+          </div>
+        {% endif %}
+
+        <div class="dash-section-title">This month at a glance</div>
+        <div class="stat-grid reveal reveal-stagger">
+          <div class="stat-card stat-card--blue">
+            <div class="stat-icon">💰</div>
+            <div>
+              <div class="stat-value">{{ usage_summary.total_spent_fmt }}</div>
+              <div class="stat-label">Total spent</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card--teal">
+            <div class="stat-icon">📅</div>
+            <div>
+              <div class="stat-value">{{ usage_summary.this_month_spent_fmt }}</div>
+              <div class="stat-label">Spent this month</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card--amber">
+            <div class="stat-icon">🧵</div>
+            <div>
+              <div class="stat-value">{{ usage_summary.jobs_tailored }}</div>
+              <div class="stat-label">Jobs tailored</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card--green" title="Resumes Claude actually tailored, out of every JD you've submitted - a low number here usually means jobs falling below your fit-score floor, not a real failure.">
+            <div class="stat-icon">✅</div>
+            <div>
+              <div class="stat-value">{{ run_stats.success_rate ~ "%" if run_stats.success_rate is not none else "-" }}</div>
+              <div class="stat-label">Tailoring success rate</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card--indigo" title="Interviews or offers, out of every job you've marked as applied/interview/offer/rejected/withdrawn in the Applications tab - jobs still marked 'Not yet applied' aren't counted either way.">
+            <div class="stat-icon">🎯</div>
+            <div>
+              <div class="stat-value">{{ job_success_rate ~ "%" if job_success_rate is not none else "-" }}</div>
+              <div class="stat-label">Job success rate</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card--purple">
+            <div class="stat-icon">📄</div>
+            <div>
+              <div class="stat-value">{{ resume_list|length }}</div>
+              <div class="stat-label">Resumes on file</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card--pink">
+            <div class="stat-icon">⚖️</div>
+            <div>
+              <div class="stat-value">{{ usage_summary.avg_cost_per_job_fmt }}</div>
+              <div class="stat-label">Avg. cost / job</div>
+            </div>
+          </div>
+          <div class="stat-card stat-card--cyan">
+            <div class="stat-icon">🧠</div>
+            <div>
+              <div class="stat-value">{{ duplicate_savings.saved_fmt }}</div>
+              <div class="stat-label">Saved by skipping {{ duplicate_savings.count }} duplicate{{ "" if duplicate_savings.count == 1 else "s" }}</div>
+            </div>
+          </div>
+        </div>
+
+        {% if score_correlation|length > 1 %}
+          <div class="card reveal">
+            <h4 style="margin-top: 0;">Does a higher score actually get you the call?</h4>
+            <p class="muted" style="margin-top: 0;">
+              Your own tailored resumes, split by what happened next. "Reached interview"
+              means Interview or Offer; the other row is everything else you actually applied
+              to. Jobs still marked "Not yet applied" are excluded from both. ATS is the score
+              of the PDF that was really sent, job fit is the score of your full master resume
+              before tailoring, so ATS is the one worth reading here.
+            </p>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Outcome</th><th>Jobs</th><th>Avg ATS score</th><th>Avg job fit</th></tr></thead>
+                <tbody>
+                  {% for r in score_correlation %}
+                    <tr>
+                      <td>{{ "Reached interview" if r.bucket == "reached_interview" else "Did not" }}</td>
+                      <td>{{ r.n }}</td>
+                      <td><b>{{ r.avg_after if r.avg_after is not none else "-" }}</b></td>
+                      <td>{{ r.avg_before if r.avg_before is not none else "-" }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <p class="muted" style="margin-top: 0.6rem;">
+              Only jobs tailored after 2026-09-02 carry these scores, so this fills in as you
+              apply. Treat a small sample as a hint, not a finding.
+            </p>
+          </div>
+        {% endif %}
+
+        {% if resume_performance|length > 1 %}
+          <div class="card reveal">
+            <h4 style="margin-top: 0;">Which resume performs best</h4>
+            <p class="muted" style="margin-top: 0;">
+              Compares your saved master resumes (not individual tailored PDFs, of which
+              there can be hundreds) - Interview or Offer, out of every job actually applied
+              to with that resume. Jobs still marked "Not yet applied" aren't counted either
+              way, and a resume needs at least 5 real applications before it shows up here -
+              too few, and the rate would be more noise than signal.
+            </p>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Resume</th><th>Applied</th><th>Success rate</th></tr></thead>
+                <tbody>
+                  {% for r in resume_performance %}
+                    <tr>
+                      <td>{{ r.resume_label }}</td>
+                      <td>{{ r.applied_total }}</td>
+                      <td><b>{{ r.rate }}%</b> ({{ r.successes }} interview/offer)</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="card reveal" x-data="{ granularity: 'week' }">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <h4 style="margin: 0;">Spend</h4>
+            <div class="tabbar" style="margin: 0;">
+              <button type="button" :class="{active: granularity === 'day'}" @click="granularity = 'day'">Daily</button>
+              <button type="button" :class="{active: granularity === 'week'}" @click="granularity = 'week'">Weekly</button>
+              <button type="button" :class="{active: granularity === 'month'}" @click="granularity = 'month'">Monthly</button>
+            </div>
+          </div>
+          {% if usage_summary.total_spent == 0 %}
+            <p class="muted" style="margin: 0.5rem 0 0;">Nothing billed yet - upload a resume or submit a run to see it here.</p>
+          {% else %}
+            {% for g in ("day", "week", "month") %}
+              <div x-show="granularity === '{{ g }}'" x-cloak class="table-scroll">
+                <div class="bar-chart">
+                  {% for m in spend_trend[g] %}
+                    <div class="bar-col">
+                      <span class="bar-value">{{ m.fmt if m.total > 0 else "" }}</span>
+                      <div class="bar" style="height: {{ m.bar_pct }}%;"></div>
+                      <span class="bar-label">{{ m.label }}</span>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="card reveal" x-data="{ granularity: 'week' }">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <h4 style="margin: 0;">Resumes tailored</h4>
+            <div class="tabbar" style="margin: 0;">
+              <button type="button" :class="{active: granularity === 'day'}" @click="granularity = 'day'">Daily</button>
+              <button type="button" :class="{active: granularity === 'week'}" @click="granularity = 'week'">Weekly</button>
+              <button type="button" :class="{active: granularity === 'month'}" @click="granularity = 'month'">Monthly</button>
+            </div>
+          </div>
+          {% if run_stats.jobs_succeeded == 0 %}
+            <p class="muted" style="margin: 0.5rem 0 0;">No resumes tailored yet.</p>
+          {% else %}
+            {% for g in ("day", "week", "month") %}
+              <div x-show="granularity === '{{ g }}'" x-cloak class="table-scroll">
+                <div class="bar-chart">
+                  {% for m in tailored_trend[g] %}
+                    <div class="bar-col">
+                      <span class="bar-value">{{ m.total if m.total > 0 else "" }}</span>
+                      <div class="bar" style="height: {{ m.bar_pct }}%;"></div>
+                      <span class="bar-label">{{ m.label }}</span>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          {% endif %}
+        </div>
+
+        <div class="layout reveal" style="gap: 1.25rem; margin-top: 1.25rem;">
+          <div class="card" style="flex: 1; min-width: 0;">
+            <h4 style="margin-top: 0;">Recent activity</h4>
+            {% if not recent_events %}
+              <p class="muted" style="margin-top: 0;">Nothing billed yet.</p>
+            {% else %}
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead><tr><th>When</th><th>What</th><th>Cost</th><th>Basis</th></tr></thead>
+                  <tbody>
+                    {% for e in recent_events[:5] %}
+                      <tr>
+                        <td>{{ e.occurred_at }}</td>
+                        <td>{{ e.kind_label }}</td>
+                        <td><span class="{{ e.cost_class }}">{{ e.cost_fmt }}</span></td>
+                        <td><span class="badge {{ 'badge-actual' if e.cost_basis == 'actual' else 'badge-estimated' }}">{{ e.cost_basis }}</span></td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="card" style="flex: 1; min-width: 0;">
+            <h4 style="margin-top: 0;">Recent job applications</h4>
+            {% if not recent_jobs %}
+              <p class="muted" style="margin-top: 0;">No jobs tailored yet.</p>
+            {% else %}
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead><tr><th>When</th><th>Company / role</th><th>Status</th></tr></thead>
+                  <tbody>
+                    {% for j in recent_jobs %}
+                      <tr>
+                        <td>{{ j.created_at }}</td>
+                        <td>{{ j.company }}</td>
+                        <td><span class="badge badge-{{ j.status }}">{{ j.status.replace("_", " ") }}</span></td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div x-show="section === 'profile'" x-cloak x-transition.opacity.duration.150ms>
+        <div class="card">
+          <h4 style="margin-top: 0;">Profile</h4>
+          {% if profile_error %}<div class="alert alert-error">{{ profile_error }}</div>{% endif %}
+          <form method="post" action="{{ url_for('account_profile_update') }}">
+            <label for="label">Name
+              <input type="text" id="label" name="label" required value="{{ account.label }}">
+            </label>
+            <label for="username">Username
+              <input type="text" id="username" name="username" required value="{{ account.username }}">
+            </label>
+            <label for="email">Email
+              <input type="email" id="email" name="email" value="{{ account.email or '' }}">
+            </label>
+            <button type="submit">Save changes</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h4 style="margin-top: 0;">Password</h4>
+          {% if password_error %}<div class="alert alert-error">{{ password_error }}</div>{% endif %}
+          {% if password_saved %}<div class="alert alert-success">Password updated.</div>{% endif %}
+          <form method="post" action="{{ url_for('account_password_update') }}">
+            <label for="current_password">Current password
+              <div class="password-field" x-data="{ show: false }">
+                <input :type="show ? 'text' : 'password'" id="current_password" name="current_password" required>
+                <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide password' : 'Show password'">
+                  <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
+            </label>
+            <label for="new_password">New password
+              <div class="password-field" x-data="{ show: false }">
+                <input :type="show ? 'text' : 'password'" id="new_password" name="new_password" required minlength="8">
+                <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide password' : 'Show password'">
+                  <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
+            </label>
+            <button type="submit" class="secondary">Update password</button>
+          </form>
+        </div>
+      </div>
+
+      <div x-show="section === 'apikey'" x-cloak x-transition.opacity.duration.150ms>
+        <div class="card">
+          <div id="apikey-panel">
+            {% include "partials/account_apikey_panel.html" %}
+          </div>
+        </div>
+        {% if fit_settings %}
+        <div class="card">
+          <h4 style="margin-top: 0;">Automatic job fit checks</h4>
+          <p class="muted" style="margin-top: 0;">
+            Every search in Job Portal gets a free preliminary fit at once. With this on, the top few results and
+            any job you open are also verified by AI against your resume, and every job you send to Tailorbird is
+            verified before tailoring, so you see a checked verdict, strengths and gaps without pressing anything.
+          </p>
+          <p style="color: var(--color-error); font-weight: 600;">
+            Chargeable to your own API key: about {{ "%.2f"|format(fit_settings.per_job * 100) }} cents per job checked,
+            at most ${{ "%.2f"|format(fit_settings.cap) }} a day (${{ "%.3f"|format(fit_settings.spent_today) }} used today).
+            Every charge shows on the Billing tab.
+          </p>
+          <p style="margin: 0 0 0.4rem;">Status: <strong>{{ fit_health_text.get(fit_settings.health, fit_settings.health) }}</strong></p>
+          <form method="post" action="{{ url_for('account_fit_analysis') }}">
+            <input type="hidden" name="enabled" value="{{ '0' if fit_settings.auto else '1' }}">
+            <p style="margin: 0 0 0.6rem;">Currently <strong>{{ 'on' if fit_settings.auto else 'off' }}</strong>.
+              {% if fit_settings.auto and fit_settings.background_key %}Your key is stored encrypted for these checks, so they keep running after a restart.{% endif %}</p>
+            <button type="submit" class="{{ 'secondary' if fit_settings.auto else '' }}">{{ 'Turn off' if fit_settings.auto else 'Turn on' }}</button>
+          </form>
+          <p class="muted" style="margin-bottom: 0;">Turning this on while your key is unlocked stores it encrypted on the server so checks and
+            Workspace tailoring can run without unlocking again; turning it off deletes that copy.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div x-show="section === 'resumes'" x-cloak x-transition.opacity.duration.150ms>
+        {% include "partials/account_resumes.html" %}
+      </div>
+
+      <div x-show="section === 'applications'" x-cloak x-transition.opacity.duration.150ms>
+        {% include "partials/account_applications.html" %}
+      </div>
+
+      <div x-show="section === 'billing'" x-cloak x-transition.opacity.duration.150ms>
+        <div class="card">
+          <h4 style="margin-top: 0;">Billing summary</h4>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-value">{{ usage_summary.total_spent_fmt }}</div>
+              <div class="stat-label">Total spent</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">{{ usage_summary.this_month_spent_fmt }}</div>
+              <div class="stat-label">This month</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">{{ usage_summary.jobs_tailored }}</div>
+              <div class="stat-label">Jobs tailored</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value">{{ usage_summary.resumes_parsed }}</div>
+              <div class="stat-label">Resumes parsed</div>
+            </div>
+          </div>
+
+          <h4>Recent activity</h4>
+          {% if not recent_events %}
+            <p class="muted" style="margin-top: 0;">Nothing billed yet.</p>
+          {% else %}
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>When</th><th>What</th><th>Jobs</th><th>Cost</th><th>Basis</th></tr></thead>
+                <tbody>
+                  {% for e in recent_events %}
+                    <tr>
+                      <td>{{ e.occurred_at }}</td>
+                      <td>{{ e.kind_label }}{% if e.detail %} - {{ e.detail }}{% endif %}</td>
+                      <td>{{ e.jobs_count or "-" }}</td>
+                      <td><span class="{{ e.cost_class }}">{{ e.cost_fmt }}</span></td>
+                      <td><span class="badge {{ 'badge-actual' if e.cost_basis == 'actual' else 'badge-estimated' }}">{{ e.cost_basis }}</span></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="card">
+          <h4 style="margin-top: 0;">Run history</h4>
+          {% if not recent_runs %}
+            <p class="muted" style="margin-top: 0;">No runs submitted yet.</p>
+          {% else %}
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>Submitted</th><th>Resume</th><th>Status</th><th>Jobs</th><th>Sent to</th></tr></thead>
+                <tbody>
+                  {% for r in recent_runs %}
+                    <tr>
+                      <td>{{ r.created_at }}</td>
+                      <td>{{ r.resume_slug }}</td>
+                      <td>{{ r.status }}</td>
+                      <td>{{ r.jobs_succeeded if r.jobs_succeeded is not none else "-" }}/{{ r.jobs_total }}</td>
+                      <td>{{ r.to_email }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div x-show="section === 'help'" x-cloak x-transition.opacity.duration.150ms>
+        {% include "partials/account_help.html" %}
+      </div>
+
+    </div>
+  </div>
+{% endblock %}

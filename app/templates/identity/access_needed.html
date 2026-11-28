@@ -1,0 +1,14 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}{{ product }} access{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">{{ product }} is not ready yet</h1>
+  <div class="fk-form-card" style="margin-top: 24px;">
+    <div class="fk-alert fk-alert--{{ 'ok' if status == 'pending' else 'error' }}" role="status">
+      {% if status == 'pending' %}Your {{ product }} request is waiting for approval. You will get an email when it is ready.
+      {% elif status == 'denied' %}Your {{ product }} request was not approved. Contact us if you think that is a mistake.
+      {% elif status == 'suspended' %}{{ product }} access is paused for this account. Contact us to restore it.
+      {% else %}You have not asked for {{ product }} access yet.{% endif %}
+    </div>
+    <p style="margin-bottom: 0;"><a class="fk-link" href="{{ url_for('access_page') }}">Open product access <span class="fk-arrow" aria-hidden="true">&rarr;</span></a></p>
+  </div>
+{% endblock %}

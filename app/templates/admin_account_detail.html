@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "partials/admin_nav.html" import admin_nav with context %}
+{% block title %}Manage account - Tailorbird{% endblock %}
+{% block pageclass %}page-wide{% endblock %}
+{% block content %}
+{{ admin_nav("Manage account.", parent="accounts") }}
+
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  {% if reset_sent %}<div class="alert alert-success">Password reset link sent to {{ account.email }}.</div>{% endif %}
+  {% if new_password %}
+    <div class="alert alert-info">
+      No email on file (or email isn't configured), so a new password was generated instead -
+      it's shown once, right now: <b>{{ new_password }}</b>. Pass it along yourself.
+    </div>
+  {% endif %}
+
+  <div class="card reveal">
+    <h4 style="margin-top: 0;">Details</h4>
+    <form method="post" action="{{ url_for('admin_account_update', slug=account.slug) }}">
+      <label for="label">Name
+        <input type="text" id="label" name="label" required value="{{ account.label }}">
+      </label>
+      <label for="username">Username
+        <input type="text" id="username" name="username" required value="{{ account.username }}">
+      </label>
+      <label for="email">Email
+        <input type="email" id="email" name="email" value="{{ account.email or '' }}">
+      </label>
+      <label>
+        <input type="checkbox" name="is_admin" value="1" {% if account.is_admin %}checked{% endif %}>
+        Admin (sees every resume, can bill the server's key, manages accounts and requests)
+      </label>
+
+      <h4>Granted resumes</h4>
+      <p class="muted" style="margin-top: 0;">
+        "Grant" lets this account select a resume for its own tailoring runs. "Owner" is who may
+        edit, delete, or manage its API key - only one account owns a resume at a time; checking
+        it here moves ownership here from wherever it was.
+      </p>
+      {% for slug in all_resumes %}
+        <div style="margin: 0.4rem 0;">
+          <label style="font-weight: 400; display: inline-block; margin-right: 1.2rem;">
+            <input type="checkbox" name="resumes" value="{{ slug }}" {% if slug in granted %}checked{% endif %}>
+            {{ slug }}
+          </label>
+          <label style="font-weight: 400; display: inline-block;">
+            <input type="checkbox" name="owner_of" value="{{ slug }}" {% if resume_owners.get(slug) == account.slug %}checked{% endif %}>
+            Owner
+          </label>
+          {% if resume_owners.get(slug) and resume_owners.get(slug) != account.slug %}
+            <span class="muted" style="font-size: 0.82rem;">(currently owned by {{ resume_owners[slug] }})</span>
+          {% elif not resume_owners.get(slug) %}
+            <span class="muted" style="font-size: 0.82rem;">(unowned - admin-managed)</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      <button type="submit">Save changes</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top: 0;">Password</h4>
+    <p class="muted" style="margin-top: 0;">
+      {% if account.email %}Sends a reset link to {{ account.email }}, same as "Forgot password?".
+      {% else %}No email on file - this will generate a new password shown once instead.{% endif %}
+    </p>
+    <form method="post" action="{{ url_for('admin_account_reset_password', slug=account.slug) }}">
+      <button type="submit" class="secondary">Reset password</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top: 0;">Delete account</h4>
+    {% if is_self %}
+      <p class="muted" style="margin-top: 0;">You can't delete the account you're currently signed in as.</p>
+    {% else %}
+      <p class="muted" style="margin-top: 0;">Their resume grants are removed. Any past run they submitted stays on record, just no longer tied to this account.</p>
+      <form method="post" action="{{ url_for('admin_account_delete', slug=account.slug) }}"
+            onsubmit="return confirm('Permanently delete this account? This cannot be undone.');">
+        <button type="submit" class="secondary">Delete this account</button>
+      </form>
+    {% endif %}
+  </div>
+{% endblock %}

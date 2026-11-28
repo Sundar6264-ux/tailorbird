@@ -1,0 +1,9 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">{{ title }}</h1>
+  <div class="fk-form-card" style="margin-top: 24px;">
+    <div class="fk-alert fk-alert--{{ 'ok' if tone == 'ok' else 'error' }}" role="{{ 'status' if tone == 'ok' else 'alert' }}">{{ message }}</div>
+    <p style="margin-bottom: 0;"><a class="fk-link" href="{{ url_for('signin_page') }}">Go to sign in <span class="fk-arrow" aria-hidden="true">&rarr;</span></a></p>
+  </div>
+{% endblock %}

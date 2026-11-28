@@ -1,0 +1,141 @@
+<!-- ATS-safe single-column layout.
+     Rules to keep: no tables, no multi-column CSS, no headers/footers, no images/icons.
+     Uses plain ASCII characters only (no en/em dashes) for maximum parser compatibility
+     - pdf_renderer.ascii_fold() enforces this on the data before it reaches here.
+
+     font-kerning: none is load-bearing, not cosmetic. Arial/Helvetica/Liberation all
+     apply a negative kern after a capital "T", and PDF text extractors read that
+     negative offset as a word space - so "TypeScript" comes out of the PDF as
+     "T ypeScript" and an ATS scanning for the keyword finds nothing. Disabling
+     kerning costs nothing visually and makes every T-word extractable again. -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{{ contact.name }} - Resume</title>
+  <style>
+    /* Margins at 0.45/0.5in and body at 10pt: tighter than the 0.5/0.6in and
+       10.5pt this started at, which buys roughly four extra lines per page, but
+       still inside the range recruiters and ATS parsers expect. Do not go below
+       10pt or 0.4in - past that it reads as cramped and some parsers start
+       mis-ordering tightly packed lines. */
+    @page { size: Letter; margin: 0.45in 0.5in; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.3; color: #000; margin: 0; font-kerning: none; }
+    /* margin-bottom is load-bearing: at 3pt the gap between the name and the
+       contact line falls under the line-merge threshold PDF text extractors use,
+       and the name comes out fused to the email ("Jane Doejane@..."),
+       destroying the candidate-name field every ATS reads first. 6pt clears it. */
+    h1 { font-size: 17pt; margin: 0 0 6pt; text-align: center; }
+    /* Plain centered paragraph, not flexbox: the separators are real " | " text, so
+       an ATS extracting the contact block gets "email | phone | location", not
+       fields glued together by CSS-generated content. */
+    .contact-line { text-align: center; font-size: 9.5pt; margin: 0 0 5pt; }
+    /* nowrap per item so a long contact line breaks BETWEEN fields rather than
+       through the middle of a URL ("github.com/" / "janedoe"). */
+    .contact-line span { white-space: nowrap; }
+    /* Links stay black and unstyled: a resume printed in greyscale should not
+       show blue underlines, and the click target works regardless. */
+    .contact-line a { color: #000; text-decoration: none; }
+    /* Left-aligned, matching the section headings and body text below it. */
+    .target-title { font-weight: bold; margin: 0 0 4pt; }
+    /* No letter-spacing: at 0.5pt an uppercase heading renders as "S K I L L S"
+       to the eye, and the gaps are wide enough that some PDF text extractors
+       insert real spaces between the characters - which would hide the section
+       name from an ATS entirely. Uppercase alone gives the separation. */
+    h2 { font-size: 11pt; text-transform: uppercase; border-bottom: 1px solid #000; margin: 8pt 0 3pt; padding-bottom: 1pt; page-break-after: avoid; break-after: avoid; }
+    p { margin: 0 0 3pt; orphans: 3; widows: 3; }
+    ul { margin: 1pt 0 5pt; padding-left: 14pt; }
+    li { margin: 0 0 2pt; page-break-inside: avoid; break-inside: avoid; }
+    .entry-head { margin: 5pt 0 0; page-break-after: avoid; break-after: avoid; }
+    /* Location and dates stay INLINE after the company, never pushed to the
+       right margin. A float looks better but WeasyPrint emits floated boxes in a
+       separate pass, so every meta line landed at the top of the text layer -
+       above the candidate name, detached from the role it belongs to. Jobscan
+       then reports "use MM/YY or Month YYYY" even though the dates already are
+       "Month YYYY": it cannot find a date adjacent to any job title. Flexbox and
+       tables reorder or fragment text the same way (the contact block used
+       flexbox once and PDF readers fused the name onto the email). Inline text
+       is the only layout that survives extraction in reading order. */
+    .skill-line { margin: 0 0 2pt; }
+  </style>
+</head>
+<body>
+
+  <h1>{{ contact.name }}</h1>
+  {#- Contact items as (display text, href). Profile URLs collapse to a short
+      clickable label ("LinkedIn") so the whole line fits on one row; the full
+      URL lives in the PDF link annotation. Phone and email stay written out in
+      full - those are the two fields an ATS extracts from the text layer, and
+      they must remain readable as text, not just clickable. -#}
+  {%- set contact_parts = [] -%}
+  {%- if contact.phone %}{% set _ = contact_parts.append((contact.phone, contact.phone | tel_href)) %}{% endif -%}
+  {%- if contact.email %}{% set _ = contact_parts.append((contact.email, 'mailto:' ~ contact.email)) %}{% endif -%}
+  {%- if contact.location %}{% set _ = contact_parts.append((contact.location, '')) %}{% endif -%}
+  {%- if contact.linkedin %}{% set _ = contact_parts.append(('LinkedIn', contact.linkedin | link_href)) %}{% endif -%}
+  {%- if contact.github %}{% set _ = contact_parts.append(('GitHub', contact.github | link_href)) %}{% endif -%}
+  {%- if contact.website %}{% set _ = contact_parts.append((contact.website | short_url, contact.website | link_href)) %}{% endif -%}
+  <p class="contact-line">
+    {%- for text, href in contact_parts %}{% if not loop.first %} | {% endif %}<span>
+    {%- if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif -%}
+    </span>{% endfor -%}
+  </p>
+
+  {% if target_title %}<p class="target-title">{{ target_title }}</p>{% endif %}
+  {% if summary %}<p>{{ summary }}</p>{% endif %}
+
+  {% if skills %}
+  <h2>Skills</h2>
+  {% if skills.languages %}<p class="skill-line"><strong>Languages:</strong> {{ skills.languages | join(', ') }}</p>{% endif %}
+  {% if skills.tools %}<p class="skill-line"><strong>Tools &amp; Platforms:</strong> {{ skills.tools | join(', ') }}</p>{% endif %}
+  {% for cat in skills.dynamic_categories %}
+  <p class="skill-line"><strong>{{ cat.category }}:</strong> {{ cat.entries | join(', ') }}</p>
+  {% endfor %}
+  {% endif %}
+
+  {% if experience %}
+  <h2>Professional Experience</h2>
+  {% for job in experience %}
+  <div class="entry">
+    {#- Meta follows the company in source AND in reading order, matching the
+        Education entry below. Keep the dates last on this line: an ATS pairs a
+        date with the nearest preceding title, so nothing may come between. -#}
+    <p class="entry-head"><strong>{{ job.title }}</strong>, {{ job.company }}{% if job.location %} | {{ job.location }}{% endif %} | {{ job.start_date }} - {{ job.end_date }}</p>
+    <ul>
+      {% for bullet in job.bullets %}<li>{{ bullet }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if projects %}
+  <h2>Projects</h2>
+  {% for project in projects %}
+  <div class="entry">
+    <p class="entry-head"><strong>{{ project.name }}</strong>{% if project.technologies %} | {{ project.technologies | join(', ') }}{% endif %}</p>
+    {% if project.description %}<p>{{ project.description }}</p>{% endif %}
+    <ul>
+      {% for bullet in project.bullets %}<li>{{ bullet }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if education %}
+  <h2>Education</h2>
+  {% for edu in education %}
+  <div class="entry">
+    <p class="entry-head"><strong>{{ edu.degree }}{% if edu.field_of_study %}, {{ edu.field_of_study }}{% endif %}</strong> | {{ edu.institution }}{% if edu.location %}, {{ edu.location }}{% endif %}{% if edu.end_date %} | {{ edu.end_date }}{% endif %}</p>
+    {% if edu.details %}<p>{{ edu.details | join('; ') }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if certifications %}
+  <h2>Certifications</h2>
+  <ul>
+    {% for cert in certifications %}<li>{{ cert.name }}{% if cert.issuer %} - {{ cert.issuer }}{% endif %}{% if cert.date %} ({{ cert.date }}){% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+</body>
+</html>

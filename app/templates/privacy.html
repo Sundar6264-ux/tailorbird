@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}Privacy Policy | Flockara{% endblock %}
+{% block brand_app %}flockara{% endblock %}
+{% block meta %}
+  <meta name="description" content="How Flockara, Tailorbird and Job Portal handle your data: what is collected, who sees it, and how to have it removed.">
+  <link rel="canonical" href="https://flockara.com/privacy">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flockara">
+  <meta property="og:title" content="Privacy Policy | Flockara">
+  <meta property="og:url" content="https://flockara.com/privacy">
+  <meta property="og:image" content="https://flockara.com/static/og/flockara-og.png">
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block faq_heading %}Ask about Flockara{% endblock %}
+{% block faq_placeholder %}Ask anything about Tailorbird or Job Portal, or browse topics above.{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% block content %}
+  <a class="fk-skip" href="#main">Skip to content</a>
+  {% call header("flockara", url_for('portal'), [(url_for('login_page'), "Tailorbird"), ("https://jobs.flockara.com", "Job Portal")]) %}
+    <a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('portal') }}#apps" data-nav-back><span>Explore<span class="fk-md"> the</span> apps</span></a>
+  {% endcall %}
+  <main id="main" class="fk-wrap fk-prose">
+    <h1 class="fk-h1">Privacy Policy</h1>
+    <p class="fk-lede" style="margin-top: 8px;">Covers every app under flockara.com.</p>
+
+    <p class="fk-meta">Last updated 2026-09-05.</p>
+
+    <h2>What Flockara is</h2>
+    <p>
+      Flockara is the umbrella for Soma Sundar's personal apps. Right now that's
+      <b>Tailorbird</b> (AI resume tailoring, delivered by email) and <b>Job Portal</b> (job
+      listing search). This page covers what each one collects, how it's used, and specifically
+      what Tailorbird does with Google Drive access, since that's linked from Google's own
+      sign-in screen for that app.
+    </p>
+
+    <h2>Tailorbird</h2>
+    <p>Tailors a resume to a job description using Claude (Anthropic's AI model) and delivers the result by email.</p>
+    <ul>
+      <li><b>Account info</b>: name, username, email, and a securely hashed password (the
+          plaintext password is never stored, only a one-way scrypt hash).</li>
+      <li><b>Resume content</b>: whatever you upload or type in, contact details, work history,
+          skills, education. Used only to produce your own tailored output.</li>
+      <li><b>Job descriptions</b>: whatever you paste or upload for tailoring.</li>
+      <li><b>Your own Anthropic API key</b>, if you choose to save one: encrypted at rest under a
+          passphrase you choose. That passphrase is never stored anywhere, so it can't be used to
+          recover the key without you re-entering it.</li>
+      <li><b>Billing/usage records</b>: which jobs you've submitted and their real cost, so the
+          app can show you an accurate spend history.</li>
+    </ul>
+    <p><b>Who else sees it</b>:
+      <b>Anthropic</b> (api.anthropic.com) processes your resume and job description text to
+      produce the tailored output, see
+      <a href="https://www.anthropic.com/legal/privacy" target="_blank">Anthropic's own privacy policy</a>.
+      Your <b>email provider</b> receives the tailored PDF(s) and a summary, since that's how
+      results are delivered. <b>Google Drive</b> is an optional delivery method, covered below.
+      Nobody else, your data is never sold, and never used for anything beyond producing and
+      delivering your own tailored resume.
+    </p>
+    <p><b>Google Drive specifically</b>: when Drive delivery is available, Tailorbird uploads your
+      tailored PDFs, the job descriptions that produced them, and a short report to a folder it
+      creates in your own Drive, as an alternative to a plain email attachment. This uses Google's
+      <code>drive.file</span> scope, the narrowest Drive permission Google
+      offers, which means Tailorbird can only ever see or touch files <b>it creates itself</b>.
+      It cannot read, list, or modify anything else already in your Drive. Nothing from your Drive
+      is ever sent anywhere else; the access only flows one way, from Tailorbird's own output into
+      a folder it made.
+    </p>
+    <p><b>How long it's kept</b>: your account, resumes, and run history stay until you ask for
+      them to be removed. Tailored PDFs sit on the server and (optionally) in your own Drive -
+      deleting your account doesn't retroactively delete files already delivered to your inbox or
+      your Drive, since those are already yours.
+    </p>
+
+    <h2>Job Portal</h2>
+    <p>Searches job postings collected from public company career-site listings, and ranks them against a resume.</p>
+    <ul>
+      <li><b>Job postings</b>: sourced only from public applicant-tracking-system endpoints
+          (Ashby, Greenhouse, Lever, SmartRecruiters and similar), nothing private or scraped
+          from behind a login. Descriptions are kept for a limited retention window and never
+          republished elsewhere.</li>
+      <li><b>Resume text for scoring</b>: whatever you paste or upload to match against listings.
+          This is used for that one search and is <b>never written to disk or a database</b>, it
+          rides along with your request and is discarded once the page responds. There is no
+          resume storage to delete, because nothing is stored.</li>
+      <li><b>Account info</b>: you sign in with your Flockara account (an administrator approves
+          access) or an older Job Portal login, with the same securely hashed password scheme as
+          Tailorbird's.</li>
+      <li><b>Download and send activity</b>: which listings you've marked as downloaded or sent to
+          Tailorbird, so your own results show what you already did.</li>
+    </ul>
+    <p><b>Who else sees it</b>: nobody. Matching a resume against listings is computed locally on
+      the server (a straightforward text-similarity calculation), it never leaves the server, and
+      no third-party AI service is involved in that step at all.
+    </p>
+
+    <h2 id="extension">Flockara Apply Assistant (browser extension)</h2>
+    <p>An optional Chrome extension that fills job application forms with answers you prepared and
+      reviewed in Flockara. It runs only when you press its toolbar button, and it never presses an
+      employer's Submit button.</p>
+    <ul>
+      <li><b>What it reads</b>: only the application page you are on when you press the button, to
+          find the form's questions. It does not read other tabs, your browsing history, or pages you
+          did not press it on.</li>
+      <li><b>What it fills</b>: your reviewed answers for that application (name, contact details,
+          links, work authorization and the answers you approved) and your tailored resume. Sensitive
+          answers (demographic, disability, veteran and similar) are never sent to the extension, and it
+          never fills passwords, captchas, payment fields or consent boxes.</li>
+      <li><b>What it sends back to Flockara</b>: counts and which kinds of fields were filled (for
+          example "email, high confidence"), never the values. If you press "Send this page's questions
+          to Flockara", it sends the employer's question wording and field types (not your answers) so
+          matching can be improved; email addresses and phone numbers in that text are removed.</li>
+      <li><b>Where it keeps things</b>: the short session for one application is held in the browser's
+          memory and ends when you close the browser, end it in Flockara, or it expires. If you connect a
+          browser for profile mode, that link is stored in the extension, lasts at most 30 days, and can be
+          disconnected from Flockara at any time. Nothing is sold or shared with anyone else.</li>
+    </ul>
+
+    <h2>Deleting your data</h2>
+    <p>
+      Contact <a href="mailto:soma.mamilla@flockara.com">soma.mamilla@flockara.com</a> to have
+      your account and its data removed, for either app.
+    </p>
+
+    <h2>Questions</h2>
+    <p>
+      Built by Soma Sundar · <a href="mailto:soma.mamilla@flockara.com">soma.mamilla@flockara.com</a> · <a href="https://somasundar.dev" target="_blank" rel="noopener">somasundar.dev</a>
+    </p>
+    </main>
+  {{ footer("flockara") }}
+{% endblock %}

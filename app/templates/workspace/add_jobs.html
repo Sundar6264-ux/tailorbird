@@ -1,0 +1,73 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Add jobs{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow">Jobs from anywhere</p>
+  <h1 class="fk-h1">Add jobs as drafts</h1>
+  <p class="fk-lede" style="margin-top: 8px;">Found a job on LinkedIn, in an email or on a company site? Paste its description and apply link. Add as many as you like, then save them as drafts. Nothing is tailored or sent yet; start tailoring from your drafts when you are ready.</p>
+  <div class="fk-form-card" style="margin-top: 20px;">
+    {% if error %}<div class="fk-alert fk-alert--error" role="alert">{{ error }}</div>{% endif %}
+    {% if not tb_active %}
+      <div class="fk-alert fk-alert--error" role="alert">Tailorbird is not active on your Flockara account, so there is no resume to tailor. <a href="{{ url_for('access_page') }}">Open product access</a>.</div>
+    {% elif not options %}
+      <div class="fk-alert fk-alert--error" role="alert">Your Tailorbird account has no resume yet. Add one in Tailorbird, then come back.</div>
+    {% else %}
+      <form class="fk-form" method="post" action="/workspace/applications/new" hx-boost="false" id="add-jobs" novalidate>
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="fk-field"><label for="aj-resume">Base resume for these jobs</label>
+          <select class="fk-input" id="aj-resume" name="resume" required>{% for o in options %}<option value="{{ o.slug }}" {% if o.slug == resume %}selected{% endif %}>{{ o.label }}</option>{% endfor %}</select></div>
+        <div id="aj-list" class="fk-stack" style="gap: 16px;">
+          {% for r in rows %}{% set i = loop.index0 %}
+          <fieldset class="fk-card aj-job" style="margin: 0;">
+            <legend class="fk-label aj-num">Job {{ loop.index }}</legend>
+            {% if errors.get(i) %}<div class="fk-alert fk-alert--error" role="alert" style="margin-bottom: 12px;">{{ errors[i] }}</div>{% endif %}
+            <div class="fk-field"><label>Apply link <input class="fk-input" name="url" type="url" inputmode="url" value="{{ r.url }}" placeholder="https://..." required></label></div>
+            <div class="fk-field"><label>Company <input class="fk-input" name="employer" value="{{ r.employer }}" maxlength="160" required></label></div>
+            <div class="fk-field"><label>Role title <input class="fk-input" name="title" value="{{ r.title }}" maxlength="200" required></label></div>
+            <div class="fk-field"><label>Location <span class="fk-hint">(optional)</span> <input class="fk-input" name="location" value="{{ r.location }}" maxlength="200" placeholder="Remote, San Francisco, ..."></label></div>
+            <div class="fk-field"><label>Job description <textarea class="fk-input" name="description" rows="8" required placeholder="Paste the full posting: responsibilities, requirements, nice-to-haves.">{{ r.description }}</textarea></label></div>
+            <div><button type="button" class="fk-btn fk-btn--secondary fk-btn--sm aj-remove">Remove this job</button></div>
+          </fieldset>
+          {% endfor %}
+        </div>
+        <div class="fk-actions" style="justify-content: space-between; align-items: center;">
+          <button type="button" class="fk-btn fk-btn--secondary" id="aj-add">+ Add another job</button>
+          <span class="fk-hint" id="aj-count"></span>
+        </div>
+        <p class="fk-hint" style="margin: 0;">Jobs already in your applications with the same resume are skipped. Up to {{ max_jobs }} at a time.</p>
+        <div><button type="submit" class="fk-btn fk-btn--primary">Save as drafts</button></div>
+      </form>
+    {% endif %}
+  </div>
+  <script>
+  (function () {
+    var list = document.getElementById("aj-list"), add = document.getElementById("aj-add");
+    if (!list || !add) return;
+    var max = {{ max_jobs }};
+    function refresh() {
+      var cards = list.querySelectorAll(".aj-job");
+      cards.forEach(function (c, i) {
+        c.querySelector(".aj-num").textContent = "Job " + (i + 1);
+        c.querySelector(".aj-remove").hidden = cards.length === 1;
+      });
+      add.disabled = cards.length >= max;
+      document.getElementById("aj-count").textContent = cards.length + " job" + (cards.length === 1 ? "" : "s");
+    }
+    add.addEventListener("click", function () {
+      var cards = list.querySelectorAll(".aj-job");
+      var fresh = cards[cards.length - 1].cloneNode(true);
+      fresh.querySelectorAll("input, textarea").forEach(function (f) { f.value = ""; });
+      fresh.querySelectorAll(".fk-alert").forEach(function (a) { a.remove(); });
+      list.appendChild(fresh);
+      refresh();
+      fresh.querySelector("input[name=url]").focus();
+    });
+    list.addEventListener("click", function (e) {
+      var btn = e.target.closest(".aj-remove");
+      if (!btn || list.querySelectorAll(".aj-job").length === 1) return;
+      btn.closest(".aj-job").remove();
+      refresh();
+    });
+    refresh();
+  })();
+  </script>
+{% endblock %}

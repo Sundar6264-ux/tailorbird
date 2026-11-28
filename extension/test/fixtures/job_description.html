@@ -1,0 +1,12 @@
+<!doctype html><html><body><h1>Senior Backend Engineer at Acme</h1>
+<!-- A job description page: a site search box and a newsletter email, no application form. The automatic offer
+     must not appear here. -->
+<form role="search"><input type="text" name="q" placeholder="Search jobs"></form>
+<p>We build payment systems.</p><a href="#apply">Apply for this job</a>
+<div id="later"></div>
+<script>
+// The application form is drawn a moment later when ?late is in the address, as single-page sites do.
+if (location.search.indexOf('late') !== -1) setTimeout(function () {
+  document.getElementById('later').insertAdjacentHTML('beforeend', '<form id="app" onsubmit="window.__submitted=true;return false;"><label for="fn">First name</label><input id="fn" type="text"><label for="ln">Last name</label><input id="ln" type="text"><label for="em">Email</label><input id="em" type="email"></form>');
+}, 1500);
+</script></body></html>

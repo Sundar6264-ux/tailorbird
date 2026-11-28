@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}Share an idea | Flockara{% endblock %}
+{% block brand_app %}flockara{% endblock %}
+{% block meta %}
+  <meta name="description" content="Got a project or product idea? Send it straight to the builder of Flockara. No sign in needed.">
+  <link rel="canonical" href="https://flockara.com/ideas">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flockara">
+  <meta property="og:title" content="Share an idea | Flockara">
+  <meta property="og:description" content="Send a project or product idea straight to the builder. The next Flockara app might start with you.">
+  <meta property="og:url" content="https://flockara.com/ideas">
+  <meta property="og:image" content="https://flockara.com/static/og/flockara-og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://flockara.com/static/og/flockara-og.png">
+{% endblock %}
+{% block faq_heading %}Ask about Flockara{% endblock %}
+{% block faq_placeholder %}Ask about Flockara or how sharing an idea works, or browse topics above.{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% block content %}
+  <a class="fk-skip" href="#main">Skip to content</a>
+  {% call header("flockara", url_for('portal'), [(url_for('login_page'), "Tailorbird"), ("https://jobs.flockara.com", "Job Portal")]) %}
+    <a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('portal') }}#apps" data-nav-back><span>Explore<span class="fk-md"> the</span> apps</span></a>
+  {% endcall %}
+
+  <main id="main" class="fk-wrap fk-narrow fk-prose">
+    <p class="fk-eyebrow">Ideas welcome</p>
+    <h1 class="fk-h1">Share an idea</h1>
+    <p class="fk-lede" style="margin-top: 12px;">Got a project or product idea? Drop it below. No sign in, no fuss. It goes straight to Soma.</p>
+
+    <div class="fk-form-card" style="margin-top: 28px;">
+      {% if sent %}
+        <div class="fk-alert fk-alert--ok" role="status">Thanks, your idea landed in Soma's inbox.</div>
+        <p style="margin-bottom: 0;"><a class="fk-link" href="{{ url_for('portal') }}" data-nav-back>Back to the home page <span class="fk-arrow" aria-hidden="true">&rarr;</span></a></p>
+      {% else %}
+        <form class="fk-form" method="post" action="{{ url_for('submit_idea') }}" hx-disabled-elt="find button[type=submit]">
+          {% if error %}<div class="fk-alert fk-alert--error" role="alert" id="idea-error">{{ error }}</div>{% endif %}
+          <div class="fk-field">
+            <label for="idea-name">Your name <span class="fk-hint">(optional)</span></label>
+            <input class="fk-input" id="idea-name" type="text" name="name" autocomplete="name" value="{{ form_name or '' }}">
+          </div>
+          <div class="fk-field">
+            <label for="idea-email">Your email <span class="fk-hint">(optional, for a reply)</span></label>
+            <input class="fk-input" id="idea-email" type="email" name="email" autocomplete="email" value="{{ form_email or '' }}">
+          </div>
+          <div class="fk-field">
+            <label for="idea-text">Your idea</label>
+            <textarea class="fk-input" id="idea-text" name="idea" rows="5" required placeholder="A tool that..." {% if error %}aria-invalid="true" aria-describedby="idea-error"{% endif %}>{{ form_idea or '' }}</textarea>
+          </div>
+          <div><button type="submit" class="fk-btn fk-btn--primary">Send idea</button></div>
+        </form>
+      {% endif %}
+    </div>
+  </main>
+
+  {{ footer("flockara") }}
+{% endblock %}

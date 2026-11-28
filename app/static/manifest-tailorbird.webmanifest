@@ -1,0 +1,16 @@
+{
+  "name": "Tailorbird",
+  "short_name": "Tailorbird",
+  "description": "AI-tailored resumes for every job application.",
+  "start_url": "/tailorbird/login",
+  "scope": "/tailorbird/",
+  "display": "standalone",
+  "background_color": "#12151C",
+  "theme_color": "#12151C",
+  "icons": [
+    {"src": "/static/icons/tailorbird-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/tailorbird-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/tailorbird-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/icons/tailorbird-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

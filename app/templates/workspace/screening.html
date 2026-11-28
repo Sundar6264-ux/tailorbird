@@ -1,0 +1,52 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Screening Q&A{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Screening Q&amp;A</h1>
+  <p class="fk-lede" style="margin-top: 12px;">Answers employers ask again and again. Save them once, review them when they age, and never let a sensitive answer be filled in for you.</p>
+  {% if notice and not at %}<div class="fk-alert fk-alert--ok" role="status" style="margin-top: 16px;">{{ notice }}</div>{% endif %}
+  <p class="fk-hint" style="margin-top: 16px;">Required answers ready: <b>{{ done }} of {{ total }}</b>. <a href="/workspace/screening/export" hx-boost="false">Download my answers</a></p>
+  <p class="fk-hint">Reuse: stable answers are reused after you approve them. Answers to review show when you last checked them. Role specific and sensitive answers are always asked per application. Everything is stored encrypted.</p>
+  {% for g in groups %}
+    <section class="fk-card" style="margin-top: 16px;" aria-labelledby="g-{{ g.key }}">
+      <h2 class="fk-h3" id="g-{{ g.key }}">{{ g.title }}</h2>
+      <p class="fk-hint">{{ g.help }}</p>
+      {% if g.key == 'sensitive' %}
+        <p class="fk-hint">Saved here so you do not retype them. They are never filled in for you and never travel in a
+          package or with the browser extension: each application offers your saved answer back and you confirm it there.
+          "Prefer not to say" is a complete answer.</p>
+      {% endif %}
+      {% if g.key == 'role_specific' %}
+        <ul class="fk-list">{% for e in g.entries %}<li>{{ e.label }}{% if e.sensitivity == 'sensitive' %} <span class="fk-chip fk-chip--coral">Voluntary</span>{% endif %}</li>{% endfor %}</ul>
+      {% else %}
+        {% for e in g.entries %}
+          <details class="fk-details" id="q-{{ e.key }}" {% if at == e.key %}open style="scroll-margin-top: 80px;"{% endif %}>
+            <summary>{{ e.label }}{% if e.sensitivity == 'sensitive' %} <span class="fk-chip fk-chip--coral">Voluntary</span>{% endif %}
+              {% if e.saved %}<span class="ws-chip ws-chip--{{ 'warn' if e.stale else 'ok' }}">{{ 'Review needed' if e.stale else 'Saved' }}</span>{% elif e.needed %}<span class="ws-chip ws-chip--warn">Needed</span>{% endif %}</summary>
+            {% if at == e.key and notice %}<div class="fk-alert fk-alert--ok" role="status" style="margin-top: 8px;">{{ notice }}</div>{% endif %}
+            <form class="fk-form" method="post" action="/workspace/screening/save">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ e.key }}"><input type="hidden" name="version" value="{{ e.version }}">
+              <div class="fk-field"><label for="v-{{ e.key }}">{{ e.label }}{% if e.hint %} <span class="fk-hint">({{ e.hint }})</span>{% endif %}</label>
+                {% if e.choices %}
+                  <select class="fk-input" id="v-{{ e.key }}" name="value" {% if e.needed %}required{% endif %}>
+                    <option value="">Choose an answer</option>
+                    {% for value, label in e.choices %}<option value="{{ value }}" {{ 'selected' if e.value == value }}>{{ label }}</option>{% endfor %}
+                  </select>
+                  {% if e.saved and e.value not in e.choices | map('first') | list %}<p class="fk-hint">Your saved answer is “{{ e.value }}”. Choose a listed answer to replace it.</p>{% endif %}
+                {% else %}
+                  <input class="fk-input" id="v-{{ e.key }}" name="value" type="{{ e.type if e.type in ('email', 'tel', 'url', 'date', 'number') else 'text' }}"
+                    {% if e.type == 'number' %}min="0" max="80" step="0.5" inputmode="decimal"{% endif %}
+                    {% if e.key == 'salary_expectation' %}inputmode="decimal"{% endif %}
+                    value="{{ e.value }}" autocomplete="off" maxlength="4000" {% if e.needed %}required{% endif %}>
+                {% endif %}</div>
+              {% if e.saved %}<p class="fk-hint" style="margin: 0;">Last reviewed {{ e.last_reviewed_at | day }}. <a href="{{ url_for('ws_screening_history', key=e.key) }}">Edit history</a></p>{% endif %}
+              <div class="fk-actions"><button type="submit" class="fk-btn fk-btn--primary fk-btn--sm">Save</button></div>
+            </form>
+            {% if e.saved %}<div class="fk-actions" style="margin-top: 8px;">
+              <form method="post" action="/workspace/screening/confirm"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ e.key }}"><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Still correct</button></form>
+              <form method="post" action="/workspace/screening/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ e.key }}"><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Delete</button></form></div>{% endif %}
+          </details>
+        {% endfor %}
+      {% endif %}
+    </section>
+  {% endfor %}
+{% endblock %}

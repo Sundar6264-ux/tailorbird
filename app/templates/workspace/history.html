@@ -1,0 +1,8 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}{{ spec.label }} history{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">{{ spec.label }}</h1>
+  <p class="fk-lede" style="margin-top: 12px;">Edit history. Earlier values are kept encrypted and are not shown here.</p>
+  <ul class="ws-list">{% for r in rows %}<li class="ws-row"><span class="ws-row-main"><span class="ws-row-title">Version {{ r.version }}{% if r.source == 'current' %} (current){% endif %}</span><span class="ws-row-sub">{{ r.changed_at }}</span></span></li>{% else %}<li class="ws-row">Nothing saved yet.</li>{% endfor %}</ul>
+  <p><a class="fk-link" href="{{ url_for('ws_screening') }}">Back to Screening Q&A <span class="fk-arrow" aria-hidden="true">&rarr;</span></a></p>
+{% endblock %}

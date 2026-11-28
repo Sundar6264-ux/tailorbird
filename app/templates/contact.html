@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}Contact | Flockara{% endblock %}
+{% block brand_app %}flockara{% endblock %}
+{% block meta %}
+  <meta name="description" content="Send a message to the builder of Flockara, Tailorbird and Job Portal. No account needed.">
+  <link rel="canonical" href="https://flockara.com/contact">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flockara">
+  <meta property="og:title" content="Contact | Flockara">
+  <meta property="og:url" content="https://flockara.com/contact">
+  <meta property="og:image" content="https://flockara.com/static/og/flockara-og.png">
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block faq_heading %}Ask about Flockara{% endblock %}
+{% block faq_placeholder %}Ask anything about Tailorbird or Job Portal, or browse topics above.{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% block content %}
+  <a class="fk-skip" href="#main">Skip to content</a>
+  {% call header("flockara", url_for('portal'), [(url_for('login_page'), "Tailorbird"), ("https://jobs.flockara.com", "Job Portal")]) %}
+    <a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('portal') }}#apps" data-nav-back><span>Explore<span class="fk-md"> the</span> apps</span></a>
+  {% endcall %}
+
+  <main id="main" class="fk-wrap fk-narrow fk-prose">
+    <p class="fk-eyebrow">Get in touch</p>
+    <h1 class="fk-h1">Contact</h1>
+    <p class="fk-lede" style="margin-top: 12px;">Questions, bugs, or feedback about Flockara, Tailorbird or Job Portal. Your message goes straight to Soma and you will get a reply by email.</p>
+
+    <div class="fk-form-card" style="margin-top: 28px;">
+      {% if sent %}
+        <div class="fk-alert fk-alert--ok" role="status">Thanks, your message is on its way. Expect a reply at the email you gave.</div>
+        <p style="margin-bottom: 0;"><a class="fk-link" href="{{ url_for('portal') }}" data-nav-back>Back to the home page <span class="fk-arrow" aria-hidden="true">&rarr;</span></a></p>
+      {% else %}
+        <form class="fk-form" method="post" action="{{ url_for('submit_contact') }}" hx-disabled-elt="find button[type=submit]">
+          {% if error %}<div class="fk-alert fk-alert--error" role="alert" id="contact-error">{{ error }}</div>{% endif %}
+          <div class="fk-field">
+            <label for="contact-name">Your name <span class="fk-hint">(optional)</span></label>
+            <input class="fk-input" id="contact-name" type="text" name="name" autocomplete="name" value="{{ form_name or '' }}">
+          </div>
+          <div class="fk-field">
+            <label for="contact-email">Your email <span class="fk-hint">(so I can reply)</span></label>
+            <input class="fk-input" id="contact-email" type="email" name="email" autocomplete="email" required value="{{ form_email or '' }}">
+          </div>
+          <div class="fk-field">
+            <label for="contact-message">Message</label>
+            <textarea class="fk-input" id="contact-message" name="message" rows="6" required {% if error %}aria-invalid="true" aria-describedby="contact-error"{% endif %}>{{ form_message or '' }}</textarea>
+          </div>
+          <div class="fk-sr" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div><button type="submit" class="fk-btn fk-btn--primary">Send message</button></div>
+        </form>
+        <p class="fk-hint" style="margin: 18px 0 0;">Prefer email? Write to <a href="mailto:soma.mamilla@flockara.com">soma.mamilla@flockara.com</a>. More about me at <a href="https://somasundar.dev" target="_blank" rel="noopener">somasundar.dev</a>.</p>
+      {% endif %}
+    </div>
+  </main>
+
+  {{ footer("flockara") }}
+{% endblock %}

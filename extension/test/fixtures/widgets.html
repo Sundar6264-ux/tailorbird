@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Widget replicas</title>
+<style>
+  body { font: 14px system-ui, sans-serif; padding: 16px; } .field { margin: 10px 0; } ul[role=listbox] { border: 1px solid #999; padding: 4px; margin: 2px 0; list-style: none; }
+  li[role=option] { padding: 2px 4px; cursor: pointer; } .select__control { border: 1px solid #888; padding: 4px; min-height: 20px; }
+  .offscreen { position: absolute; left: -9999px; top: 0; }
+</style></head>
+<body>
+<!-- Replicas of the widgets seen on real application forms on 2026-09-21 (Greenhouse, Lever, Ashby,
+     Workable, Workday), written in plain JavaScript so the engine can be tested without touching a real
+     employer's page. Each behaves like the original in the ways that matter to the engine. -->
+<form id="app" onsubmit="window.__submitted = (window.__submitted || 0) + 1; return false;">
+
+  <div class="field"><label for="fn">First Name<span>*</span></label><input id="fn" name="first_name" autocomplete="given-name"></div>
+  <div class="field"><label for="ln">Last Name<span>*</span></label><input id="ln" name="last_name" autocomplete="family-name"></div>
+  <div class="field"><label for="em">Email<span>*</span></label><input id="em" name="email" type="text" autocomplete="email"></div>
+  <div class="field"><label for="ph">Mobile phone</label><input id="ph" name="phone" type="tel" value="999 111"></div>
+
+  <!-- Greenhouse style react-select: opens only on mouseup (a wrapper component), shows the choice in a
+       separate element, clears its own input, and carries an aria-hidden twin input with the same label. -->
+  <div class="field rs" data-rs="auth" data-options="Yes|No">
+    <label id="auth-label" for="auth">Are you legally authorized to work in the United States?<span aria-hidden="true">*</span></label>
+    <div class="select__control"><div class="select__single-value" id="auth-value">Select...</div><input id="auth" role="combobox" aria-haspopup="true" aria-expanded="false" aria-labelledby="auth-label" autocomplete="off"></div>
+    <input required tabindex="-1" aria-hidden="true" class="requiredInput" aria-labelledby="auth-label">
+  </div>
+  <div class="field rs" data-rs="spon" data-options="Yes|No">
+    <label id="spon-label" for="spon">Will you now or in the future require sponsorship for employment visa status (e.g., H-1B)?</label>
+    <div class="select__control"><div class="select__single-value" id="spon-value">Select...</div><input id="spon" role="combobox" aria-haspopup="true" aria-expanded="false" aria-labelledby="spon-label" autocomplete="off"></div>
+    <input required tabindex="-1" aria-hidden="true" class="requiredInput">
+  </div>
+  <div class="field rs" data-rs="country" data-options="Canada +1|United States Minor Outlying Islands +1|United States +1|United Kingdom +44">
+    <label id="country-label" for="country">Country</label>
+    <div class="select__control"><div class="select__single-value" id="country-value">Select...</div><input id="country" role="combobox" aria-haspopup="true" aria-expanded="false" aria-labelledby="country-label" autocomplete="off"></div>
+  </div>
+  <div class="field rs" data-rs="gender" data-options="Male|Female|Decline to self identify">
+    <label id="gender-label" for="gender">Gender</label>
+    <div class="select__control"><div class="select__single-value" id="gender-value">Select...</div><input id="gender" role="combobox" aria-haspopup="true" aria-expanded="false" aria-labelledby="gender-label" autocomplete="off"></div>
+  </div>
+  <div class="field rs" data-rs="edu" data-options="January|February|March">
+    <label id="edu-label" for="edu">Start date month</label>
+    <div class="select__control"><div class="select__single-value" id="edu-value">Select...</div><input id="edu" role="combobox" aria-haspopup="true" aria-expanded="false" aria-labelledby="edu-label" autocomplete="off"></div>
+  </div>
+
+  <!-- Ashby style location search: options only after typing, loaded a moment later. -->
+  <div class="field"><label id="loc-label" for="loc">Location</label>
+    <input id="loc" role="combobox" aria-expanded="false" aria-labelledby="loc-label" aria-controls="loc-list" autocomplete="off">
+    <ul role="listbox" id="loc-list" hidden></ul></div>
+
+  <!-- Workday style listbox button. -->
+  <div class="field"><div id="wd-label">Remote work preference</div>
+    <button type="button" id="wd" aria-haspopup="listbox" aria-labelledby="wd-label" aria-expanded="false">Select One</button>
+    <ul role="listbox" id="wd-list" hidden><li role="option">Remote</li><li role="option">Hybrid</li><li role="option">On-site</li></ul></div>
+
+  <!-- Lever style radio group: the question is a sibling text block, each radio labelled only Yes or No. -->
+  <ul><li class="application-question"><div class="application-label">Would you consider relocating for this role?</div>
+    <ul><li><label><input type="radio" name="reloc" value="Yes"> Yes</label></li><li><label><input type="radio" name="reloc" value="No"> No</label></li></ul></li></ul>
+
+  <!-- Ashby style statement checkboxes. -->
+  <div class="field"><label><input type="checkbox" id="stmt-auth"> I am authorized to work in the United States.</label></div>
+  <div class="field"><label><input type="checkbox" id="stmt-visa"> I will now or in the future need assistance with a work visa.</label></div>
+
+  <!-- Inverted wording: yes means "authorized and needs no sponsorship". Must be left for the person. -->
+  <div class="field"><label for="inv">Are you eligible to work in the U.S. without the need for sponsorship?</label>
+    <select id="inv"><option value="">Select...</option><option value="y">Yes</option><option value="n">No</option></select></div>
+
+  <!-- Long answer that does not fit the field. -->
+  <div class="field"><label for="why">Why do you want to work at Acme?</label><textarea id="why" maxlength="10"></textarea></div>
+
+  <!-- Things that must never be touched. -->
+  <div class="field"><label><input type="checkbox" id="terms"> I agree to the terms and privacy policy</label></div>
+  <input class="offscreen" name="hp_website" id="hp" aria-label="Website" autocomplete="off">
+  <div class="field"><label for="pw">Create a password</label><input id="pw" type="password"></div>
+  <div class="field"><label for="dob">Date of birth</label><input id="dob" type="text"></div>
+
+  <button type="submit" id="submit">Submit application</button>
+  <a href="#elsewhere" id="lnk" onclick="window.__linked = 1">Next page</a>
+</form>
+
+<div id="onetrust-consent-sdk"><label for="ck">Email</label><input id="ck"><label><input type="checkbox" id="ck2"> Marketing cookies</label></div>
+
+<script>
+  window.__changes = {};
+  // react-select replica
+  document.querySelectorAll('.rs').forEach(function (box) {
+    var id = box.getAttribute('data-rs'), input = box.querySelector('input[role=combobox]'), value = box.querySelector('.select__single-value');
+    var twin = box.querySelector('.requiredInput'), control = box.querySelector('.select__control');
+    var options = box.getAttribute('data-options').split('|'), list = null;
+    function close() { if (list) { list.remove(); list = null; } input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-controls'); }
+    function open(filter) {
+      close();
+      list = document.createElement('ul'); list.setAttribute('role', 'listbox'); list.id = id + '-listbox';
+      options.filter(function (o) { return !filter || o.toLowerCase().indexOf(filter.toLowerCase()) !== -1; }).forEach(function (o, i) {
+        var li = document.createElement('li'); li.setAttribute('role', 'option'); li.id = id + '-option-' + i; li.textContent = o;
+        li.addEventListener('click', function () { value.textContent = o; if (twin) twin.value = o; input.value = ''; window.__changes[id] = o; close(); });
+        list.appendChild(li);
+      });
+      box.appendChild(list); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-controls', list.id);
+    }
+    control.addEventListener('mouseup', function () { if (!list) open(''); });     // not on mousedown
+    input.addEventListener('input', function () { open(input.value); });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+  });
+  // async location search replica
+  (function () {
+    var input = document.getElementById('loc'), list = document.getElementById('loc-list'), all = ['Austin, TX, USA', 'Boston, MA, USA', 'Auburn, AL, USA'];
+    var t = null;
+    input.addEventListener('input', function () {
+      clearTimeout(t); list.hidden = true; list.textContent = '';
+      if (input.value.length < 2) return;
+      t = setTimeout(function () {
+        all.filter(function (c) { return c.toLowerCase().indexOf(input.value.toLowerCase()) === 0; }).forEach(function (c) {
+          var li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = c;
+          li.addEventListener('click', function () { input.value = c; window.__changes.loc = c; list.hidden = true; input.setAttribute('aria-expanded', 'false'); });
+          list.appendChild(li);
+        });
+        list.hidden = false; input.setAttribute('aria-expanded', 'true');
+      }, 300);
+    });
+  })();
+  // listbox button replica
+  (function () {
+    var b = document.getElementById('wd'), list = document.getElementById('wd-list');
+    b.addEventListener('click', function () { list.hidden = !list.hidden; b.setAttribute('aria-expanded', String(!list.hidden)); });
+    list.querySelectorAll('[role=option]').forEach(function (o) { o.addEventListener('click', function () { b.textContent = o.textContent; window.__changes.wd = o.textContent; list.hidden = true; }); });
+  })();
+</script>
+</body></html>

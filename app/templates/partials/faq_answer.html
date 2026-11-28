@@ -1,0 +1,21 @@
+{% if not question %}
+<p class="muted" style="margin-top: 0.75rem;">Type a question above and press Enter, or click Ask.</p>
+{% elif result.answer and result.confident %}
+<div class="alert alert-info" style="margin-top: 0.75rem;">
+  {{ result.answer }}
+</div>
+{% elif result.answer %}
+<div class="alert alert-warning" style="margin-top: 0.75rem;">
+  <b>Not fully sure this is what you meant</b>, but here's the closest match
+  (topic: {{ result.category }}):<br>
+  {{ result.answer }}
+</div>
+{% else %}
+<div class="alert alert-warning" style="margin-top: 0.75rem;">
+  I don't have an answer for that. I can only help with questions about how
+  Tailorbird or Job Portal work. Try
+  <button type="button" class="link-button" hx-get="{{ url_for('help_topics') }}"
+          hx-target="#faq-widget-result" hx-swap="innerHTML">Browse topics</button>
+  above, or "Still need help?" below to reach a real person.
+</div>
+{% endif %}

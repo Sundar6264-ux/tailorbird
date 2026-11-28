@@ -1,0 +1,23 @@
+{
+  "id": "/workspace",
+  "name": "Flockara Workspace",
+  "short_name": "Workspace",
+  "description": "Your job applications, tailored resumes and tracker.",
+  "start_url": "/workspace",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0F1C",
+  "theme_color": "#0A0F1C",
+  "icons": [
+    {"src": "/static/icons/flockara-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/flockara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/flockara-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/icons/flockara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Ready to apply", "url": "/workspace/applications?state=ready&sort=ready"},
+    {"name": "Add a job", "url": "/workspace/applications/new"},
+    {"name": "Resumes", "url": "/workspace/resumes"}
+  ]
+}

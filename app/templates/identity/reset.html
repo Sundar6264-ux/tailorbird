@@ -1,0 +1,22 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Choose a new password{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Choose a new password</h1>
+  <div class="fk-form-card" style="margin-top: 24px;">
+    <form class="fk-form" method="post" action="{{ url_for('reset_page') }}">
+      {% if error %}<div class="fk-alert fk-alert--error" role="alert" id="reset-error">{{ error }}</div>{% endif %}
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="fk-field">
+        <label for="rs-pw">New password <span class="fk-hint">(at least 10 characters)</span></label>
+        <input class="fk-input" id="rs-pw" name="password" type="password" autocomplete="new-password" minlength="10" required {% if error %}aria-invalid="true" aria-describedby="reset-error"{% endif %}>
+      </div>
+      <div class="fk-field">
+        <label for="rs-pw2">Repeat it</label>
+        <input class="fk-input" id="rs-pw2" name="confirm" type="password" autocomplete="new-password" minlength="10" required>
+      </div>
+      <div><button type="submit" class="fk-btn fk-btn--primary">Save password</button></div>
+    </form>
+    <p class="fk-hint" style="margin: 18px 0 0;">Changing it signs you out on every other device.</p>
+  </div>
+{% endblock %}

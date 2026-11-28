@@ -1,0 +1,1764 @@
+/* Tailorbird design system. Vanilla CSS, no build step. Palette and the fk kit at the end are shared with the rest of the Flockara family. */
+
+/* Dark is the only theme, deliberately - not conditional on the browser's
+   prefers-color-scheme, which is why Chrome and Safari could disagree on
+   this same page before (each reads its own OS-level appearance setting). */
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  --color-bg: #0A0F1C;
+  --color-surface: #111828;
+  --color-surface-2: #172033;
+  --color-border: #26314B;
+  --color-ink: #F4F6FB;
+  --color-body: #BCC5D9;
+  --color-muted: #8E99B3;
+
+  --color-primary: #FF6F86;
+  --color-primary-hover: #FF8A9C;
+  --color-primary-contrast: #1A0A10;
+  --color-primary-tint: #2A1622;
+
+  --color-success: #5FE0AE;
+  --color-success-bg: #0F2A22;
+  --color-success-border: #1F5A46;
+
+  --color-error: #FF9191;
+  --color-error-bg: #3A1719;
+  --color-error-border: #6E2E33;
+
+  --color-warning: #E4BF6C;
+  --color-warning-bg: #362B12;
+  --color-warning-border: #5C4A20;
+
+  /* Extra accent hues, dashboard KPIs only - same lightness/saturation family
+     as the palette above so a colorful grid still reads as one system. */
+  --color-info: #7CB6FF;
+  --color-info-bg: #13223D;
+  --color-info-border: #2C4A7A;
+  --color-purple: #B4A9FF;
+  --color-purple-bg: #241B3D;
+  --color-teal: #5FD2C8;
+  --color-teal-bg: #123330;
+  --color-pink: #F193C8;
+  --color-pink-bg: #38182C;
+  --color-cyan: #6FD8E8;
+  --color-cyan-bg: #103539;
+  --color-indigo: #8DA3F2;
+  --color-indigo-bg: #1C2340;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+* { box-sizing: border-box; }
+[x-cloak] { display: none !important; }
+
+/* Mobile Safari/Chrome flash a translucent gray box over whatever you tap,
+   sized to the tapped element's own box - on a dark theme that reads as a
+   bright flicker on every single button/link tap, and only on a touchscreen
+   (a mouse click never triggers it, which is why this was invisible testing
+   on desktop). Existing :hover/:active states already give real feedback,
+   so the browser's own overlay is just noise on top of them. */
+* { -webkit-tap-highlight-color: transparent; }
+
+html { color-scheme: dark; scroll-behavior: smooth; }
+
+/* Page-to-page navigation. Three motions, and which one plays is declared on
+   the link itself (see base.html's navigation-motion script), never guessed
+   from history state:
+
+     forward / deeper   default        new page slides in from the right
+     back / shallower   .nav-back      new page slides in from the left
+     sideways / peer    .nav-quick     120ms crossfade, no push, no dim
+
+   base.html adds .nav-back / .nav-quick to <html> for exactly the span of the
+   transition. Browsers without the View Transitions API (anything but
+   Chrome/Edge right now) skip straight to the new page, no error. */
+::view-transition-group(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+::view-transition-old(root) {
+  animation-name: tb-slide-out-left;
+}
+::view-transition-new(root) {
+  animation-name: tb-slide-in-right;
+}
+:root.nav-back::view-transition-old(root) {
+  animation-name: tb-slide-out-right;
+}
+:root.nav-back::view-transition-new(root) {
+  animation-name: tb-slide-in-left;
+}
+/* A short shift and crossfade rather than a full width push: a whole page
+   sliding in from off screen read as heavy on a website (2026-09-21). */
+@keyframes tb-slide-out-left {
+  to { transform: translateX(-20px); opacity: 0; }
+}
+@keyframes tb-slide-in-right {
+  from { transform: translateX(40px); opacity: 0; }
+}
+@keyframes tb-slide-out-right {
+  to { transform: translateX(20px); opacity: 0; }
+}
+@keyframes tb-slide-in-left {
+  from { transform: translateX(-40px); opacity: 0; }
+}
+
+/* Quick nav: moves between pages at the SAME level - the top action-row
+   links (Start a tailoring run, Manage accounts, Pending requests, Dashboard)
+   and anything tagged data-quicknav. No push, no dim, just a fast crossfade,
+   the same feel as switching dashboard tabs. Placed after the .nav-back rules
+   so it wins on equal specificity if a link is somehow both. */
+:root.nav-quick::view-transition-group(root) {
+  animation-duration: 0.12s;
+  animation-timing-function: ease;
+}
+:root.nav-quick::view-transition-old(root) {
+  animation-name: tb-fade-out;
+}
+:root.nav-quick::view-transition-new(root) {
+  animation-name: tb-fade-in;
+}
+@keyframes tb-fade-out { to { opacity: 0; } }
+@keyframes tb-fade-in { from { opacity: 0; } }
+
+/* A 320ms horizontal push is exactly the kind of large-area motion that
+   triggers vestibular symptoms, and it fires on every single navigation. For
+   anyone who has asked the OS for less motion, collapse all three page
+   transitions to a short fade: the page still changes visibly, nothing
+   slides. Duration is kept non-zero so the swap does not read as a jump
+   cut. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  :root.nav-quick::view-transition-group(root) {
+    animation-duration: 0.1s;
+  }
+  ::view-transition-old(root),
+  :root.nav-back::view-transition-old(root),
+  :root.nav-quick::view-transition-old(root) {
+    animation-name: tb-fade-out;
+  }
+  ::view-transition-new(root),
+  :root.nav-back::view-transition-new(root),
+  :root.nav-quick::view-transition-new(root) {
+    animation-name: tb-fade-in;
+  }
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Small "F" badge linking back to the Flockara umbrella page, sat right
+   next to this app's own brand mark - added 2026-09-05 once Tailorbird
+   moved under flockara.com. A separate full-width banner row was tried
+   first and looked like a redundant second header stacked above the
+   page's own brand; this reads as one cohesive header instead. */
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+.brand-row .brand { margin-bottom: 0; }
+/* Scoped to .brand-row only - the compact "Tailorbird | Flockara" line -
+   so the real page-title-sized .brand (used standalone on many other
+   pages) is untouched. Matches Job Portal's own compact brand scale,
+   which has no explicit size at all (just inherits body text size). */
+.brand-row .brand-mark { font-size: 1.1rem; }
+.brand-row .brand h1 { font-size: 0.95rem; font-weight: 700; letter-spacing: normal; }
+.flockara-text-link {
+  font-size: 0.85rem;
+  color: var(--color-body);
+  text-decoration: none;
+}
+.flockara-text-link:hover { color: var(--color-ink); text-decoration: underline; }
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+.page.page-wide { max-width: 1020px; }
+.page.page-dashboard { max-width: 1360px; }
+
+/* --- left-hand nav layout (intake form) --- */
+
+.layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 2rem;
+}
+.sidenav {
+  flex: none;
+  width: 200px;
+  position: sticky;
+  top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+.sidenav button {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--color-body);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.sidenav button .nav-tag {
+  display: block;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  margin-top: 0.1rem;
+}
+.sidenav button .nav-icon { margin-right: 0.45rem; }
+.sidenav button .nav-label { vertical-align: middle; }
+.sidenav button:hover { background: var(--color-surface-2); }
+.sidenav button.active { background: var(--color-primary-tint); color: var(--color-primary); }
+.sidenav button.active .nav-tag { color: var(--color-primary); opacity: 0.8; }
+
+.main-content { flex: 1; min-width: 0; }
+
+@media (max-width: 760px) {
+  /* Single source of truth for how much vertical space the floating bottom
+     tab bar occupies, so the chat FAB (which now sits ABOVE it rather than
+     beside it - see below) reads from the same number instead of two
+     hand-tuned constants that can drift apart. That drift already happened
+     once: the bar used to carve out a 70px gap on its RIGHT for the FAB to
+     sit beside it, but the FAB still overlapped the bar by 26px and covered
+     ~60% of the intake page's rightmost pill - a real mobile QA finding. */
+  :root { --tb-navbar-clearance: 5.5rem; }
+
+  /* align-items: flex-start (set for the desktop row layout, so the sidenav
+     doesn't stretch as tall as main-content) means something completely
+     different once flex-direction flips to column here - it stops every
+     child from stretching to full WIDTH instead, which is what was
+     shrinking cards like "Recent activity" down to their content width
+     instead of spanning the page. stretch is the correct cross-axis
+     behavior once the axis itself has rotated. */
+  .layout { flex-direction: column; gap: 1rem; align-items: stretch; }
+
+  /* A real app-style bottom tab bar, not a top row that scrolls out of
+     view - floating, rounded, icon-over-label, pinned above the home
+     indicator, with even margins on both sides now that the chat FAB
+     (below) clears it vertically instead of sharing its row. */
+  .sidenav {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    top: auto;
+    z-index: 40;
+    width: auto;
+    flex-direction: row;
+    gap: 0.2rem;
+    overflow-x: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 0.35rem;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
+  /* min-width was a fixed 4.6rem per pill - times the dashboard's 7 tabs,
+     that's a 32.2rem (515px) hard floor the bar could never shrink below,
+     forcing it into a horizontal-scroll row with only ~3.5 pills visible
+     at once (a real mobile QA finding; the bar is meant to show every tab
+     at a glance, not hide most of them behind a swipe). min-width: 0 lets
+     flex: 1 1 0 actually divide the available width evenly instead of
+     being overridden by that floor; overflow/ellipsis keeps a long label
+     ("Applications") from wrapping to a second line and making its pill a
+     different height from its neighbors. */
+  .sidenav button {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.5rem 0.2rem;
+    text-align: center;
+  }
+  .sidenav button .nav-icon { margin-right: 0; font-size: 1.45rem; line-height: 1; }
+  .sidenav button .nav-label {
+    font-size: 0.65rem;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sidenav button .nav-tag { display: none; }
+
+  /* Clears the fixed bottom tab bar so it never covers the page's last
+     card - re-expressed in terms of the same --tb-navbar-clearance the
+     chat FAB now uses (5.5rem) plus a little extra breathing room, so
+     this and the FAB's offset can't quietly drift apart again; the
+     6.75rem total is unchanged from before, a mobile QA pass already
+     confirmed it's enough. */
+  .page { padding-bottom: calc(var(--tb-navbar-clearance) + 1.25rem + env(safe-area-inset-bottom, 0px)); }
+
+  /* The chat button now sits ABOVE the tab bar rather than beside it in
+     the corner the bar used to yield width for - that arrangement still
+     overlapped by 26px and hid most of one pill (see --tb-navbar-clearance
+     above). Stacking vertically instead of dividing the same row
+     horizontally is what actually guarantees no overlap regardless of how
+     many pills a given page has. The panel still opens upward from it.
+
+     "body " on both selectors below is load-bearing, not decoration - it
+     is the exact same fix, for the exact same reason, as the [type=
+     "button"] qualifier already documented above .faq-fab's own base rule:
+     .faq-fab[type="button"] and .faq-panel each appear a SECOND time,
+     unconditionally, later in this file (their real base rules), with
+     IDENTICAL specificity to the plain versions of these selectors. A tie
+     resolves by source order, and the later, unconditional rule always
+     wins regardless of viewport - so every property here was silently
+     dead at every screen width until "body " added one more selector to
+     tip the specificity in this rule's favor. This is exactly how the FAB
+     stayed pinned to its DESKTOP position and size on mobile even though a
+     "mobile override" for both existed right here; a real mobile QA pass
+     measuring the live page is what caught it (its numbers matched the
+     desktop rule, not this one). */
+  body .faq-fab[type="button"] {
+    right: 0.75rem;
+    bottom: calc(var(--tb-navbar-clearance) + env(safe-area-inset-bottom, 0px));
+    left: auto;
+    top: auto;
+  }
+  body .faq-panel {
+    right: 0.75rem;
+    left: 0.75rem;
+    /* Opens above the FAB (4.25rem tall, positioned at --tb-navbar-clearance
+       above) plus a small gap, so it clears the button rather than
+       overlapping its top edge - re-tuned when the FAB's own size changed
+       from 3.5rem to 4.25rem above. */
+    bottom: calc(var(--tb-navbar-clearance) + 5rem + env(safe-area-inset-bottom, 0px));
+    top: auto;
+    width: auto;
+    max-height: min(480px, calc(100vh - 12.25rem));
+  }
+}
+
+/* --- floating "ask about Tailorbird" chat widget (see partials/faq_answer.html,
+   app/routes.py's help_ask) - shows on every page, signed in or not, since
+   it never touches account-specific data. Sits above the sidenav's z-index
+   (40) so it's never hidden behind the mobile bottom bar, but below the
+   auth modal's (100) in case both are ever open at once. */
+
+/* [type="button"] on all three selectors below is load-bearing, not
+   decorative - the generic button[type="button"] rule further down the
+   file (grey background, see its own comment) has higher specificity
+   than a bare .faq-fab class and was silently winning, which is the whole
+   reason this button rendered grey instead of pink no matter what color
+   was set here. Same fix, same root cause as the .tabbar button[type=
+   "button"] bug already documented above - qualifying the selector this
+   way is what actually wins the cascade instead of trusting source order. */
+.faq-fab[type="button"] {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 90;
+  /* Was 4.75rem (76px). A mobile QA pass called that oversized for a FAB
+     (56px/3.5rem is the conventional size) and it was shrunk to exactly
+     that - but real-device feedback said 3.5rem actually reads as too
+     small to tap/see comfortably, overriding the report's own number.
+     4.25rem is the compromise: still visibly smaller than the original,
+     but not undersized. Sized here (rather than only on mobile) so there's
+     one number for both, which also retires the mobile-only width/height
+     override that used to sit in the @media block above: it had the exact
+     same selector and specificity as this rule but appeared BEFORE it in
+     the file, so on every viewport this rule silently won the tie
+     regardless of width - that override never actually applied at any
+     screen size. */
+  width: 4.25rem;
+  height: 4.25rem;
+  /* No circle, no fill - just the bare icon, per explicit feedback that a
+     colored disc behind it was not what was asked for. A later QA pass
+     suggested reintroducing one along with recoloring to accent blue;
+     the disc was deliberately kept off (that earlier feedback still
+     stands), but the accent-blue recoloring was accepted on its own
+     merits - this button reads as a UI control used throughout the app,
+     not as an extension of the email signature's own branding, which is
+     what the previous Flockara pink was actually matching.
+     appearance: none is load-bearing here, not decoration - without it a
+     plain <button> still shows its native OS "system button" chrome (a
+     grey rounded-rect background) under background: none in some
+     browsers, since that's a separate native rendering layer plain CSS
+     doesn't always fully clear on its own. */
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--color-primary);
+  /* Sizes the "x" close glyph (a plain <span>, not the SVG - that one
+     scales with the button automatically via its own 96% width/height).
+     Kept at the same ratio to the button size as before the 3.5rem/4.25rem
+     back-and-forth above. */
+  font-size: 1.5rem;
+  line-height: 1;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+.faq-fab[type="button"]:hover { transform: scale(1.1); }
+/* Percentage, not em - an em-based size here turned out smaller than it
+   looked like it should be once actually verified, since a good chunk of
+   the icon's own viewBox is transparent margin around the bubble shape
+   (see the <g transform="scale(...)"> in base.html, which shrinks that
+   margin down first) - sizing relative to the button's own box directly is
+   more predictable than compounding two separate scale factors. Bumped up
+   from 72% now that there's no circle behind it competing for attention -
+   the icon itself IS the whole control now, so it can fill most of its
+   own box. */
+.faq-fab-icon { width: 96%; height: 96%; }
+
+.faq-panel {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 5.5rem;
+  z-index: 90;
+  width: min(340px, calc(100vw - 2.5rem));
+  max-height: min(480px, calc(100vh - 7rem));
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.faq-panel-header {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-2);
+}
+.faq-panel-body {
+  padding: 0.85rem 1rem 1rem;
+  overflow-y: auto;
+}
+.faq-panel-body input[type="text"] { margin-top: 0; }
+.faq-panel-body .alert { font-size: 0.85rem; padding: 0.65rem 0.75rem; }
+
+/* "Browse topics" drill-down chips (faq_topics.html/faq_questions.html) -
+   horizontal wrap for the top-level category list, stacked full-width for
+   the questions within one category (reads better as a menu than a wrap). */
+.faq-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.faq-chips-vertical { flex-direction: column; }
+.faq-chip {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-body);
+  font-size: 0.8rem;
+  padding: 0.4rem 0.65rem;
+  /* Measured at ~30px tall on a mobile QA pass - min-height raises the
+     floor toward the ~44px tap guideline without changing the padding
+     that gives it its visual size on desktop. */
+  min-height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  cursor: pointer;
+}
+.faq-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.faq-back { margin-top: 0.5rem; }
+.faq-contact { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); }
+.faq-contact textarea { resize: vertical; }
+
+/* --- brand header --- */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.35rem;
+}
+a.brand {
+  color: inherit;
+  text-decoration: none;
+  width: fit-content;
+  transition: opacity 0.12s ease;
+}
+a.brand:hover { opacity: 0.82; text-decoration: none; }
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  line-height: 1;
+  flex: none;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+}
+.tagline {
+  color: var(--color-body);
+  margin: 0 0 1.75rem;
+  font-size: 0.98rem;
+}
+
+h1, h2, h3, h4 { color: var(--color-ink); font-weight: 650; letter-spacing: -0.01em; }
+h4 { font-size: 1.02rem; margin: 1.75rem 0 0.75rem; }
+
+a { color: var(--color-primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.muted { color: var(--color-muted); font-size: 0.9rem; }
+
+/* --- horizontal tab bar (login page) --- */
+
+.tabbar {
+  display: inline-flex;
+  gap: 0.2rem;
+  margin-bottom: 1rem;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.25rem;
+}
+/* Every real .tabbar button is type="button" (an Alpine-driven tab switch,
+   never a real form submit - see login.html's auth tabs and
+   account_dashboard.html's Daily/Weekly/Monthly toggles). The generic
+   button[type="button"] rule further down (grey background at rest, an
+   even greyer one on :hover) ties in CSS specificity with the plain
+   ".tabbar button"/".tabbar button.active" selectors this used to be and
+   wins on source order alone, since it's declared later in this file.
+   Invisible on desktop (a mouse click doesn't leave :hover engaged), but a
+   real, visible bug on mobile: a touch triggers :hover and leaves it
+   "stuck" until the next tap elsewhere on the page, so the tab you just
+   tapped renders the generic grey hover background instead of the
+   intended blue active one, and the still-inactive tab renders the
+   generic grey background instead of blending into the pill - both tabs
+   read as "greyed out". Fixed by repeating [type="button"] in these
+   selectors so they unconditionally out-specificity the generic rule
+   instead of relying on source order - real bug, found 2026-09-02 from a
+   mobile report, reproduced by working through the CSS cascade by hand. */
+.tabbar button[type="button"] {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  padding: 0.5rem 1.15rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-body);
+  cursor: pointer;
+  text-align: center;
+}
+.tabbar button[type="button"]:hover { color: var(--color-ink); }
+.tabbar button[type="button"].active { background: var(--color-primary); color: var(--color-primary-contrast); }
+
+/* --- card --- */
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 1.75rem;
+}
+
+/* --- forms --- */
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.92rem;
+  margin: 1.1rem 0 0.35rem;
+  color: var(--color-ink);
+}
+label > span, label .muted { font-weight: 400; display: block; margin-top: 0.15rem; }
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+select,
+textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.97rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input[type="file"] {
+  width: 100%;
+  font-size: 0.9rem;
+  color: var(--color-body);
+}
+textarea { resize: vertical; min-height: 6rem; }
+
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-tint);
+}
+
+input[type="range"] { width: 100%; accent-color: var(--color-primary); margin-top: 0.35rem; }
+
+.password-field { position: relative; }
+.password-field input { padding-right: 2.75rem; }
+.password-toggle {
+  all: unset;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* The tap target spans the input's full height and a comfortably wide
+     strip, not just the icon's own small footprint - the icon-sized hit
+     area was the actual usability complaint (fine on a mouse, easy to miss
+     with a thumb). Roughly 44px tall on this app's input sizing, matching
+     the standard mobile touch-target guideline. */
+  width: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--color-muted);
+}
+.password-toggle svg { width: 19px; height: 19px; flex: none; }
+.password-toggle:hover { color: var(--color-body); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin-right: 0.4rem; }
+
+fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem 1rem;
+  margin: 1.1rem 0;
+}
+legend {
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 0 0.4rem;
+  color: var(--color-body);
+}
+fieldset label { margin: 0.5rem 0; font-weight: 400; }
+
+/* radio/checkbox rows read better inline-block with their input */
+fieldset label input, .checkbox-row input { margin-right: 0.45rem; }
+
+/* --- buttons --- */
+
+button, .btn {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.65rem 1.15rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+button:active { transform: translateY(1px); }
+
+button[type="submit"], button:not(.secondary):not([type="button"]) {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 0.75rem 1.15rem;
+  font-size: 1rem;
+}
+button[type="submit"]:hover, button:not(.secondary):not([type="button"]):hover {
+  background: var(--color-primary-hover);
+}
+
+button.secondary, button[type="button"] {
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  border-color: var(--color-border);
+}
+button.secondary:hover, button[type="button"]:hover { background: var(--color-border); }
+
+/* A type="button" element that should still read as the primary action -
+   e.g. a wizard's "Next" step, which can't be type="submit" without
+   actually submitting the form early. Same colors as the real submit
+   button, sized by its own layout context rather than the full-width/
+   margin-top the bare submit rule above assumes. */
+button.btn-primary { background: var(--color-primary); color: var(--color-primary-contrast); border-color: transparent; }
+button.btn-primary:hover { background: var(--color-primary-hover); }
+
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* In-flight state for the slow AI buttons in the Applications tracker (cover
+   letter, interview prep). htmx puts .htmx-request on the button that fired
+   the request the instant it is clicked; with hx-disabled-elt it is also
+   disabled, so the click visibly registers even though the response can take
+   a minute. Idle label and busy label are both in the markup and CSS picks
+   one, so no JS is needed. */
+.gen-btn .gen-busy { display: none; align-items: center; gap: 0.45rem; }
+.gen-btn.htmx-request .gen-idle { display: none; }
+.gen-btn.htmx-request .gen-busy { display: inline-flex; }
+.gen-btn.htmx-request { opacity: 1; cursor: progress; }
+.gen-spinner {
+  width: 0.85em; height: 0.85em; flex: none;
+  border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: gen-spin 0.8s linear infinite;
+}
+@keyframes gen-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .gen-spinner { animation-duration: 2.4s; }
+}
+
+/* plain text-link button, e.g. "Forgot password?" - escapes the generic
+   button[type="button"] chip styling above via all:unset */
+.link-button {
+  all: unset;
+  display: inline;
+  color: var(--color-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-button:hover { text-decoration: underline; }
+
+/* the run-settings toggle summary line acts like a button */
+details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before {
+  content: "▸ ";
+  color: var(--color-muted);
+}
+details[open] > summary::before { content: "▾ "; }
+
+/* --- panels within the card --- */
+
+#run-settings-panel > details,
+#api-key-box > details {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.1rem;
+  margin: 1.25rem 0;
+  background: var(--color-surface-2);
+}
+
+.cost-box {
+  background: var(--color-primary-tint);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1.1rem;
+  margin: 1rem 0 0.6rem;
+}
+.cost-box b { font-size: 1.15rem; color: var(--color-ink); }
+
+.job-row {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.2rem;
+  margin-bottom: 0.85rem;
+  background: var(--color-surface);
+}
+
+/* --- stat cards / data tables (dashboard) --- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+.stat-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 5.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.1rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.stat-card > div { min-width: 0; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.stat-card .stat-icon {
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 1.2rem;
+  background: var(--color-primary-tint);
+}
+.stat-card .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--color-ink); line-height: 1.15; }
+.stat-card .stat-label { font-size: 0.8rem; color: var(--color-muted); margin-top: 0.2rem; }
+
+/* Color variants - same shape, different accent per KPI category so a busy
+   grid still reads at a glance rather than as one flat wall of cards. */
+.stat-card--blue { border-left-color: var(--color-primary); }
+.stat-card--blue .stat-icon { background: var(--color-primary-tint); }
+.stat-card--green { border-left-color: var(--color-success); }
+.stat-card--green .stat-icon { background: var(--color-success-bg); }
+.stat-card--purple { border-left-color: var(--color-purple); }
+.stat-card--purple .stat-icon { background: var(--color-purple-bg); }
+.stat-card--teal { border-left-color: var(--color-teal); }
+.stat-card--teal .stat-icon { background: var(--color-teal-bg); }
+.stat-card--amber { border-left-color: var(--color-warning); }
+.stat-card--amber .stat-icon { background: var(--color-warning-bg); }
+.stat-card--pink { border-left-color: var(--color-pink); }
+.stat-card--pink .stat-icon { background: var(--color-pink-bg); }
+.stat-card--cyan { border-left-color: var(--color-cyan); }
+.stat-card--cyan .stat-icon { background: var(--color-cyan-bg); }
+.stat-card--indigo { border-left-color: var(--color-indigo); }
+.stat-card--indigo .stat-icon { background: var(--color-indigo-bg); }
+
+/* Billing ledger cost figures (account_dashboard.html's two usage tables) -
+   color tied to real meaning, not decoration: green once a number is a real
+   Batches-API-sourced actual cost, amber while it's still cost_model.py's
+   pre-run estimate, cyan for a duplicate_saved row (money NOT spent, kept
+   visually distinct from an actual charge - same cyan as the Overview tab's
+   "Saved by skipping N duplicates" stat card). */
+.cost-actual { color: var(--color-success); font-weight: 600; }
+.cost-estimated { color: var(--color-warning); font-weight: 600; }
+.cost-saved { color: var(--color-cyan); font-weight: 600; }
+
+.table-scroll { overflow-x: auto; }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.data-table th, .data-table td {
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+.data-table th { color: var(--color-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+/* A cell that can hold long free text (a failure reason, a note) needs to
+   wrap and stay capped in width - otherwise one long value stretches that
+   column indefinitely and pushes every column after it out of view. */
+.data-table td.wrap { white-space: normal; max-width: 280px; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tbody tr { transition: background 0.1s ease; }
+.data-table tbody tr:hover { background: var(--color-surface-2); }
+
+/* Applications tracker table: a frozen header, and on a real screen a fixed
+   column layout so all nine columns fit at a glance with no left/right
+   scroll to reach Status. Scoped to this one table - every other .data-table
+   (billing, run history, admin) is untouched.
+
+   Real bug, fixed 2026-09-03: the Fit column (added earlier the same week)
+   was inserted into the header and the row template but this width table
+   was never updated for the 9th column. table-layout: fixed then divided
+   the row's real width across the 8 percentages below for what is now 9
+   columns, so the last one (Status, no rule at all) collapsed to almost
+   nothing - its header text wrapped one letter per line and the colored
+   .status-select shrank to just its native arrow, hiding the label
+   entirely. That is also what forced scrolling to reach it at all. */
+.applications-scroll {
+  max-height: 72vh;
+  overflow: auto;
+}
+.applications-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-surface);
+  box-shadow: inset 0 -1px 0 var(--color-border);
+}
+@media (min-width: 900px) {
+  .applications-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+  .applications-table th,
+  .applications-table td {
+    white-space: normal;
+    /* break-word, not anywhere: "anywhere" lowers every cell's minimum width,
+       so fixed columns split ordinary words ("Downloa / d", "2026- / 08-27"). */
+    overflow-wrap: break-word;
+    padding: 0.5rem 0.55rem;
+    vertical-align: top;
+  }
+  /* Date, Company, Role, Fit, Job description, Resume, Cover letter,
+     Interview prep, Status - 9 columns, must sum to 100%. Status is
+     deliberately generous (wider than any column but Role) so its colored
+     pill and label always render in full with no horizontal scroll. */
+  .applications-table thead th:nth-child(1) { width: 9%; }
+  .applications-table thead th:nth-child(2) { width: 10%; }
+  .applications-table thead th:nth-child(3) { width: 14%; }
+  .applications-table thead th:nth-child(4) { width: 7%; }
+  .applications-table thead th:nth-child(5) { width: 10%; }
+  .applications-table thead th:nth-child(6) { width: 9%; }
+  .applications-table thead th:nth-child(7) { width: 11%; }
+  .applications-table thead th:nth-child(8) { width: 12%; }
+  .applications-table thead th:nth-child(9) { width: 18%; }
+  .applications-table td:first-child { white-space: nowrap; }
+  .applications-table select {
+    width: 100%;
+    max-width: 100%;
+    font-size: 0.8rem;
+  }
+  .applications-table .link-button,
+  .applications-table button { font-size: 0.8rem; }
+  /* The expandable View / Why? panels are capped to their cell instead of a
+     fixed 420px that would blow the fixed layout back open. */
+  .applications-table details > div { max-width: 100% !important; }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge-actual { background: var(--color-success-bg); color: var(--color-success); }
+.badge-estimated { background: var(--color-surface-2); color: var(--color-muted); }
+.badge-done { background: var(--color-success-bg); color: var(--color-success); }
+.badge-running { background: var(--color-primary-tint); color: var(--color-primary); }
+.badge-error { background: var(--color-error-bg); color: var(--color-error); }
+.badge-mail_failed { background: var(--color-warning-bg); color: var(--color-warning); }
+
+/* Needs-attention count, e.g. pending account requests - solid red, not the
+   softer tinted badges above, so it actually reads as "look at this" rather
+   than blending in with the rest of the nav. */
+.badge-alert {
+  display: inline-block;
+  min-width: 1.2rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--color-error);
+  color: var(--color-primary-contrast);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* Application tracker statuses - one accent per stage of the pipeline. */
+/* Fit verdict from the pre-tailoring read (app/runs.py record_job_scores).
+   Reuses the same token palette as the application-status badges so the
+   Applications table reads as one system. */
+.badge-strong-fit { background: var(--color-success-bg); color: var(--color-success); }
+.badge-good-fit   { background: var(--color-teal-bg); color: var(--color-teal); }
+.badge-stretch    { background: var(--color-warning-bg); color: var(--color-warning); }
+.badge-poor-fit   { background: var(--color-error-bg); color: var(--color-error); }
+
+.badge-not_applied { background: var(--color-surface-2); color: var(--color-muted); }
+.badge-applied { background: var(--color-info-bg); color: var(--color-info); }
+.badge-interview { background: var(--color-purple-bg); color: var(--color-purple); }
+.badge-offer { background: var(--color-success-bg); color: var(--color-success); }
+.badge-rejected { background: var(--color-error-bg); color: var(--color-error); }
+.badge-withdrawn { background: var(--color-warning-bg); color: var(--color-warning); }
+
+.status-select {
+  width: auto;
+  padding: 0.3rem 1.8rem 0.3rem 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border-radius: 999px;
+}
+.status-select.status-not_applied { background: var(--color-surface-2); color: var(--color-muted); border-color: var(--color-border); }
+.status-select.status-applied { background: var(--color-info-bg); color: var(--color-info); border-color: var(--color-info-border); }
+.status-select.status-interview { background: var(--color-purple-bg); color: var(--color-purple); border-color: #4B3F8A; }
+.status-select.status-offer { background: var(--color-success-bg); color: var(--color-success); border-color: var(--color-success-border); }
+.status-select.status-rejected { background: var(--color-error-bg); color: var(--color-error); border-color: var(--color-error-border); }
+.status-select.status-withdrawn { background: var(--color-warning-bg); color: var(--color-warning); border-color: var(--color-warning-border); }
+
+/* Status cell: the coloured status pill and a quiet trash icon that sits at
+   the row's right edge, greyed until hovered. Replaced a red "Delete" text
+   link stacked under the pill, which read as tacked-on. */
+.status-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.status-cell .status-select { flex: 1; min-width: 0; }
+button.row-delete-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  line-height: 0;
+}
+button.row-delete-btn:hover,
+button.row-delete-btn:focus-visible {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
+}
+
+/* --- section headers / dashboard chrome --- */
+
+.dash-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0 0 1.25rem;
+}
+.dash-hero h3 { margin: 0; font-size: 1.3rem; }
+.dash-hero .muted { margin: 0.2rem 0 0; }
+.dash-section-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  margin: 1.75rem 0 0.75rem;
+}
+.dash-section-title:first-child { margin-top: 0; }
+
+/* --- Help tab --- */
+
+.help-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.help-toc a { font-size: 0.9rem; font-weight: 600; }
+
+.help-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+.help-grid .feature-card { margin: 0; }
+
+.help-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 1.25rem 0 2rem;
+  text-align: center;
+}
+.help-flow-step {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.3rem;
+  min-width: 130px;
+}
+.help-flow-icon { font-size: 1.8rem; display: block; margin-bottom: 0.4rem; }
+.help-flow-label { font-weight: 700; font-size: 0.9rem; }
+.help-flow-arrow { color: var(--color-muted); font-size: 1.3rem; }
+
+.code-chip {
+  display: inline-block;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0.1rem 0.45rem;
+  color: var(--color-primary);
+}
+
+.help-section { scroll-margin-top: 1rem; }
+
+/* --- mini bar chart (spend trend) - vanilla CSS, no chart library --- */
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  height: 110px;
+  padding: 0 0.25rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.bar-chart .bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.bar-chart .bar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--color-primary) 0%, var(--color-primary-hover) 100%);
+  min-height: 3px;
+  transition: opacity 0.15s ease;
+}
+.bar-chart .bar-col:hover .bar { opacity: 0.8; }
+.bar-chart .bar-value { font-size: 0.72rem; color: var(--color-muted); }
+.bar-chart .bar-label { font-size: 0.72rem; color: var(--color-muted); white-space: nowrap; }
+
+/* On a phone the daily view has far more bars than fit - let the chart
+   overflow inside its .table-scroll wrapper and swipe sideways, same as the
+   Recent activity table right below it, instead of crushing every bar to a
+   sliver. Desktop is unchanged: no min-width, bars flex to fill. */
+@media (max-width: 760px) {
+  .table-scroll > .bar-chart { min-width: max-content; padding-bottom: 0.35rem; }
+  .table-scroll > .bar-chart .bar-col { flex: 0 0 2rem; }
+}
+
+/* --- alerts / status messages --- */
+
+.alert {
+  border-radius: var(--radius-md);
+  padding: 0.7rem 1rem 0.8rem;
+  margin: 1rem 0;
+  border: 1px solid;
+  border-left-width: 4px;
+  font-size: 0.95rem;
+}
+/* A short uppercase category label on every alert so an error is never
+   mistaken for a note (a soft-red box and a soft-blue box can blur together
+   at a glance; the label plus the thick left border make the kind explicit). */
+.alert::before {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.alert-success { background: var(--color-success-bg); border-color: var(--color-success-border); color: var(--color-success); }
+.alert-success::before { content: "Done"; }
+.alert-error { background: var(--color-error-bg); border-color: var(--color-error-border); color: var(--color-error); }
+.alert-error::before { content: "Error"; }
+.alert-warning { background: var(--color-warning-bg); border-color: var(--color-warning-border); color: var(--color-warning); }
+.alert-warning::before { content: "Heads up"; }
+.alert-info { background: var(--color-primary-tint); border-color: var(--color-primary); color: var(--color-body); }
+.alert-info::before { content: "Note"; color: var(--color-primary); }
+.alert b { color: inherit; }
+
+/* One-line dashboard notification (Needs attention, "N batches running/
+   completed") - added 2026-09-04 after the default .alert (category label
+   on its own line, a heading, a bulleted list, a separate footer paragraph)
+   read as a small essay per notification and, with several of them stacked,
+   made the page feel far busier than the one line of real information each
+   one actually carries. The category label collapses into the bold lead-in
+   text instead of its own ::before row, and everything else - counts,
+   company names, the action link - flows as one wrapped paragraph rather
+   than a heading plus a <ul>. Still wraps normally on a narrow screen; the
+   point is one paragraph of prose per notification, not one physical line
+   no matter the content length. */
+.alert-compact { padding: 0.55rem 0.9rem; }
+.alert-compact::before { display: none; }
+.alert-compact .link-button { margin-left: 0.4rem; white-space: nowrap; }
+
+/* Inline per-field validation hint (see intake.html) - a plain character
+   count while it's fine, red and bold once the value is actually invalid. */
+.field-hint { font-size: 0.8rem; color: var(--color-muted); margin: 0.3rem 0 0.2rem; }
+.field-hint-bad { color: var(--color-error); font-weight: 600; }
+
+hr { border: none; border-top: 1px solid var(--color-border); margin: 1.75rem 0; }
+
+.top-link { display: inline-block; margin-bottom: 1.25rem; font-size: 0.9rem; }
+
+@media (max-width: 480px) {
+  /* bottom value must stay in step with the 760px rule above - it clears the
+     fixed tab bar, and this shorthand would otherwise reset it to 3rem */
+  .page { padding: 1.5rem 1rem calc(6.75rem + env(safe-area-inset-bottom, 0px)); }
+  .card { padding: 1.25rem; border-radius: var(--radius-md); }
+  .job-row { padding: 0.9rem 1rem; }
+  fieldset { padding: 0.75rem 0.85rem 0.85rem; }
+}
+
+
+/* --- shared utilities and components still used by interior pages --- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Landing pages use the full width of the window (see the fk kit below). */
+.page.page-flush {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+
+.btn-nav {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-ink);
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+.btn-nav:hover { background: var(--color-surface-2); text-decoration: none; }
+
+/* A page's top action buttons (dashboard, intake): every button the same
+   size, wrapping to the next row as a block rather than each one hugging its
+   own label width. */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+.action-row > a {
+  flex: 1 1 11rem;
+  max-width: 17rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.55rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  text-align: center;
+}
+.action-row > a:hover { background: var(--color-surface-2); text-decoration: none; }
+/* The admin pages now show the same four destinations on every page (see
+   partials/admin_nav.html), which is only an improvement if the bar also says
+   which one you are on. Mirrors .sidenav button.active rather than inventing
+   a second "current page" look. */
+.action-row > a[aria-current="page"] {
+  background: var(--color-primary-tint);
+  border-color: var(--color-primary);
+  color: var(--color-ink);
+}
+
+/* Scroll reveal for interior pages. Without JavaScript nothing would ever add
+   .is-visible, so base.html restores these in a <noscript> block. */
+.reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  /* Quick ease out: a dashboard should feel settled in a third of a second,
+     not drift in over most of one (2026-09-21). */
+  transition: opacity 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* transform: none (not translateY(0)) once revealed - a lingering transform
+   value keeps establishing a containing block, which would trap any
+   position: fixed descendant (the mobile bottom sidenav, the auth modal).
+   The reveal is used app-wide now, not just on the landing page. */
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* Stagger: put "reveal reveal-stagger" on a grid/row and its direct children
+   fade up one after another once the container scrolls into view. The base.html
+   observer still only watches for .reveal, so this needs no extra JS, and the
+   same 2s failsafe there force-reveals everything if the observer never fires. */
+/* The stagger container itself only fades (no slide) - the per-child slide
+   below carries the motion, so the two don't compound into a 40px jump. */
+.reveal-stagger { transform: none; }
+.reveal-stagger > * {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal-stagger.is-visible > * { opacity: 1; transform: none; }
+.reveal-stagger.is-visible > *:nth-child(2) { transition-delay: 0.035s; }
+.reveal-stagger.is-visible > *:nth-child(3) { transition-delay: 0.07s; }
+.reveal-stagger.is-visible > *:nth-child(4) { transition-delay: 0.105s; }
+.reveal-stagger.is-visible > *:nth-child(5) { transition-delay: 0.14s; }
+.reveal-stagger.is-visible > *:nth-child(6) { transition-delay: 0.175s; }
+.reveal-stagger.is-visible > *:nth-child(7) { transition-delay: 0.21s; }
+.reveal-stagger.is-visible > *:nth-child(8) { transition-delay: 0.245s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-stagger > * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+.step {
+  text-align: center;
+  padding: clamp(1.35rem, 2.5vw, 1.9rem) 1.35rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.step-icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 999px;
+  background: var(--color-primary-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin: 0 auto 1rem;
+}
+.step-num { font-size: 0.75rem; font-weight: 700; color: var(--color-muted); letter-spacing: 0.08em; margin: 0 0 0.4rem; }
+.step-title { font-weight: 700; margin: 0 0 0.4rem; }
+.step-desc { color: var(--color-body); font-size: 0.92rem; margin: 0; }
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+.feature-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 1.6rem;
+  box-shadow: var(--shadow-sm);
+}
+.feature-icon { font-size: 1.7rem; margin-bottom: 0.6rem; display: block; }
+.feature-title { font-weight: 700; margin: 0 0 0.35rem; }
+.feature-desc { color: var(--color-body); font-size: 0.9rem; margin: 0; }
+
+.faq-contact > a.link-button { display: inline-block; padding: 0.3rem 0; }
+
+@media (max-width: 860px) { .features { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 760px) { .steps, .features { grid-template-columns: 1fr; } }
+
+/* --- auth modal (sign in / forgot password / reset password / status) --- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 18, 25, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 100;
+}
+.modal-card {
+  position: relative;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 2.5rem 2.25rem;
+  width: 100%;
+  max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+/* A mobile QA pass measured this at ~22x14px, well under the ~44px tap
+   guideline - all:unset had stripped it down to the bare glyph's own text
+   metrics with nothing around it. padding grows the actual hit area
+   (~2.5rem/40px square) without changing how big the "x" looks; top/right
+   are pulled in by the same amount so the glyph's own visual position on
+   the card doesn't shift. */
+.modal-close {
+  all: unset;
+  position: absolute;
+  top: 0.35rem;
+  right: 0.5rem;
+  padding: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--color-muted);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.modal-close:hover { color: var(--color-ink); }
+
+.auth-logo { display: flex; justify-content: center; font-size: 2rem; margin-bottom: 0.75rem; }
+.auth-heading { text-align: center; font-size: 1.35rem; margin: 0 0 0.35rem; }
+.auth-subheading { text-align: center; color: var(--color-body); font-size: 0.9rem; margin: 0 0 1.5rem; }
+.auth-links { display: flex; justify-content: space-between; margin-top: 1.25rem; font-size: 0.85rem; }
+.auth-links-center { text-align: center; margin-top: 1.25rem; font-size: 0.85rem; }
+.auth-tabs { justify-content: center; margin-bottom: 1.25rem; }
+
+@media (max-width: 480px) {
+  .modal-backdrop { padding: 0.75rem; }
+  .modal-card { padding: 1.75rem 1.25rem; max-height: 95vh; }
+  .modal-close { top: 0.75rem; right: 0.85rem; }
+  .auth-heading { font-size: 1.2rem; }
+  .auth-links { flex-wrap: wrap; gap: 0.75rem 1.5rem; justify-content: flex-start; }
+}
+
+/* === Flockara kit (identical copy lives in every Flockara app) === */
+/* Flockara kit: brand tokens and public page components shared by every app in
+   the family. Each app carries an identical copy (there is no shared package),
+   so change both together. Class names are prefixed fk- and never collide with
+   an app's own interior styles. Dark only. Animates transform and opacity only. */
+
+:root {
+  --fk-bg: #0A0F1C;
+  --fk-surface: #111828;
+  --fk-surface-2: #172033;
+  --fk-ink: #F4F6FB;
+  --fk-body: #BCC5D9;
+  --fk-muted: #8E99B3;
+  --fk-line: rgba(255, 255, 255, 0.10);
+  --fk-line-strong: rgba(255, 255, 255, 0.20);
+  --fk-coral: #FF6F86;
+  --fk-coral-2: #FF9A7E;
+  --fk-on-coral: #1A0A10;
+  --fk-violet: #A79EFF;
+  --fk-mint: #5FE0AE;
+  --fk-danger: #FF8A8A;
+  --fk-radius: 14px;
+  --fk-pad: max(16px, 4vw);
+  --fk-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.fk-page {
+  min-height: 100vh;
+  background: var(--fk-bg);
+  color: var(--fk-body);
+  font-family: var(--fk-font);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.fk-page *, .fk-page *::before, .fk-page *::after { box-sizing: border-box; }
+:where(.fk-page) :where(h1, h2, h3, p, ul, dl, dd) { margin: 0; }
+:where(.fk-page) a { color: inherit; text-decoration: none; }
+.fk-page :focus-visible { outline: 2px solid var(--fk-coral); outline-offset: 3px; border-radius: 6px; }
+
+.fk-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fk-skip { position: absolute; left: 16px; top: -60px; z-index: 100; background: var(--fk-coral); color: var(--fk-on-coral); padding: 10px 16px; border-radius: 10px; font-weight: 700; }
+.fk-skip:focus { top: 12px; }
+
+.fk-wrap { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: var(--fk-pad); }
+.fk-wrap { padding-left: max(var(--fk-pad), env(safe-area-inset-left, 0px)); padding-right: max(var(--fk-pad), env(safe-area-inset-right, 0px)); }
+
+/* Header */
+.fk-header { position: sticky; top: 0; z-index: 30; background: var(--fk-bg); border-bottom: 1px solid transparent; }
+.fk-header.is-scrolled { border-bottom-color: var(--fk-line); }
+.fk-header .fk-wrap { display: flex; align-items: center; gap: 20px; height: 60px; }
+.fk-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--fk-ink); font-weight: 700; font-size: 1.125rem; letter-spacing: -0.01em; }
+.fk-mark { width: 28px; height: 28px; flex: none; color: var(--fk-coral); }
+.fk-by { display: none; align-items: center; min-height: 44px; color: var(--fk-muted); font-weight: 500; font-size: 0.875rem; }
+.fk-by:hover { color: var(--fk-ink); }
+.fk-nav { display: none; margin-left: auto; gap: 4px; }
+.fk-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--fk-body); font-size: 0.9375rem; font-weight: 500; }
+.fk-nav a:hover { color: var(--fk-ink); background: rgba(255, 255, 255, 0.06); }
+.fk-header-cta { margin-left: auto; }
+@media (min-width: 768px) {
+  .fk-header .fk-wrap { height: 70px; }
+  .fk-mark { width: 32px; height: 32px; }
+  .fk-by { display: inline-flex; }
+  .fk-nav { display: flex; }
+  .fk-header-cta { margin-left: 8px; }
+}
+
+/* Buttons: primary coral, dark outlined secondary, text action with an arrow */
+html body .fk-btn.fk-btn { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 12px; border: 1px solid transparent; font: 600 1rem/1.2 var(--fk-font); cursor: pointer; text-align: center; transition: transform 0.16s ease, opacity 0.16s ease; }
+/* The hidden attribute must win over the button's display (owner report, 2026-11-23: Save resume to phone showed on desktop, where it does nothing). */
+html body .fk-btn.fk-btn[hidden] { display: none; }
+html body .fk-btn.fk-btn:hover { transform: translateY(-1px); }
+html body .fk-btn.fk-btn:active { transform: scale(0.98); }
+html body .fk-btn.fk-btn--primary { background: linear-gradient(135deg, var(--fk-coral), var(--fk-coral-2)); color: var(--fk-on-coral); }
+html body .fk-btn.fk-btn--primary:hover { opacity: 0.94; }
+html body .fk-btn.fk-btn--secondary { background: transparent; color: var(--fk-ink); border-color: var(--fk-line-strong); }
+html body .fk-btn.fk-btn--secondary:hover { background: rgba(255, 255, 255, 0.06); }
+html body .fk-btn.fk-btn--sm { min-height: 44px; padding: 0 16px; font-size: 0.9375rem; }
+html body .fk-btn.fk-btn:disabled, html body .fk-btn.fk-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; }
+html body .fk-btn.fk-btn[aria-busy="true"] { pointer-events: none; opacity: 0.85; }
+html body .fk-btn.fk-btn[aria-busy="true"]::before { content: ""; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: fk-spin 0.8s linear infinite; }
+html body .fk-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--fk-coral); font-weight: 600; cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; font-size: 1rem; }
+html body .fk-link:hover { color: #FF8A9C; }
+.fk-arrow { display: inline-block; transition: transform 0.16s ease; }
+.fk-link:hover .fk-arrow, .fk-tile:hover .fk-arrow, .fk-btn:hover .fk-arrow { transform: translateX(3px); }
+@keyframes fk-spin { to { transform: rotate(360deg); } }
+
+/* Type */
+.fk-eyebrow { display: inline-block; color: var(--fk-coral); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.fk-h1 { color: var(--fk-ink); font-size: clamp(2.5rem, 6vw, 5rem); line-height: 1.03; letter-spacing: -0.035em; font-weight: 800; }
+.fk-grad { background: linear-gradient(135deg, var(--fk-coral), var(--fk-coral-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fk-h2 { color: var(--fk-ink); font-size: clamp(1.75rem, 3.6vw, 2.5rem); line-height: 1.12; letter-spacing: -0.025em; font-weight: 750; }
+.fk-h3 { color: var(--fk-ink); font-size: 1.125rem; line-height: 1.3; font-weight: 700; }
+.fk-lede { max-width: 62ch; font-size: clamp(1.0625rem, 1.6vw, 1.25rem); line-height: 1.55; color: var(--fk-body); }
+
+/* Hero: two static glows and a faint grid, no images */
+.fk-hero { position: relative; padding: clamp(32px, 5vw, 64px) 0 clamp(24px, 4vw, 44px); overflow: hidden; }
+.fk-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 55% at 85% -5%, rgba(255, 111, 134, 0.16), transparent 70%), radial-gradient(45% 45% at 5% 0%, rgba(167, 158, 255, 0.12), transparent 70%); }
+.fk-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5; background-image: linear-gradient(var(--fk-line) 1px, transparent 1px), linear-gradient(90deg, var(--fk-line) 1px, transparent 1px); background-size: 56px 56px; -webkit-mask-image: radial-gradient(70% 60% at 50% 0%, #000, transparent 75%); mask-image: radial-gradient(70% 60% at 50% 0%, #000, transparent 75%); }
+.fk-hero > .fk-wrap { position: relative; z-index: 1; }
+.fk-hero-stack { display: grid; gap: 20px; justify-items: start; }
+.fk-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.fk-points { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 0; list-style: none; margin-top: 8px; color: var(--fk-body); font-size: 0.9375rem; }
+.fk-points li { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; }
+.fk-points svg { width: 18px; height: 18px; flex: none; color: var(--fk-mint); }
+
+/* Sections and cards */
+/* Section rhythm tightened 2026-09-21: the hero bottom plus the next section top
+   used to stack to about 160px of empty space on a desktop. */
+.fk-section { padding: clamp(32px, 4.5vw, 60px) 0; scroll-margin-top: 72px; }
+.fk-hero + .fk-section { padding-top: clamp(20px, 3vw, 36px); }
+.fk-section--alt { background: var(--fk-surface); border-block: 1px solid var(--fk-line); }
+.fk-head { display: grid; gap: 12px; max-width: 46rem; margin-bottom: clamp(24px, 4vw, 44px); }
+.fk-grid { display: grid; gap: 16px; }
+@media (min-width: 720px) { .fk-grid--2 { grid-template-columns: repeat(2, 1fr); } .fk-grid--3 { grid-template-columns: repeat(3, 1fr); } }
+.fk-card { background: var(--fk-surface); border: 1px solid var(--fk-line); border-radius: 18px; padding: 24px; }
+.fk-section--alt .fk-card { background: var(--fk-bg); }
+.fk-card p { margin-top: 8px; font-size: 0.9688rem; }
+.fk-ico { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 111, 134, 0.12); color: var(--fk-coral); margin-bottom: 16px; }
+.fk-ico svg { width: 22px; height: 22px; }
+.fk-ico--violet { background: rgba(167, 158, 255, 0.14); color: var(--fk-violet); }
+.fk-ico--mint { background: rgba(95, 224, 174, 0.12); color: var(--fk-mint); }
+.fk-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 24px; border-radius: 18px; background: var(--fk-surface); border: 1px solid var(--fk-line); color: var(--fk-body); transition: transform 0.2s ease; }
+.fk-tile:hover { transform: translateY(-4px); border-color: var(--fk-line-strong); }
+.fk-tile .fk-h3 { font-size: 1.375rem; margin-top: 2px; }
+.fk-tile p { margin: 8px 0 20px; }
+.fk-tile .fk-link { margin-top: auto; }
+.fk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; background: rgba(167, 158, 255, 0.14); color: var(--fk-violet); }
+.fk-chip--mint { background: rgba(95, 224, 174, 0.12); color: var(--fk-mint); }
+.fk-chip--coral { background: rgba(255, 111, 134, 0.14); color: var(--fk-coral); }
+.fk-chip--plain { background: rgba(255, 255, 255, 0.07); color: var(--fk-body); }
+
+/* Connected steps: horizontal on desktop, stacked on mobile */
+.fk-steps { display: grid; gap: 24px; padding: 0; list-style: none; counter-reset: fk; }
+.fk-step { position: relative; padding-left: 56px; }
+.fk-step::before { counter-increment: fk; content: counter(fk); position: absolute; left: 0; top: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--fk-surface-2); border: 1px solid var(--fk-line-strong); color: var(--fk-ink); font-weight: 700; }
+.fk-step::after { content: ""; position: absolute; left: 19.5px; top: 48px; bottom: -20px; width: 1px; background: var(--fk-line-strong); }
+.fk-step:last-child::after { display: none; }
+.fk-step p { margin-top: 4px; font-size: 0.9688rem; }
+@media (min-width: 820px) {
+  .fk-steps { grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  .fk-step { padding: 56px 0 0; }
+  .fk-step::after { left: 48px; right: -32px; top: 19.5px; bottom: auto; width: auto; height: 1px; }
+}
+
+/* One time reveal on load; content is visible without JavaScript */
+/* Motion never hides content: transform only, no opacity, no stagger, off on phones. */
+.fk-rise { animation: fk-rise 0.18s ease-out both; }
+@keyframes fk-rise { from { transform: translateY(6px); } to { transform: none; } }
+@media (max-width: 719px) { .fk-rise { animation: none; } }
+.fk-md { display: none; }
+@media (min-width: 768px) { .fk-md { display: inline; } }
+
+/* Footer */
+.fk-footer { border-top: 1px solid var(--fk-line); padding: 32px 0 calc(72px + env(safe-area-inset-bottom, 0px)); font-size: 0.9375rem; color: var(--fk-muted); }
+.fk-footer .fk-wrap { display: grid; gap: 20px; }
+.fk-footer p { max-width: 46ch; }
+.fk-footer .fk-foot-link { display: inline-flex; align-items: center; min-height: 44px; vertical-align: middle; }
+.fk-foot-nav { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 0; list-style: none; margin-left: -10px; }
+.fk-foot-nav a, .fk-foot-nav button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--fk-body); background: none; border: 0; font: inherit; cursor: pointer; border-radius: 8px; }
+.fk-foot-nav a:hover, .fk-foot-nav button:hover { color: var(--fk-ink); text-decoration: underline; }
+@media (min-width: 768px) { .fk-footer .fk-wrap { grid-template-columns: 1fr 1.5fr; align-items: start; } .fk-foot-nav { justify-content: flex-end; } }
+
+/* Forms */
+.fk-form { display: grid; gap: 18px; }
+.fk-field { display: grid; gap: 6px; }
+.fk-field > label, .fk-label { color: var(--fk-ink); font-size: 0.9375rem; font-weight: 600; }
+.fk-hint { color: var(--fk-muted); font-size: 0.875rem; font-weight: 400; }
+html body .fk-input { width: 100%; min-height: 48px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--fk-line-strong); background: var(--fk-bg); color: var(--fk-ink); font: inherit; font-size: 1rem; }
+html body textarea.fk-input { min-height: 140px; resize: vertical; }
+html body .fk-input::placeholder { color: #6E7A96; }
+html body .fk-input:focus-visible { outline: 2px solid var(--fk-coral); outline-offset: 1px; border-color: transparent; }
+html body .fk-input[aria-invalid="true"] { border-color: var(--fk-danger); }
+.fk-alert { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--fk-line-strong); background: var(--fk-surface-2); color: var(--fk-ink); font-size: 0.9688rem; }
+.fk-alert--error { border-color: rgba(255, 138, 138, 0.5); background: rgba(255, 138, 138, 0.10); }
+.fk-alert--ok { border-color: rgba(95, 224, 174, 0.45); background: rgba(95, 224, 174, 0.10); }
+.fk-pw { position: relative; }
+html body .fk-pw .fk-input { padding-right: 76px; }
+html body .fk-pw button { position: absolute; right: 4px; top: 2px; min-height: 44px; min-width: 64px; padding: 0 12px; background: none; border: 0; color: var(--fk-coral); font: 600 0.9375rem var(--fk-font); cursor: pointer; border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fk-rise { animation: none; }
+  html body .fk-btn.fk-btn, .fk-tile, .fk-arrow { transition: none; }
+  html body .fk-btn.fk-btn:hover, .fk-tile:hover { transform: none; }
+  .fk-btn[aria-busy="true"]::before { animation-duration: 2.4s; }
+}
+
+/* === Flockara home, Tailorbird landing, Ideas and legal pages === */
+.fk-tile--idea { border-style: dashed; background: transparent; }
+.fk-tile--idea:hover { border-color: rgba(167, 158, 255, 0.65); }
+.fk-narrow { max-width: 720px; }
+.fk-cta { text-align: center; position: relative; overflow: hidden; }
+.fk-cta::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(50% 70% at 50% 100%, rgba(255, 111, 134, 0.16), transparent 70%); }
+.fk-cta .fk-wrap { position: relative; display: grid; gap: 16px; justify-items: center; }
+.fk-cta .fk-actions { justify-content: center; }
+
+.tb-hero-grid { display: grid; gap: 40px; align-items: center; }
+@media (min-width: 940px) { .tb-hero-grid { grid-template-columns: 1.05fr 0.95fr; gap: 56px; } }
+.tb-preview { background: var(--fk-surface); border: 1px solid var(--fk-line-strong); border-radius: 20px; padding: 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+.tb-pv-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tb-pv-job { color: var(--fk-ink); font-weight: 700; line-height: 1.3; }
+.tb-pv-sub { color: var(--fk-muted); font-size: 0.875rem; }
+.tb-pv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.tb-stat { background: var(--fk-bg); border: 1px solid var(--fk-line); border-radius: 12px; padding: 12px; }
+.tb-stat b { display: block; color: var(--fk-ink); font-size: 1.5rem; line-height: 1.1; }
+.tb-stat span { font-size: 0.8125rem; color: var(--fk-muted); }
+.tb-meter { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); margin-top: 10px; overflow: hidden; }
+.tb-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--fk-mint), #9AF0CD); }
+.tb-diff { display: grid; gap: 8px; }
+.tb-line { border-radius: 10px; padding: 10px 12px; font-size: 0.9063rem; line-height: 1.45; }
+.tb-line small { display: block; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.6875rem; margin-bottom: 2px; }
+.tb-line--before { background: rgba(255, 255, 255, 0.04); color: var(--fk-muted); }
+.tb-line--after { background: rgba(95, 224, 174, 0.08); border: 1px solid rgba(95, 224, 174, 0.25); color: var(--fk-ink); }
+.tb-line--after small { color: var(--fk-mint); }
+.tb-note { margin-top: 12px; font-size: 0.8125rem; color: var(--fk-muted); }
+
+.fk-prose { max-width: 720px; padding-block: clamp(32px, 6vw, 64px); }
+.fk-prose .fk-h1 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 8px; }
+.fk-prose h2 { color: var(--fk-ink); font-size: 1.25rem; line-height: 1.3; margin: 2.2rem 0 0.6rem; letter-spacing: -0.01em; }
+.fk-prose p, .fk-prose li { font-size: 1rem; line-height: 1.7; max-width: 66ch; }
+.fk-prose p { margin: 0.7rem 0; }
+.fk-prose ul { padding-left: 1.25rem; margin: 0.7rem 0; }
+.fk-prose li { margin: 0.4rem 0; }
+.fk-prose a { color: var(--fk-coral); text-decoration: underline; text-underline-offset: 2px; }
+.fk-prose b, .fk-prose strong { color: var(--fk-ink); }
+.fk-prose .fk-meta { color: var(--fk-muted); font-size: 0.9375rem; }
+.fk-form-card { background: var(--fk-surface); border: 1px solid var(--fk-line); border-radius: 18px; padding: clamp(20px, 4vw, 32px); }
+html body form.htmx-request button.fk-btn::before { content: ""; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: fk-spin 0.8s linear infinite; }
+.brand-mark .fk-mark { width: 1.6rem; height: 1.6rem; }
+.brand-row .brand-mark .fk-mark { width: 1.25rem; height: 1.25rem; }
+.auth-logo .fk-mark { width: 40px; height: 40px; }
+@media (max-width: 519px) { .fk-hero .fk-actions .fk-btn, .fk-cta .fk-actions .fk-btn { width: 100%; } }
+html body .fk-field > label { display: block; margin: 0; font-size: 0.9375rem; }
+html body .fk-field > label > span { display: inline; margin: 0; }
+.auth-links button.link-button, .auth-links-center button.link-button { background: none; border: 0; padding: 0.6rem 0; color: var(--color-primary); }
+.tb-hero-grid > *, .fk-hero-stack > * { min-width: 0; }
+.fk-h1, .fk-h2 { overflow-wrap: break-word; }
+@media (max-width: 300px) { .fk-header .fk-wrap { gap: 8px; } .fk-brand span { display: none; } html body .fk-btn.fk-btn--sm { padding: 0 10px; font-size: 0.8125rem; } .fk-h1 { font-size: 2rem; } }
+
+/* Flockara identity pages (sign in, product access). Built from the kit above. */
+.fk-id { padding-block: clamp(28px, 6vw, 56px) clamp(40px, 8vw, 80px); }
+.fk-id .fk-h1 { font-size: clamp(1.875rem, 5vw, 2.75rem); }
+.fk-stack { display: grid; gap: 16px; }
+.fk-access-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.fk-access-head .fk-h3 { margin: 0; }
+.fk-choices { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
+.fk-choices legend { padding: 0; margin-bottom: 8px; font-size: 0.9375rem; }
+.fk-choice { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border: 1px solid var(--fk-line); border-radius: 12px; min-height: 44px; cursor: pointer; }
+.fk-choice input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: #FF6F86; }
+.fk-choice small { display: block; color: var(--fk-muted); font-size: 0.875rem; margin-top: 2px; }
+.fk-details { margin-top: 14px; border-top: 1px solid var(--fk-line); padding-top: 4px; }
+.fk-details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--fk-coral); font-weight: 600; }
+.fk-details > summary:focus-visible { outline: 2px solid var(--fk-coral); outline-offset: 2px; border-radius: 6px; }
+.fk-details[open] > summary { margin-bottom: 6px; }
+.fk-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; overflow-wrap: anywhere; }
+.fk-id select.fk-input { min-height: 44px; }
+.fk-id form .fk-btn { width: auto; }
+@media (max-width: 519px) { .fk-id .fk-actions .fk-btn, .fk-id form .fk-btn { width: 100%; } .fk-id .fk-actions form { width: 100%; } }
+.fk-btn--block { display: flex; width: 100%; }
+.fk-sso { margin-bottom: 16px; }
+.fk-details > summary { gap: 8px; }
+/* On the identity forms the floating help button would sit over a field on a phone.
+   Help stays reachable from the footer link, which still opens the panel. */
+@media (max-width: 640px) { .page:has(.fk-id) ~ #faq-widget .faq-fab { display: none; } }
+.fk-id-links { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 10px 0 0; }
+.fk-id-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.fk-id-links a, .fk-id .fk-hint a { color: var(--fk-coral); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 519px) { html body .fk-id form .fk-btn.fk-btn { width: 100%; } }
+
+/* Flockara Workspace shell and pages */
+.ws-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; padding-block: 28px 64px; align-items: start; }
+.ws-nav { position: sticky; top: 76px; display: grid; gap: 4px; }
+.ws-nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 10px; color: var(--fk-body); text-decoration: none; font-weight: 600; }
+.ws-nav a:hover { background: rgba(255, 255, 255, 0.05); color: var(--fk-ink); }
+.ws-nav a[aria-current="page"] { background: rgba(255, 111, 134, 0.14); color: var(--fk-ink); box-shadow: inset 3px 0 0 var(--fk-coral); }
+.ws-nav a:focus-visible, .ws-tabbar a:focus-visible { outline: 2px solid var(--fk-coral); outline-offset: 2px; }
+.ws-main { min-width: 0; max-width: 860px; }
+.ws-main .fk-h1 { font-size: clamp(1.75rem, 4.5vw, 2.5rem); }
+.ws-tabbar { display: none; }
+.ws-badge { display: inline-flex; min-width: 22px; height: 22px; padding: 0 6px; align-items: center; justify-content: center; border-radius: 11px; background: var(--fk-coral); color: var(--fk-on-coral); font-size: 0.75rem; font-weight: 800; }
+.ws-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; margin: 20px 0; }
+.ws-list { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 10px; }
+.ws-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--fk-line); border-radius: 14px; background: var(--fk-surface); }
+.ws-row-main { display: grid; gap: 2px; min-width: 0; text-decoration: none; color: inherit; min-height: 44px; align-content: center; }
+.ws-row-title { font-weight: 700; color: var(--fk-ink); overflow-wrap: anywhere; }
+.ws-row-sub, .ws-row-meta { color: var(--fk-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.ws-row-meta { grid-column: 1 / -1; }
+.ws-chip { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; border: 1px solid var(--fk-line-strong); color: var(--fk-body); white-space: nowrap; }
+.ws-chip--lg { font-size: 0.9375rem; padding: 5px 14px; margin-right: 6px; }
+.ws-chip--ok { color: var(--fk-mint); border-color: rgba(95, 224, 174, 0.4); background: var(--color-success-bg); }
+.ws-chip--warn { color: #FFD27A; border-color: rgba(255, 210, 122, 0.4); }
+.ws-chip--bad { color: var(--fk-danger); border-color: rgba(255, 138, 138, 0.45); background: var(--color-error-bg); }
+.ws-chip--info { color: var(--fk-violet); border-color: rgba(167, 158, 255, 0.4); }
+.ws-chip--progress { color: var(--color-info); border-color: rgba(124, 182, 255, 0.45); background: var(--color-info-bg); }
+.ws-chip--ready { color: var(--color-teal); border-color: rgba(95, 210, 200, 0.4); }
+.ws-chip--muted { color: var(--fk-muted); border-style: dashed; }
+.ws-empty { text-align: center; padding-block: 36px; }
+.ws-answers > summary { display: grid; gap: 4px; min-height: 44px; cursor: pointer; list-style: none; padding-right: 28px; position: relative; }
+.ws-answers > summary::-webkit-details-marker { display: none; }
+.ws-answers > summary::after { content: "+"; position: absolute; right: 4px; top: 0; font-size: 1.4rem; line-height: 1.2; color: var(--fk-coral); }
+.ws-answers[open] > summary::after { content: "\2212"; }
+.ws-answers > summary:focus-visible { outline: 2px solid var(--fk-coral); outline-offset: 4px; border-radius: 6px; }
+.ws-answers[open] > summary { margin-bottom: 12px; }
+.ws-dl { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 8px 16px; margin: 12px 0; }
+.ws-dl dt { color: var(--fk-muted); font-size: 0.9rem; }
+.ws-dl dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ws-timeline { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.ws-timeline li { padding-left: 14px; border-left: 2px solid var(--fk-line-strong); }
+.ws-pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; background: rgba(255, 255, 255, 0.03); padding: 12px; border-radius: 10px; font: inherit; font-size: 0.9rem; }
+.ws-main .fk-card { min-width: 0; }
+.ws-main textarea.fk-input { min-height: 110px; }
+@media (max-width: 860px) {
+  .ws-layout { grid-template-columns: minmax(0, 1fr); padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .ws-nav { display: none; }
+  /* Five since 2026-09-23: Settings joined the bar, because the side nav that
+     holds it is hidden at this width and the page was otherwise reachable only
+     by typing the URL. */
+  .ws-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0 0; z-index: 40; background: var(--fk-bg); border-top: 1px solid var(--fk-line-strong); padding-bottom: env(safe-area-inset-bottom); }
+  .ws-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 6px 2px 4px; color: var(--fk-body); text-decoration: none; font-size: 0.6875rem; font-weight: 700; text-align: center; -webkit-tap-highlight-color: transparent; }
+  .ws-tab-ico { position: relative; display: inline-flex; }
+  .ws-tab-ico .ws-badge { position: absolute; top: -6px; left: 14px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 0.6875rem; }
+  .ws-tabbar a[aria-current="page"] { color: var(--fk-coral); box-shadow: inset 0 3px 0 var(--fk-coral); }
+  /* Filters in two rows on a phone (2026-10-27), so the list starts on the first
+     screen: search across, status and sort side by side. The form applies itself
+     on every change, so its Apply button is dropped here. */
+  .ws-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 14px 0; }
+  .ws-filters > .fk-field:first-child { grid-column: 1 / -1; }
+  .ws-filters > div:last-child:not(.fk-field) { display: none; }
+  .ws-dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .ws-dl dd { margin-bottom: 8px; }
+  .page:has(.ws-layout) ~ #faq-widget .faq-fab { display: none; }
+}
+.ws-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.ws-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.ws-steps li { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--fk-line); border-radius: 12px; }
+.ws-steps span { color: var(--fk-muted); font-size: 0.9rem; }

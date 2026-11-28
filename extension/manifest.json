@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "Flockara Apply Assistant",
+  "version": "1.0.5",
+  "description": "Fills job application forms on any site with the answers you prepared and reviewed in Flockara. Runs only when you click it and never presses Submit.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtWP0b40RAlpBgqHH75zc8PI1xbLxkT2bSoqKdObaGrf9XJ4ZfAKJ1R3wtFBUcnblI2qfAXgSw6cW/b7ObdZ/VLCGpdg/wtLLI2L70XCiHDUk/Jpumqbv/KbeG4keVkfoXuWLqVeAtgrkBQ2H4T7EVxH/kSGfkyDgQ0GXgUUa0y5jR9sZYrqqJr+eynDJFWQwL4NEtFH6B/a7Dnc1grjY8TqBxnPU3FW/m7BcDPIFLL+XwWFILsQYqiJs5Nu/+lJOkhagLBYd6Vf4B/H8PBuTGwmcuHINQaP9Kmx1oX8uW4aKLgfysqyLz38Jn9S8VycbNW3l7TW7W8X1jUpF9hqwQwIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://flockara.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Fill this application with Flockara",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+F",
+        "mac": "Alt+Shift+F"
+      },
+      "description": "Fill this application with Flockara"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://flockara.com/*",
+      "https://www.flockara.com/*"
+    ]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  },
+  "homepage_url": "https://flockara.com"
+}

@@ -1,0 +1,51 @@
+Jordan Lee
+jordan.lee.dev@example.com | (555) 123-4567 | Austin, TX
+linkedin.com/in/jordanleedev | github.com/jordanleedev
+
+SUMMARY
+Backend-focused software engineer with 6 years of experience building
+distributed systems and APIs for fintech and logistics platforms. Comfortable
+across the stack but happiest designing data pipelines and service
+architecture that hold up under real production load.
+
+SKILLS
+Languages: Python, Go, SQL, TypeScript
+Frameworks & Tools: FastAPI, Django, PostgreSQL, Redis, Kafka, Docker,
+Kubernetes, Terraform, AWS (ECS, Lambda, RDS, S3)
+Practices: CI/CD, TDD, code review, on-call/incident response
+
+EXPERIENCE
+
+Senior Backend Engineer - Northbeam Logistics
+Austin, TX | Mar 2022 - Present
+- Redesigned the shipment-tracking service around an event-driven Kafka
+  pipeline, cutting p99 update latency from 4.2s to 380ms.
+- Led migration of a monolithic Django app to a set of FastAPI
+  microservices, reducing deploy time from 45 minutes to under 5.
+- Introduced structured on-call runbooks and alerting thresholds that cut
+  after-hours pages by roughly 60% over two quarters.
+- Mentored two junior engineers through their first on-call rotations and
+  their first production incident postmortems.
+
+Backend Engineer - Verdant Payments
+Remote | Jul 2019 - Feb 2022
+- Built the idempotency layer for the payments API, eliminating duplicate
+  charge incidents that had been costing the support team ~15 tickets/week.
+- Designed and shipped a reconciliation service comparing internal ledger
+  state against three external payment processors nightly.
+- Wrote the team's first load-testing harness (Locust-based), used to
+  validate every major release before rollout.
+
+Software Engineer - Pale Horse Analytics
+Chicago, IL | Jun 2017 - Jun 2019
+- Built internal dashboards and ETL jobs (Airflow, PostgreSQL) for a
+  10-person data science team.
+- Owned the on-call rotation for the ingestion pipeline serving ~40 daily
+  batch jobs.
+
+EDUCATION
+B.S. in Computer Science - University of Illinois at Urbana-Champaign
+Graduated 2017
+
+CERTIFICATIONS
+AWS Certified Solutions Architect - Associate

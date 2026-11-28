@@ -1,0 +1,15 @@
+{% if sent %}
+  <div class="alert alert-info">
+    If that account exists and has an email on file, a reset link is on its way.
+    It's valid for 1 hour. Check your spam or junk folder if you don't see it.
+  </div>
+  <p class="auth-links-center"><button type="button" class="link-button" @click="authView = 'signin'">Back to sign in</button></p>
+{% else %}
+  <form hx-post="{{ url_for('forgot_password_submit') }}" hx-target="#forgot-view-content" hx-swap="innerHTML">
+    <label for="forgot-username">Username or email
+      <input type="text" id="forgot-username" name="username" required autocomplete="username">
+    </label>
+    <button type="submit">Send reset link</button>
+  </form>
+  <p class="auth-links-center"><button type="button" class="link-button" @click="authView = 'signin'">Back to sign in</button></p>
+{% endif %}

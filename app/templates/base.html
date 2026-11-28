@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="{% block viewport %}width=device-width, initial-scale=1{% endblock %}">
+  <title>{% block title %}Tailorbird{% endblock %}</title>
+  <meta name="theme-color" content="#0A0F1C">
+  {% block meta %}{% endblock %}
+  {#- Every per-app identity tag below is driven by this ONE block, so a page
+      says which app it belongs to with a single
+      {% block brand_app %}flockara{% endblock %} rather than overriding four
+      separate head blocks and drifting out of sync. That drift was a real
+      shipped bug: /privacy, /terms and /ideas all render Flockara branding
+      in the page but overrode none of the head blocks, so a page titled
+      Flockara showed Tailorbird's needle in the browser tab. -#}
+  {%- set brand_app %}{% block brand_app %}tailorbird{% endblock %}{% endset %}
+  {%- set brand_app = brand_app | trim %}
+  {#- data-head-sync marks the tags a boosted navigation has to re-apply by
+      hand, since hx-boost swaps <body> only and never touches <head>. See
+      the head-sync script at the end of <body>. -#}
+  {% block head_identity %}{% if brand_app == 'flockara' %}
+  <link rel="icon" href="/favicon.ico?v={{ static_version }}" sizes="32x32" data-head-sync>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon-flockara.svg?v={{ static_version }}" data-head-sync>
+  <link rel="manifest" href="{{ url_for('manifest_workspace') if request is defined and request.url.path.startswith('/workspace') else url_for('manifest_flockara') }}" data-head-sync>
+  <link rel="apple-touch-icon" href="/static/icons/flockara-192.png?v={{ icons_version }}" data-head-sync>
+  <meta name="apple-mobile-web-app-title" content="Flockara" data-head-sync>
+{% else %}
+  <link rel="icon" href="/favicon.ico?v={{ static_version }}" sizes="32x32" data-head-sync>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v={{ static_version }}" data-head-sync>
+  <link rel="manifest" href="{{ url_for('manifest_tailorbird') }}" data-head-sync>
+  <link rel="apple-touch-icon" href="/static/icons/tailorbird-192.png?v={{ icons_version }}" data-head-sync>
+  <meta name="apple-mobile-web-app-title" content="Tailorbird" data-head-sync>
+{% endif %}{% endblock %}
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  {#- Black, not translucent: an installed iPhone app then starts every page below
+      the status bar, so no header slips under the clock, on pages that do not
+      pad for it as well as pages that do. -#}
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="/static/style.css?v={{ static_version }}">
+  {#- Self hosted and pinned (the version is in the filename, and ?v= marks the
+      URL immutable, see _VersionedStatic in main.py). Both defer: nothing on
+      the page needs them to render, so neither blocks first paint. htmx must
+      stay before Alpine; deferred scripts run in document order. -#}
+  <script defer src="/static/vendor/htmx-1.9.12.min.js?v=1.9.12"></script>
+  <script defer src="/static/vendor/alpine-3.14.1.min.js?v=3.14.1"></script>
+  <noscript><style>.reveal, .reveal-stagger > * { opacity: 1 !important; transform: none !important; }</style></noscript>
+</head>
+<body hx-boost="true">
+  {#- The same head_identity block, rendered a second time inside <body> so a
+      boosted navigation (which replaces body's children and nothing else)
+      carries the incoming page's identity tags with it. Renders nothing
+      visible; the head-sync script below is what applies it. -#}
+  <template id="page-head-identity">{{ self.head_identity() }}</template>
+  <div class="page {% block pageclass %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- Floating "ask about Tailorbird" chat widget - shows on every page,
+       signed in or not (see app/routes.py's help_ask, app/faq_bot.py).
+       Lives here in base.html rather than any one page's template so it's
+       one definition, everywhere - a direct child of hx-boost's own body,
+       so a boosted navigation redraws it fresh (closed) on every page
+       rather than needing per-page wiring. Alpine auto-initializes it after
+       every boosted swap via its own MutationObserver, no extra JS needed. -->
+  {#- x-data's `heading` exists so the same "Ask about X" text drives the FAB's
+      aria-label, the panel header, and the button's OWN aria-label when open
+      (it needs a different string, "Close help", once open) - all from the
+      one faq_heading block a page overrides, rather than three copies
+      drifting apart. Escape and click-outside mirror the exact pattern
+      login.html's own auth modal already uses (@keydown.escape.window /
+      @click.outside), not a new one. This has to be a real Jinja comment,
+      not an HTML one: an HTML <!-- --> comment is invisible to the browser
+      but NOT to Jinja, which still parses any {% %} tag inside one as live
+      code - writing out the block's name in prose here once broke the page
+      with an "Unexpected end of template" error from exactly that. -#}
+  <div id="faq-widget" x-data="{ open: false, heading: '{% block faq_heading %}Ask about Tailorbird{% endblock %}' }"
+       @keydown.escape.window="open = false" @click.outside="open = false"
+       x-init="$watch('open', (isOpen) => { if (isOpen) { $nextTick(() => $refs.faqQuestion.focus()) } else { $refs.faqFab.focus() } })">
+    <button type="button" class="faq-fab" x-ref="faqFab" :class="{ 'is-open': open }" @click="open = !open" :aria-label="open ? 'Close help' : heading">
+      <!-- A mobile QA pass flagged the old shape (a filled teardrop with no
+           glyph inside) as reading like an ambiguous blob rather than
+           "ask a question" - fixed by making it an actual chat bubble with
+           a "?" in it, still icon-only (stroke, no fill/background/shadow -
+           see this button's own CSS comment for why that stays: a colored
+           disc behind it was explicitly asked to be removed once already). -->
+      <svg x-show="!open" class="faq-fab-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M7 17v4l5-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+        <text x="12" y="11" text-anchor="middle" dominant-baseline="central" font-size="9.5" font-weight="700" fill="currentColor">?</text>
+      </svg>
+      <span x-show="open" x-cloak>✕</span>
+    </button>
+    <div class="faq-panel" x-show="open" x-cloak x-transition.opacity.duration.150ms>
+      <div class="faq-panel-header">
+        <strong><span x-text="heading"></span></strong><br>
+        <span class="muted" style="font-size: 0.75rem;">Type a question or browse topics below</span>
+      </div>
+      <div class="faq-panel-body">
+        <label style="margin-top: 0;">
+          <input type="text" id="faq-widget-question" x-ref="faqQuestion" aria-label="Your question"
+                 name="question" placeholder="e.g. how does it work?"
+                 hx-get="{{ url_for('help_ask') }}" hx-trigger="keyup[key=='Enter']"
+                 hx-target="#faq-widget-result" hx-swap="innerHTML">
+        </label>
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+          <button type="button" class="btn-primary" hx-get="{{ url_for('help_ask') }}" hx-include="#faq-widget-question"
+                  hx-target="#faq-widget-result" hx-swap="innerHTML">
+            Ask
+          </button>
+          <button type="button" hx-get="{{ url_for('help_topics') }}" hx-target="#faq-widget-result" hx-swap="innerHTML">
+            Browse topics
+          </button>
+        </div>
+        <div id="faq-widget-result" aria-live="polite" role="status">
+          <p class="muted" style="margin-top: 0.5rem; font-size: 0.85rem;">{% block faq_placeholder %}Ask anything about how Tailorbird works, or browse topics above.{% endblock %}</p>
+        </div>
+
+        <!-- Always available but tucked away, not front-and-center - a
+             visitor should try the free answers above first; this is the
+             escalation path once those genuinely don't help (see
+             app/routes.py's help_contact, app/mailer.py's reply_to). Pure
+             Alpine toggle, no server round trip to open it, since the form
+             markup itself needs no per-request data. -->
+        <div class="faq-contact" x-data="{ show: false }">
+          <a href="#" class="link-button" style="font-size: 0.8rem;" @click.prevent="show = !show">
+            Still need help? <span x-text="show ? '▲' : '▼'"></span>
+          </a>
+          <div x-show="show" x-cloak style="margin-top: 0.5rem;">
+            <p class="muted" style="margin-top: 0; font-size: 0.8rem;">
+              Email <a href="mailto:soma.mamilla@flockara.com">soma.mamilla@flockara.com</a> directly
+              (portfolio: <a href="https://somasundar.dev" target="_blank" rel="noopener">somasundar.dev</a>), or send a message here:
+            </p>
+            <!-- help_contact returns 200 (not swapped-in error is not an
+                 option, see CLAUDE.md's own note on that) for validation
+                 errors and SMTP failures too, not just success - so
+                 event.detail.successful (true for any 2xx) isn't enough to
+                 know the message actually sent. Checking the swapped body
+                 for the success alert specifically is the same idiom the
+                 intake page's own submit button already uses for its
+                 "submitted" flag. Without this, a rejected email (HTML5's
+                 own type="email" is looser than the server's real check -
+                 "sundar@gmail" passes the browser, fails _EMAIL_RE) wiped
+                 the typed message right when the user needed to fix and
+                 resend it. -->
+            <form hx-post="{{ url_for('help_contact') }}" hx-target="#faq-contact-result" hx-swap="innerHTML"
+                  hx-on::after-request="if (event.detail.xhr.responseText.includes('alert-success')) this.reset()">
+              <label style="margin-top: 0;">Your name
+                <input type="text" name="name" required>
+              </label>
+              <label>Your email
+                <input type="email" name="email" required>
+              </label>
+              <label>Message
+                <textarea name="message" rows="3" required></textarea>
+              </label>
+              <button type="submit" class="btn-primary">Send</button>
+            </form>
+            <div id="faq-contact-result"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= Navigation motion =================
+    // hx-boost on <body> turns every plain, same-origin <a>/<form> into an
+    // htmx request that swaps the new page in instead of a full browser
+    // navigation - no white flash. Anything with its own hx-get/hx-post, a
+    // target attribute, or a cross-origin href is left alone by htmx (see
+    // boostElement in htmx.js: it requires isLocalLink and an empty/_self
+    // target), so file downloads and the Job Portal link still navigate the
+    // ordinary way.
+    //
+    // How a move animates is DECLARED ON THE LINK, never inferred at runtime:
+    //
+    //   data-nav-back                   back / shallower -> slide in from left
+    //   .brand-row, .action-row,
+    //   [data-quicknav]                 sideways / peer  -> 120ms crossfade
+    //   (nothing)                       forward / deeper -> slide in from right
+    //
+    // Read in that order - the first match wins. The top chrome (.brand-row
+    // and .action-row) is the app's persistent nav bar, so moving anywhere
+    // inside it is a sideways move and crossfades in BOTH directions;
+    // data-nav-back overrides that for a link that genuinely climbs back out
+    // of a detail page, so the pair "list -> detail -> back" slides forward
+    // and then back rather than sliding one way and fading the other.
+    //
+    // That replaced a design which tried to DETECT back navigations at
+    // runtime - wrapping pushState/replaceState, stamping a __navIndex on
+    // every history entry, keeping a 60-deep pathStack, and reading the
+    // direction off popstate. htmx 1.9.12's source shows that could not
+    // work: both of its history-restore paths (restoreHistory on a cache
+    // hit, loadHistoryFromServer on a miss) call swapInnerHTML +
+    // settleImmediately directly, so neither one ever calls
+    // document.startViewTransition and neither fires htmx:beforeRequest. A
+    // browser Back therefore never animated at all; what it did instead was
+    // leave its "we are going back" flag set, with nothing to clear it,
+    // where it leaked into the NEXT request and did two visible things:
+    //   - the next small partial swap (a resume dropdown, an application
+    //     status change) replayed the whole-page slide, the exact bug the
+    //     per-request globalViewTransitions toggle below exists to prevent;
+    //   - the next forward navigation animated in reverse.
+    // Declaring the relationship on the link removes the guesswork and both
+    // misbehaviours with it. Browser Back/Forward stays instant and
+    // unanimated - that is the browser's own affordance, and htmx restores
+    // it straight from its history cache.
+    (function () {
+      var root = document.documentElement;
+
+      // iOS Safari gained document.startViewTransition support after this
+      // system was first built (the "anything but Chrome/Edge" comment
+      // above was accurate when it was written, no longer today), but its
+      // implementation fights the browser's own auto-hiding toolbar: the
+      // viewport height it animates against changes mid-transition as the
+      // address/tab bar collapses, which shows up as a brief flash/snap
+      // right after the swap - reported on a real iPhone, never reproduced
+      // on desktop Chrome or Android Chrome (same viewport, no collapsing
+      // chrome to fight). Rather than chase that interaction, iOS is treated
+      // the same as any other browser without clean support: htmx:beforeRequest
+      // below leaves globalViewTransitions off there, so it falls straight
+      // to htmx's ordinary instant swap - exactly the documented fallback
+      // path, deliberately taken here instead of earned by feature absence.
+      var isIOS = /iP(hone|od|ad)/.test(navigator.userAgent)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      // The class has to stay on <html> for the whole transition, because
+      // the ::view-transition-* pseudo-elements are matched against :root
+      // while the animation runs. Setting it in htmx:beforeRequest puts it
+      // there well before the old-page snapshot is taken, and this wrapper
+      // is the only thing that knows when the transition is over.
+      // then(x, x) rather than finally(): an aborted transition would
+      // otherwise surface as an unhandled promise rejection.
+      var svt = !isIOS && document.startViewTransition && document.startViewTransition.bind(document);
+      if (svt) {
+        document.startViewTransition = function (cb) {
+          var t = svt(cb);
+          // A ViewTransition exposes THREE promises, and .finished above is
+          // only the one that never rejects. .ready and .updateCallbackDone
+          // both reject - as InvalidStateError or AbortError - the moment a
+          // transition is skipped, which happens whenever a second boosted
+          // navigation starts before the first one has settled (a real thing
+          // a fast clicker does) or the tab loses visibility mid-swap. The
+          // page still swaps correctly either way - htmx's own update callback
+          // already ran - so this is not a real error, just an unhandled
+          // rejection on a promise nothing else was reading. noop() silences
+          // exactly those two; it deliberately does not touch .finished,
+          // which resolves normally and still runs the real cleanup above.
+          var noop = function () {};
+          t.ready.catch(noop);
+          t.updateCallbackDone.catch(noop);
+          var clean = function () { root.classList.remove('nav-back'); root.classList.remove('nav-quick'); };
+          t.finished.then(clean, clean);
+          return t;
+        };
+      }
+
+      document.body.addEventListener('htmx:beforeRequest', function (evt) {
+        // globalViewTransitions is one global flag applied to EVERY htmx
+        // swap, and htmx reads it fresh at swap time - so scoping it per
+        // request here is what stops a tiny partial swap (which has no
+        // view-transition-name of its own, and would therefore snapshot the
+        // whole document as root) from replaying a full page slide. On the
+        // intake page's Check Batch Status tab that made every keystroke
+        // look like the entire page was navigating away and back.
+        var boosted = !!evt.detail.boosted;
+        htmx.config.globalViewTransitions = boosted && !isIOS;
+
+        var el = boosted && evt.detail.elt && evt.detail.elt.closest ? evt.detail.elt : null;
+        var isBack = !!(el && el.closest('[data-nav-back]'));
+        var isQuick = !isBack && !!(el && el.closest('.brand-row, .action-row, [data-quicknav]'));
+        root.classList.toggle('nav-back', isBack);
+        root.classList.toggle('nav-quick', isQuick);
+      });
+    })();
+
+    // ================= Head sync =================
+    // hx-boost swaps <body> and never touches <head>, so anything in <head>
+    // that varies per page has to be re-applied by hand after a boosted
+    // swap. htmx already handles <title>; the tags marked data-head-sync
+    // (favicon, manifest, apple-touch-icon, apple app title) are the rest of
+    // a page's identity.
+    //
+    // Without this, walking from a Tailorbird page to the Flockara homepage
+    // left the tab showing Tailorbird's needle favicon. That was previously
+    // worked around by opting all six of those links out of boosting
+    // (hx-boost="false"), which bought a correct icon at the price of a
+    // white full-page reload on the single most-used link on every page -
+    // the reason the site felt out of sync with itself.
+    //
+    // Listens for htmx:historyRestore as well as htmx:afterSettle because
+    // both history-restore paths bypass the settle pipeline entirely
+    // (settleImmediately does not fire htmx:afterSettle). The signature
+    // check makes firing on both events - and on every unrelated partial
+    // swap - a no-op.
+    (function () {
+      function sig(nodes) {
+        return Array.prototype.map.call(nodes, function (n) {
+          return n.tagName + '|' + (n.getAttribute('href') || n.getAttribute('content') || '');
+        }).join('~');
+      }
+      function syncHead() {
+        var tpl = document.getElementById('page-head-identity');
+        if (!tpl || !tpl.content) return;
+        var fresh = tpl.content.querySelectorAll('[data-head-sync]');
+        var current = document.head.querySelectorAll('[data-head-sync]');
+        if (!fresh.length || sig(fresh) === sig(current)) return;
+        // Remove and re-insert rather than patching href in place: browsers
+        // are unreliable about repainting a favicon whose <link> was mutated,
+        // but consistently honour a brand new node.
+        Array.prototype.forEach.call(current, function (n) { n.parentNode.removeChild(n); });
+        Array.prototype.forEach.call(fresh, function (n) {
+          document.head.appendChild(document.importNode(n, true));
+        });
+      }
+      document.body.addEventListener('htmx:afterSettle', syncHead);
+      document.body.addEventListener('htmx:historyRestore', syncHead);
+    })();
+
+    // Scroll-reveal: any element with class="reveal" fades/slides in once it
+    // enters the viewport. Falls back to showing everything immediately if
+    // IntersectionObserver isn't available.
+    //
+    // Deliberately NOT gated behind DOMContentLoaded: this script sits at the
+    // end of <body>, so everything before it is already parsed by the time
+    // it runs, on a real page load AND on an hx-boost swap alike - and
+    // DOMContentLoaded only ever fires once per real navigation, so gating on
+    // it was the actual bug here. A boosted arrival at a .reveal page (see
+    // hx-boost above) landed after that event had already fired once for the
+    // ORIGINAL page, so the listener never ran again and every .reveal
+    // section stayed at its base opacity: 0 forever - a permanently blank
+    // stretch of page with real height but invisible content, exactly what
+    // showed up in a mobile screenshot after boosting was added. A setTimeout
+    // safety net below force-reveals anything still hidden after 2 seconds
+    // regardless of why, so this class of bug fails visibly-late rather than
+    // silently-forever if something else ever breaks it again.
+    (function () {
+      var revealed = new WeakSet();
+      function reveal(el) {
+        if (revealed.has(el)) return;
+        revealed.add(el);
+        el.classList.add('is-visible');
+      }
+      function initReveal() {
+        var els = document.querySelectorAll('.reveal:not(.is-visible)');
+        if (!els.length) return;
+        if (!('IntersectionObserver' in window)) {
+          els.forEach(reveal);
+          return;
+        }
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              reveal(entry.target);
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.15 });
+        els.forEach(function (el) { observer.observe(el); });
+        setTimeout(function () { els.forEach(reveal); }, 2000);
+      }
+      initReveal();
+      // body itself survives an hx-boost swap (only its children are
+      // replaced), so this script block re-runs fresh on every boosted
+      // navigation - guard against piling up a duplicate listener on that
+      // same persistent body element each time.
+      if (!document.body.dataset.revealBound) {
+        document.body.dataset.revealBound = '1';
+        document.body.addEventListener('htmx:afterSettle', initReveal);
+      }
+    })();
+  </script>
+  <script>
+    // Header border once the page scrolls, and any [data-open-help] link opens
+    // the help widget (deferred one tick so the widget's own click-outside handler, which sees this same click, cannot close it again; its href is a mailto: fallback for visitors without
+    // JavaScript). Bound once on window/document: a boosted navigation
+    // re-runs this block but the handlers look the elements up fresh each time.
+    var fkScroll = function () {
+      var h = document.getElementById('fk-header');
+      if (h) h.classList.toggle('is-scrolled', window.scrollY > 4);
+    };
+    fkScroll();
+    if (!window.__fkBound) {
+      window.__fkBound = true;
+      window.addEventListener('scroll', fkScroll, { passive: true });
+      document.body.addEventListener('htmx:afterSettle', fkScroll);
+      document.addEventListener('click', function (e) {
+        var t = e.target.closest && e.target.closest('[data-open-help]');
+        var fab = document.querySelector('.faq-fab');
+        if (t && fab) { e.preventDefault(); if (!fab.classList.contains('is-open')) setTimeout(function () { fab.click(); }, 0); }
+      });
+    }
+  </script>
+  <script>
+    // Registers once per browser, not per page - a single service worker at
+    // scope '/' already covers every page here (Flockara and Tailorbird
+    // alike), so there's no need to re-register on every navigation the way
+    // the reveal-animation listener above does.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js');
+    }
+  </script>
+</body>
+</html>

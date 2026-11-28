@@ -1,0 +1,10 @@
+<div class="faq-back">
+  <button type="button" class="link-button" hx-get="{{ url_for('help_topics') }}"
+          hx-target="#faq-widget-result" hx-swap="innerHTML">← Back to topics</button>
+</div>
+<div class="faq-chips faq-chips-vertical">
+  {% for e in entries %}
+  <button type="button" class="faq-chip" hx-get="{{ url_for('help_entry', entry_id=e.id) }}"
+          hx-target="#faq-widget-result" hx-swap="innerHTML">{{ e.question }}</button>
+  {% endfor %}
+</div>

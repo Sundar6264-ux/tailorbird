@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}{% block page_title %}Flockara{% endblock %} | Flockara{% endblock %}
+{% block brand_app %}flockara{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block faq_heading %}Ask about Flockara{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% block content %}
+  <a class="fk-skip" href="#main">Skip to content</a>
+  {% call header("flockara", url_for('portal'), [(url_for('login_page'), "Tailorbird"), ("https://jobs.flockara.com", "Job Portal")]) %}
+    {% if identity %}
+      <a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('access_page') }}" hx-boost="false">Product access</a>
+    {% else %}
+      <a class="fk-btn fk-btn--primary fk-btn--sm" href="{{ url_for('signin_page') }}" hx-boost="false">Sign in</a>
+    {% endif %}
+  {% endcall %}
+  <main id="main" class="fk-wrap fk-narrow fk-id" hx-boost="false">
+    {% block body %}{% endblock %}
+  </main>
+  {{ footer("flockara") }}
+{% endblock %}

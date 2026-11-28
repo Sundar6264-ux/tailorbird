@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Create account | Tailorbird{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <a class="brand" href="{{ url_for('login_page') }}" data-nav-back>
+    <span class="brand-mark">{% include "partials/mark.html" %}</span>
+    <h1>Tailorbird</h1>
+  </a>
+  <p class="tagline">Request a personal account.</p>
+
+  <div class="card reveal">
+    {% if sent %}
+      <div class="alert alert-success">
+        Thanks, your request is in. An admin will review it (including the resume you
+        attached) and set up your account. You'll hear back at the email you gave -
+        check your spam or junk folder if you don't see it.
+      </div>
+    {% else %}
+      {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+      <p class="muted" style="margin-top: 0;">
+        Accounts are approved by an admin, not instant, and your resume gets reviewed as
+        part of setting one up.
+      </p>
+      <form method="post" action="{{ url_for('create_account_submit') }}" enctype="multipart/form-data">
+        <label for="label">Your name
+          <input type="text" id="label" name="label" required value="{{ label or '' }}">
+        </label>
+        <label for="username">Choose username
+          <span class="muted">3-32 characters: letters, numbers, dots, hyphens, or underscores.</span>
+          <input type="text" id="username" name="username" required value="{{ username or '' }}">
+        </label>
+        <label for="email">Email
+          <input type="email" id="email" name="email" required value="{{ email or '' }}">
+        </label>
+        <label for="password">Password
+          <div class="password-field" x-data="{ show: false }">
+            <input :type="show ? 'text' : 'password'" id="password" name="password" required minlength="8" autocomplete="new-password">
+            <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide password' : 'Show password'">
+              <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </label>
+        <label for="confirm_password">Confirm password
+          <div class="password-field" x-data="{ show: false }">
+            <input :type="show ? 'text' : 'password'" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password">
+            <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide password' : 'Show password'">
+              <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </label>
+        <label for="resume_file">Your resume (PDF or text, 5MB max)
+          <input type="file" id="resume_file" name="resume_file" accept=".pdf,.txt" required>
+        </label>
+        <button type="submit">Request account</button>
+      </form>
+    {% endif %}
+  </div>
+  <p class="top-link" style="margin-top: 1.25rem;"><a href="{{ url_for('login_page') }}" data-nav-back>Back to sign in</a></p>
+{% endblock %}

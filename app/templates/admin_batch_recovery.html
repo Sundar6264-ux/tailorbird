@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/admin_nav.html" import admin_nav with context %}
+{% block title %}Batch recovery - Tailorbird{% endblock %}
+{% block pageclass %}page-wide{% endblock %}
+{% block content %}
+{{ admin_nav('Runs that look orphaned - stuck at "running" with no batch activity in over 2 hours.', current="recovery") }}
+
+  <div class="card reveal">
+    {% if not stuck_runs %}
+      <p class="muted" style="margin-top: 0;">Nothing stuck right now - every in-progress run has recorded batch activity within the last 2 hours.</p>
+    {% else %}
+      <div class="alert alert-warning" style="margin-bottom: 1.25rem;">
+        This page is view-only. Recovering a batch fetches real, already-billed results from
+        Anthropic and writes PDFs to disk - it does not create Applications tracker rows, send the
+        results email, or record a billing line, since <code>recover_batch.py</code> predates all
+        three. Run the command below over SSH, then reconcile the tracker and billing by hand.
+      </div>
+      {% for r in stuck_runs %}
+        <div class="job-row">
+          <p style="margin: 0 0 0.4rem;">
+            <strong>{{ r.request_id }}</strong>
+            <span class="muted">- {{ r.account_slug or "no account on file" }} - {{ r.jobs_total }} job{{ "" if r.jobs_total == 1 else "s" }} - started {{ (r.created_at | string)[:16] }}</span>
+          </p>
+          <p class="muted" style="margin: 0 0 0.5rem;">
+            {% if r.last_label %}
+              Last recorded phase: {{ r.last_label }} ({{ (r.last_activity | string)[:16] }})
+            {% else %}
+              No batch was ever recorded for this run - it may have crashed before submitting anything.
+            {% endif %}
+          </p>
+          <p class="muted" style="margin: 0 0 0.4rem;">Recovery command (run over SSH from the repo root):</p>
+          <pre style="white-space: pre-wrap; word-break: break-all; margin: 0; padding: 0.6rem 0.8rem; background: var(--color-surface-2); border-radius: 6px; font-size: 0.85rem;">{{ r.recover_command }}</pre>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+{% endblock %}

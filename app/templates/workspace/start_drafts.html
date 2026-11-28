@@ -1,0 +1,35 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Start tailoring{% endblock %}
+{% block body %}
+  {#- Starting drafts asks for the run settings first (owner report, 2026-10-01:
+      "Start tailoring for N drafts" ran on defaults without showing them). -#}
+  <p class="fk-eyebrow"><a href="{{ url_for('ws_applications') }}">Applications</a></p>
+  <h1 class="fk-h1">Start tailoring {{ drafts | length }} draft{{ 's' if drafts | length != 1 }}</h1>
+  {#- Checked before the press (owner report, 2026-10-02): an unlocked API key lives only in the server's
+      memory, so a restart or a new sign-in locks it, and the run used to be refused only after Start. -#}
+  {% if key == 'locked' %}
+    <div class="fk-alert fk-alert--error" role="alert" style="margin-top: 16px;"><b>Your API key is locked.</b> Unlock it first, or this run is refused.
+      Keys are kept only in the server's memory, so they lock again after a server restart or a new sign-in.
+      <a href="/tailorbird/account?section=apikey" hx-boost="false">Unlock it in Tailorbird</a>, then come back to this page.</div>
+  {% elif key == 'signin' %}
+    <div class="fk-alert fk-alert--error" role="alert" style="margin-top: 16px;"><b>Tailorbird is not signed in in this browser.</b>
+      <a href="{{ url_for('sso_tailorbird') }}" hx-boost="false">Open Tailorbird</a>, unlock your API key on its API Key tab, then come back to this page.</div>
+  {% elif key == 'no_tailorbird' %}
+    <div class="fk-alert fk-alert--error" role="alert" style="margin-top: 16px;">No Tailorbird account is connected, so nothing can be tailored yet.</div>
+  {% endif %}
+  <div class="fk-form-card" style="margin-top: 20px;">
+    <form class="fk-form" method="post" action="/workspace/applications/start-all" hx-disabled-elt="find button[type=submit]">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <fieldset class="fk-field fk-choices"><legend>Drafts to tailor</legend>
+        {% for a in drafts %}
+          <label class="fk-choice"><input type="checkbox" name="pick" value="{{ a.id }}" checked>
+            <span><b>{{ a.title }}</b> <small>{{ a.employer }}{% if a.location %}, {{ a.location }}{% endif %}, resume {{ a.base_resume_label or a.base_resume_slug }}{% if a.source_url %} · <a href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer">view posting</a>{% endif %}</small></span></label>
+        {% endfor %}
+      </fieldset>
+      <p class="fk-hint" style="margin: 0;">One Tailorbird run for the ones ticked, billed to your own API key. Nothing is sent to any employer.</p>
+      {% include "workspace/_run_settings.html" %}
+      <div class="fk-actions"><button type="submit" class="fk-btn fk-btn--primary" {% if key and key != 'ok' %}disabled{% endif %}>Start tailoring</button>
+        <a class="fk-btn fk-btn--secondary" href="{{ url_for('ws_applications') }}">Cancel</a></div>
+    </form>
+  </div>
+{% endblock %}

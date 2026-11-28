@@ -1,0 +1,85 @@
+<div id="run-settings-panel"{% if oob %} hx-swap-oob="true"{% endif %}
+     hx-post="{{ url_for('panel_update') }}" hx-trigger="change from:#intake-form" hx-target="#run-settings-panel" hx-swap="outerHTML"
+     hx-include="#intake-form">
+  <details open>
+    <summary>Run settings - fit {{ p.floor }} · {{ 'both scores' if p.rescore else 'one score' }}
+      · {% if p.c2c_enabled %}C2C {{ p.c2c_pages }}pg{% else %}{{ p.page_mode }}{% endif %}
+      · {{ p.effort }}{% if p.smart_effort %} (smart){% endif %}{% if p.skip_poor_fit %} · skip poor fit{% endif %}{% if p.allow_duplicates %} · dupes on{% endif %}
+      · ~{{ p.cost_current }}{% if p.jobs_is_placeholder %} per job{% else %} for {{ p.jobs_n }} job{{ "" if p.jobs_n == 1 else "s" }}{% endif %}</summary>
+
+    <label>Minimum job fit to tailor: {{ p.floor }}
+      <input type="range" name="floor" min="0" max="90" step="5" value="{{ p.floor }}">
+    </label>
+    <p class="muted">Jobs scoring below this are rejected before any tailoring call. Set 0 to tailor everything.</p>
+
+    <fieldset>
+      <legend>Scoring</legend>
+      <label><input type="radio" name="scoring" value="before_and_after" {% if p.scoring == "before_and_after" %}checked{% endif %}> Before and after - also score the finished PDF</label>
+      <label><input type="radio" name="scoring" value="before_only" {% if p.scoring == "before_only" %}checked{% endif %}> Before only - one scoring pass, cheapest</label>
+    </fieldset>
+
+    <label>
+      <input type="checkbox" name="c2c_enabled" value="1" {% if p.c2c_enabled %}checked{% endif %}>
+      C2C (Corp-to-Corp) - full engagement history, replaces the page-length choice below
+    </label>
+
+    {% if p.c2c_enabled %}
+      <label>C2C pages (up to {{ p.c2c_max_pages }})
+        <input type="number" name="c2c_pages" min="1" max="{{ p.c2c_max_pages }}" value="{{ p.c2c_pages }}">
+      </label>
+      <label>
+        <input type="checkbox" name="c2c_gate_optional" value="1" {% if p.c2c_gate_optional %}checked{% endif %}>
+        Tailor every job (score is informational only)
+      </label>
+    {% else %}
+      <fieldset>
+        <legend>Resume length (auto picks {{ p.auto_pages }} page(s) for this resume)</legend>
+        <label><input type="radio" name="page_mode" value="auto" {% if p.page_mode == "auto" %}checked{% endif %}> Auto</label>
+        <label><input type="radio" name="page_mode" value="1" {% if p.page_mode == "1" %}checked{% endif %}> 1 page</label>
+        <label><input type="radio" name="page_mode" value="2" {% if p.page_mode == "2" %}checked{% endif %}> 2 pages</label>
+      </fieldset>
+    {% endif %}
+
+    <label>Thinking depth
+      <select name="effort">
+        {% for level in p.effort_levels %}
+          <option value="{{ level }}" {% if level == p.effort %}selected{% endif %}>{{ level }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      <input type="checkbox" name="smart_effort" value="1" {% if p.smart_effort %}checked{% endif %}>
+      Smart effort - tailor strong/good-fit jobs one tier cheaper automatically, keep the effort above for stretch/poor-fit jobs
+    </label>
+
+    <label>
+      <input type="checkbox" name="skip_poor_fit" value="1" {% if p.skip_poor_fit %}checked{% endif %}>
+      Skip poor-fit jobs - don't tailor a job the fit read calls a poor match for the role
+    </label>
+    <p class="muted">Costs one extra fit read per job (about 1c) and saves a full tailoring call
+      (roughly 11-17c) on every job it rejects. Shares that read with Smart effort, so ticking both
+      costs the same as ticking one.</p>
+
+    <label>
+      <input type="checkbox" name="allow_duplicates" value="1" {% if p.allow_duplicates %}checked{% endif %}>
+      Tailor duplicate job descriptions anyway
+    </label>
+    <p class="muted">By default a job already tailored for this resume's owner is skipped, unpaid.
+      Tick this to redo them - needed when the same posting should be tailored against a different
+      master resume, since the duplicate check keys on the name on the resume, not the resume itself.</p>
+
+    <div class="cost-box">
+      {% if p.jobs_is_placeholder %}
+      <b>~{{ p.cost_current }}</b> for a single job, as a reference
+      {% else %}
+      <b>~{{ p.cost_current }}</b> total for your {{ p.jobs_n }} job{{ "" if p.jobs_n == 1 else "s" }}
+      {% endif %}
+      &nbsp;·&nbsp; ~{{ p.cost_per_job }} per job at this batch size<br>
+      <span class="muted">{{ p.effective_pages }}-page{% if p.c2c_enabled %} (C2C){% endif %} · batched · {{ p.cost_basis }} · ±⅓ · instant single is 2× · updates live as you add jobs</span>
+      {% if p.fit_check_max %}<br><span style="color: var(--color-error); font-weight: 600;">Plus up to ~{{ p.fit_check_max }} for job fit checks</span>
+      <span class="muted">(about {{ p.fit_check_per }} per job, only where the fit is unclear, charged as "Job fit check")</span>{% endif %}
+    </div>
+    <p class="muted">{{ p.notes | join("  ·  ") }}</p>
+  </details>
+</div>

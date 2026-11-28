@@ -1,0 +1,39 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Access requests{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Access requests</h1>
+  <section class="fk-card" style="margin-top: 24px;" aria-labelledby="ad-pending">
+    <h2 class="fk-h3" id="ad-pending">Waiting for approval ({{ pending | length }})</h2>
+    {% if not pending %}<p class="fk-hint">Nothing is waiting.</p>{% endif %}
+    {#- One row per person (2026-11-04): asking for both apps gets Approve all / Deny all,
+        which send one email naming both, instead of one email per app. -#}
+    {% for iid, group in pending | groupby('identity_id') %}{% set items = group | sort(attribute='product', reverse=True) %}{% set first = items | first %}
+      <div class="fk-access-head" style="margin-top: 12px;">
+        <div><b>{{ first.display_name or first.primary_email }}</b> <span class="fk-hint">{{ first.primary_email }} asked for {% for p in items %}{{ 'Tailorbird' if p.product == 'tailorbird' else 'Job Portal' }}{{ ' and ' if not loop.last }}{% endfor %}</span></div>
+        <div class="fk-actions">
+          {% if items | length > 1 %}
+          {% for act, label in (('approve-all', 'Approve all'), ('deny-all', 'Deny all')) %}
+          <form method="post" action="/admin/access/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="identity_id" value="{{ iid }}"><button class="fk-btn fk-btn--{{ 'primary' if act == 'approve-all' else 'secondary' }} fk-btn--sm" type="submit">{{ label }}</button></form>
+          {% endfor %}
+          {% endif %}
+          {% for p in items %}{% set name = 'Tailorbird' if p.product == 'tailorbird' else 'Job Portal' %}
+          {% for act, label in (('approve', 'Approve'), ('deny', 'Deny')) %}
+          <form method="post" action="/admin/access/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="identity_id" value="{{ p.identity_id }}"><input type="hidden" name="product" value="{{ p.product }}"><button class="fk-btn fk-btn--{{ 'primary' if act == 'approve' and items | length == 1 else 'secondary' }} fk-btn--sm" type="submit">{{ label }}{% if items | length > 1 %} {{ name }}{% endif %}</button></form>
+          {% endfor %}{% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+  <section class="fk-card" style="margin-top: 20px;" aria-labelledby="ad-all">
+    <h2 class="fk-h3" id="ad-all">Everyone</h2>
+    {% for a in everyone %}
+      <div class="fk-access-head" style="margin-top: 10px;">
+        <div>{{ a.display_name or a.primary_email }} <span class="fk-hint">{{ 'Tailorbird' if a.product == 'tailorbird' else 'Job Portal' }}</span> <span class="fk-chip fk-chip--plain">{{ status_text[a.status] }}</span></div>
+        <div class="fk-actions">
+          {% if a.status == 'active' %}{% set acts = [('suspend', 'Pause')] %}{% elif a.status == 'suspended' %}{% set acts = [('reinstate', 'Restore')] %}{% elif a.status == 'denied' %}{% set acts = [('approve', 'Approve')] %}{% else %}{% set acts = [] %}{% endif %}
+          {% for act, label in acts %}<form method="post" action="/admin/access/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="identity_id" value="{{ a.identity_id }}"><input type="hidden" name="product" value="{{ a.product }}"><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">{{ label }}</button></form>{% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+{% endblock %}

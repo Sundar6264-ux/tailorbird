@@ -1,0 +1,22 @@
+# --- new stack ---
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+jinja2>=3.1.0
+python-multipart>=0.0.9   # form/file uploads (job JD .txt uploader)
+itsdangerous>=2.2.0       # signed session cookies
+arq>=0.26.0               # Redis-backed background job queue
+redis>=5.0.0
+
+# --- carried over from resume-pipeline (used verbatim by app/legacy/*) ---
+# Pinned exactly to resume-pipeline's working version - the vendored
+# claude_service.py/batch_runner.py were written against this SDK's API
+# shape, and anthropic 1.0.0 made a breaking change to Messages.stream()'s
+# accepted kwargs that broke keyword-match/tailor calls silently at runtime.
+anthropic==0.120.0
+weasyprint>=62.0
+python-dotenv>=1.0.0
+pypdf>=4.0.0
+cryptography>=42.0.0
+google-api-python-client>=2.100.0
+google-auth-oauthlib>=1.0.0
+google-auth-httplib2>=0.2.0

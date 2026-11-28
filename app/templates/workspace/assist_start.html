@@ -1,0 +1,30 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Continue on the employer site{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow"><a href="/workspace/applications/{{ a.id }}">Back to the application</a></p>
+  <h1 class="fk-h1">Continue on the employer site</h1>
+  <p class="fk-lede" style="margin-top: 8px;">{{ a.title }} at {{ a.employer }}</p>
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="as-do">
+    <h2 class="fk-h3" id="as-do">How this works</h2>
+    <ol class="fk-list" style="padding-left: 1.2rem; list-style: decimal;">
+      <li>Open the employer page.</li>
+      <li>Press the Flockara button in your browser toolbar. It works on that page only when you press it.</li>
+      <li>It fills the fields it is sure about, highlights them, and lists anything it is unsure of for you to check.</li>
+      <li>You look over the employer's page and press <b>their</b> Submit button. Flockara never presses it.</li>
+      <li>Come back here and tell us it went through.</li>
+    </ol>
+    <p class="fk-hint">The session stays open while you use it (up to four hours) and works on: {{ hosts | join(', ') }}. If the employer sends you to another site, press the Flockara button there and choose <i>Use this page</i>. You can end it at any time.</p>
+    <p id="assist-status" role="status" aria-live="polite">Connecting to the extension...</p>
+    <div class="fk-actions">
+      <a id="assist-go" class="fk-btn fk-btn--primary" href="{{ target }}" target="_blank" rel="noopener noreferrer" hidden>Open the employer page</a>
+      <form id="assist-revoke" method="post" action="{{ revoke_url }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="fk-btn fk-btn--secondary" type="submit">End extension access</button></form>
+    </div>
+  </section>
+  <section id="assist-fallback" class="fk-card" style="margin-top: 16px;" aria-labelledby="as-fb" hidden>
+    <h2 class="fk-h3" id="as-fb">No extension? Use the application package</h2>
+    <p>Everything is prepared, and it works on any site. Copy each answer and download the resume.</p>
+    <div class="fk-actions"><a class="fk-btn fk-btn--primary" href="/workspace/applications/{{ a.id }}/package">Open the application package</a><a class="fk-btn fk-btn--secondary" href="{{ target }}" target="_blank" rel="noopener noreferrer">Open the employer page</a></div>
+  </section>
+  <script type="application/json" id="assist-data">{{ handoff | tojson }}</script>
+  <script src="/static/assist-handoff.js?v={{ static_version }}" defer></script>
+{% endblock %}

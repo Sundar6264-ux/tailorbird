@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Flockara Apply Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body{margin:0;background:#0B1020;color:#F4F6FB;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:640px;margin:0 auto;padding:32px 16px}
+  h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:24px 0 6px}
+  p{margin:6px 0;color:#d5dbe8}.muted{color:#aab3c8;font-size:13px}
+  label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;margin:10px 0}
+  input{width:18px;height:18px;margin-top:3px;accent-color:#FF6F86}
+  kbd{background:#1b2338;border:1px solid #5a6688;border-radius:6px;padding:1px 6px;font:13px ui-monospace,monospace}
+  #status{min-height:1.5em}.ok{color:#7BEBC0}.bad{color:#FF9E9E}
+  a{color:#FF9EAE}
+</style></head>
+<body><main>
+  <h1>Flockara Apply Assistant</h1>
+  <h2>Open it without the extensions menu</h2>
+  <label><input type="checkbox" id="auto"><span><b>Show Flockara on job application sites.</b>
+    On Greenhouse, Lever, Ashby, Workday, iCIMS, SmartRecruiters, Workable and other application systems, the
+    Flockara panel appears on its own when a form is on the page, with a <i>Fill this application</i> button.
+    Nothing is filled, and nothing is sent to Flockara, until you press it.</span></label>
+  <p id="status" role="status" aria-live="polite"></p>
+  <p class="muted">Chrome asks once for permission to show the panel on those sites. Turning this off removes the panel; you can still press the toolbar button anywhere.</p>
+  <h2>Keyboard shortcut</h2>
+  <p>Press <kbd id="keys">Alt+Shift+F</kbd> on any application page instead of opening the extensions menu.
+    Change it at <a href="chrome://extensions/shortcuts" id="shortcuts">chrome://extensions/shortcuts</a>.</p>
+  <h2>Keep it on the toolbar</h2>
+  <p>Press the puzzle piece next to the address bar, then the pin beside Flockara Apply Assistant. The button then stays visible.</p>
+</main><script src="options.js"></script></body></html>

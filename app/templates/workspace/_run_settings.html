@@ -1,0 +1,44 @@
+{# Collapsed by default: the settings that change what a run costs, in the
+   words a person would use. Everything else keeps the server default, which is
+   what every Workspace run used before this panel existed. Include inside the
+   confirm form so the values post with it. #}
+<details class="fk-details" style="margin: 12px 0;"{% if settings_open %} open{% endif %}>
+  <summary>Run settings <span class="fk-hint">(effort: {{ run_defaults.effort }}, second opinion: {{ 'on' if run_defaults.rescore else 'off' }}, processing: batch)</span></summary>
+  <div class="fk-field" style="margin-top: 10px;">
+    <label for="rs-effort">How hard Claude thinks about each resume</label>
+    <select class="fk-input" id="rs-effort" name="effort">
+      <option value="low" {% if run_defaults.effort == 'low' %}selected{% endif %}>Low: fastest and cheapest</option>
+      <option value="medium" {% if run_defaults.effort == 'medium' %}selected{% endif %}>Medium: about half the cost of high</option>
+      <option value="high" {% if run_defaults.effort == 'high' %}selected{% endif %}>High (default): what you have used so far</option>
+    </select>
+    <span class="fk-hint">More effort means more thinking tokens, so a higher bill per resume. High is what produced every resume you have shipped.</span>
+  </div>
+  <div class="fk-field">
+    <label for="rs-scoring">Score the tailored resume afterwards</label>
+    <select class="fk-input" id="rs-scoring" name="scoring">
+      <option value="before_and_after" {% if run_defaults.rescore %}selected{% endif %}>Yes: show a before and after score</option>
+      <option value="before_only" {% if not run_defaults.rescore %}selected{% endif %}>No: skip it and save a call per job</option>
+    </select>
+    <span class="fk-hint">The second opinion is one extra call per tailored resume. Turn it off if you only want the PDF.</span>
+  </div>
+  <div class="fk-field">
+    <label for="rs-mode">Processing mode</label>
+    <select class="fk-input" id="rs-mode" name="processing_mode">
+      <option value="batch" selected>Batch: half price, slower (default)</option>
+      <option value="instant">Instant: full price, no wait</option>
+    </select>
+    <span class="fk-hint">The estimate above assumes batch. Instant costs roughly twice as much for the same jobs.</span>
+  </div>
+  <div class="fk-field">
+    <label for="rs-cache">Prompt cache (batch only)</label>
+    <select class="fk-input" id="rs-cache" name="cache_choice">
+      <option value="auto" selected>Auto (default)</option>
+      <option value="always">Always: surest savings, slower</option>
+      <option value="fast">Fast: one batch, savings vary</option>
+      <option value="never">Never: skip the cache</option>
+    </select>
+    <span class="fk-hint">Ignored for instant runs.</span>
+  </div>
+  <p class="fk-hint" style="margin: 0;">Everything else stays as it is: duplicates allowed because you picked these jobs,
+    and jobs the fit check rules out are skipped before they cost anything.</p>
+</details>

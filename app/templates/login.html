@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}Tailorbird by Flockara | AI resume tailoring{% endblock %}
+{% block meta %}
+  <meta name="description" content="Paste a job description and Tailorbird reshapes your real experience around what matters, checks it for ATS readability, and delivers a polished PDF fast.">
+  <link rel="canonical" href="https://flockara.com/tailorbird/login">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flockara">
+  <meta property="og:title" content="Tailorbird by Flockara | Land the interview. Let AI handle the tailoring.">
+  <meta property="og:description" content="AI resume tailoring without the busywork. Your real experience, reshaped around each role, checked for ATS readability.">
+  <meta property="og:url" content="https://flockara.com/tailorbird/login">
+  <meta property="og:image" content="https://flockara.com/static/og/flockara-og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tailorbird by Flockara | Land the interview. Let AI handle the tailoring.">
+  <meta name="twitter:description" content="AI resume tailoring without the busywork. Your real experience, reshaped around each role, checked for ATS readability.">
+  <meta name="twitter:image" content="https://flockara.com/static/og/flockara-og.png">
+{% endblock %}
+{% block faq_heading %}Ask about Tailorbird{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% block content %}
+<div x-data="{ authOpen: {{ 'true' if initial_view == 'reset' else 'false' }}, authView: '{{ initial_view }}' }">
+  <a class="fk-skip" href="#main">Skip to content</a>
+  {% call header("tailorbird", url_for('index'), [("#how", "How it works"), ("#benefits", "Benefits")]) %}
+    <button type="button" class="fk-btn fk-btn--primary fk-btn--sm" @click="authOpen = true; authView = 'signin'">Sign in</button>
+  {% endcall %}
+
+  <main id="main">
+    <section class="fk-hero" aria-labelledby="tb-title">
+      <div class="fk-wrap tb-hero-grid">
+        <div class="fk-hero-stack">
+          <p class="fk-eyebrow">AI resume tailoring without the busywork</p>
+          <h1 class="fk-h1" id="tb-title">Land the interview. Let AI handle the <span class="fk-grad">tailoring.</span></h1>
+          <p class="fk-lede">Paste a job description. Tailorbird reshapes your real experience around what matters, checks it for ATS readability, and delivers a polished PDF fast.</p>
+          <div class="fk-actions">
+            <button type="button" class="fk-btn fk-btn--primary" @click="authOpen = true; authView = 'signin'">Tailor my first resume</button>
+            <a class="fk-btn fk-btn--secondary" href="#how">See how it works</a>
+          </div>
+          <ul class="fk-points">
+            <li>{{ ico("bolt") }}Minutes, not hours</li>
+            <li>{{ ico("shield") }}Nothing invented</li>
+            <li>{{ ico("check") }}ATS checked PDFs</li>
+            <li>{{ ico("doc") }}Built around your real experience</li>
+          </ul>
+        </div>
+
+        <div class="tb-preview fk-rise" role="group" aria-label="Example of a tailored result">
+          <div class="tb-pv-top">
+            <div>
+              <p class="tb-pv-job">Senior Backend Engineer</p>
+              <p class="tb-pv-sub">Example Co, Remote</p>
+            </div>
+            <span class="fk-chip fk-chip--mint">Ready to send</span>
+          </div>
+          <div class="tb-pv-row">
+            <div class="tb-stat"><b>86</b><span>Fit score</span><div class="tb-meter"><i style="width: 86%;"></i></div></div>
+            <div class="tb-stat"><b>Verified</b><span>ATS readable text</span><div class="tb-meter"><i style="width: 100%;"></i></div></div>
+          </div>
+          <div class="tb-diff">
+            <div class="tb-line tb-line--before"><small>Before</small>Built internal REST APIs for operations, reducing partner onboarding from days to hours.</div>
+            <div class="tb-line tb-line--after"><small>After</small>Reduced partner onboarding from days to hours by building REST APIs for operations.</div>
+          </div>
+          <p class="tb-note">Fictional example for illustration. Real results depend on your resume and the role.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="fk-section fk-section--alt" id="how" aria-labelledby="how-title">
+      <div class="fk-wrap">
+        <div class="fk-head">
+          <h2 class="fk-h2" id="how-title">How it works</h2>
+          <p class="fk-lede">From job posting to a polished PDF in three steps.</p>
+        </div>
+        <ol class="fk-steps">
+          <li class="fk-step"><h3 class="fk-h3">Choose your resume</h3><p>Pick a saved resume, or upload a PDF and let Tailorbird fill in the details.</p></li>
+          <li class="fk-step"><h3 class="fk-h3">Add one or more job descriptions</h3><p>Paste a posting or upload text files. One job or dozens, all in a single run.</p></li>
+          <li class="fk-step"><h3 class="fk-h3">Receive polished tailored PDFs</h3><p>Fit scored, ATS checked resumes arrive by email. You do not need to keep the tab open.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="fk-section" id="benefits" aria-labelledby="ben-title">
+      <div class="fk-wrap">
+        <div class="fk-head">
+          <h2 class="fk-h2" id="ben-title">Built for people who apply a lot</h2>
+          <p class="fk-lede">Not a keyword stuffer. The details that decide whether a resume gets read.</p>
+        </div>
+        <div class="fk-grid fk-grid--3">
+          <div class="fk-card"><span class="fk-ico">{{ ico("target") }}</span><h3 class="fk-h3">Match the role without inventing experience</h3><p>Bullets are rewritten around each job's real requirements, using only what your resume already says.</p></div>
+          <div class="fk-card"><span class="fk-ico fk-ico--mint">{{ ico("check") }}</span><h3 class="fk-h3">Know the PDF is readable before sending it</h3><p>Every PDF is verified for text extraction, so applicant tracking systems read exactly what you send.</p></div>
+          <div class="fk-card"><span class="fk-ico fk-ico--violet">{{ ico("chart") }}</span><h3 class="fk-h3">Track applications and outcomes</h3><p>Each tailored job lands in a tracker with its status, and shows which resume earns interviews.</p></div>
+          <div class="fk-card"><span class="fk-ico">{{ ico("layers") }}</span><h3 class="fk-h3">Maintain multiple base resumes</h3><p>Keep several named resumes and fine tune any of them by hand whenever you like.</p></div>
+          <div class="fk-card"><span class="fk-ico fk-ico--mint">{{ ico("copy") }}</span><h3 class="fk-h3">Avoid duplicate processing</h3><p>Reposted a job you already ran? Exact and near identical descriptions are spotted and skipped.</p></div>
+          <div class="fk-card"><span class="fk-ico fk-ico--violet">{{ ico("mail") }}</span><h3 class="fk-h3">Supporting application material</h3><p>Generate a tailored cover letter or interview prep for any tracked job, when you want one.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="fk-section fk-section--alt fk-cta" aria-labelledby="cta-title">
+      <div class="fk-wrap">
+        <h2 class="fk-h2" id="cta-title">Your next application should take minutes, not an evening.</h2>
+        <div class="fk-actions">
+          <button type="button" class="fk-btn fk-btn--primary" @click="authOpen = true; authView = 'signin'">Tailor my resume</button>
+          <button type="button" class="fk-btn fk-btn--secondary" @click="authOpen = true; authView = 'status'">Check an existing request</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {{ footer("tailorbird") }}
+
+  <div class="modal-backdrop" x-show="authOpen" x-cloak @keydown.escape.window="authOpen = false">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Tailorbird account" @click.outside="authOpen = false">
+      <button type="button" class="modal-close" @click="authOpen = false" aria-label="Close">&times;</button>
+      <div class="auth-logo">{{ mark("fk-mark") }}</div>
+
+      <div x-show="authView === 'signin' || authView === 'status'" style="display: flex; justify-content: center;">
+        <nav class="tabbar auth-tabs">
+          <button type="button" :class="{active: authView === 'signin'}" @click="authView = 'signin'">Sign in</button>
+          <button type="button" :class="{active: authView === 'status'}" @click="authView = 'status'">Check status</button>
+        </nav>
+      </div>
+
+      <div x-show="authView === 'signin'" x-cloak>
+        <h3 class="auth-heading">Sign in to Tailorbird</h3>
+        <p class="auth-subheading">Enter your details to continue.</p>
+        <div id="signin-view-content">
+          {% include "partials/auth_signin.html" %}
+        </div>
+      </div>
+
+      <div x-show="authView === 'status'" x-cloak>
+        <h3 class="auth-heading">Check batch status</h3>
+        <p class="auth-subheading">No password needed for this.</p>
+        <div id="status-view-content">
+          {% include "partials/auth_status.html" %}
+        </div>
+      </div>
+
+      <div x-show="authView === 'forgot'" x-cloak>
+        <h3 class="auth-heading">Reset your password</h3>
+        <p class="auth-subheading">We'll email you a link if the account exists.</p>
+        <div id="forgot-view-content">
+          {% include "partials/auth_forgot.html" %}
+        </div>
+      </div>
+
+      <div x-show="authView === 'reset'" x-cloak>
+        <h3 class="auth-heading">Set a new password</h3>
+        <div id="reset-view-content">
+          {% include "partials/auth_reset.html" %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

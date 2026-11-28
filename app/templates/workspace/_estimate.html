@@ -1,0 +1,33 @@
+{# Cost before confirming (estimated; the real charges are each response's own
+   usage, shown on the Billing tab). One block per resume option, shown for the
+   one selected. `estimates`: {slug: {...}} from intelligence/tailor.workspace_estimate. #}
+{% if estimates %}
+<div class="fk-card" style="margin: 12px 0;" data-estimates>
+  <h3 class="fk-label" style="margin: 0 0 6px;">Estimated cost</h3>
+  {% for slug, e in estimates.items() %}
+  <div data-est-for="{{ slug }}" {% if not loop.first %}hidden{% endif %}>
+    <p class="fk-hint" style="margin: 0;">Tailoring {{ e.jobs }} job{{ '' if e.jobs == 1 else 's' }}: about <b>${{ "%.2f"|format(e.tailoring) }}</b>.
+    {% if e.verifies %}Verifying fit first: about <b>${{ "%.3f"|format(e.verification) }}</b>{% if e.cached %}
+    ({{ e.cached }} already verified, saving about ${{ "%.3f"|format(e.cached_savings) }}){% endif %}.{% endif %}</p>
+    <p class="fk-hint" style="margin: 4px 0 0;">At most <b>${{ "%.2f"|format(e.maximum) }}</b>. These are estimates; you are charged
+      only what each call actually uses, on your own API key, listed on the Billing tab.</p>
+    {% if e.verdicts %}
+    <details class="fk-details" style="margin-top: 8px;">
+      <summary>Fit for this resume{% if e.will_skip %}: {{ e.will_skip | length }} job{{ '' if e.will_skip | length == 1 else 's' }} will not be tailored{% endif %}</summary>
+      <ul class="fk-list" style="margin-top: 6px;">
+        {% for v in e.verdicts %}
+        <li>{{ v.title or 'This job' }}:
+          <b>{{ {'good_fit': 'Good fit', 'stretch': 'Stretch', 'needs_review': 'Needs review', 'not_fit': 'Not a fit'}.get(v.verdict, 'not checked yet') }}</b>{% if v.score is not none %} ({{ v.score }}){% endif %}{% if v.checked %}, checked in depth{% endif %}.
+          {% if not v.tailors %}<span class="fk-hint">Skipped: {{ v.reason }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="fk-hint" style="margin: 6px 0 0;">A job is skipped only when the check finds a confirmed blocker such as a
+        missing licence or work authorization. Everything else is tailored.</p>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<script src="/static/fit-estimate.js?v={{ static_version }}" defer></script>
+{% endif %}

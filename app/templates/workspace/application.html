@@ -1,0 +1,338 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}{{ a.title }}{% endblock %}
+{% macro act(name, label, cls='secondary') -%}
+<form method="post" action="/workspace/applications/{{ a.id }}/{{ name }}" hx-disabled-elt="find button"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ a.version }}"><button type="submit" class="fk-btn fk-btn--{{ cls }} fk-btn--sm">{{ label }}</button></form>
+{%- endmacro %}
+{#- The employer link and "I submitted it" as soon as the resume exists, answered
+    or not (owner requests, 2026-09-24 and 2026-09-30): the answers help, but they
+    are not a gate on applying. -#}
+{% macro copy_jd() -%}
+{% if snapshot_text %}<button type="button" class="fk-btn fk-btn--secondary fk-btn--sm ws-copy-jd">Copy description</button>{% endif %}
+{%- endmacro %}
+{#- The employer link stays after "I submitted it" (owner report, 2026-09-30): the
+    person often still needs the posting once it is marked. -#}
+{% macro apply_now(submitted=False) -%}
+{#- In the order you apply on a phone (owner request, 2026-11-21: "apply jobs, download resume using my phone in
+    simple clicks"): save the resume, open the employer page, then mark it. "Save resume to phone" opens the share
+    sheet with the PDF already named (Save to Files, Replace), so the employer form's file picker finds it; it shows
+    only where the browser can share files, and the plain PDF link stays for everyone else. -#}
+{% if a.source_url %}<div class="fk-actions" style="margin-top: 12px;">{% if has_pdf and not submitted %}<button type="button" class="fk-btn fk-btn--secondary fk-btn--sm ws-share-pdf" hidden data-src="/workspace/applications/{{ a.id }}/resume.pdf" data-name="{{ pdf_name }}" data-title="{{ a.title }}">Save resume to phone</button>{% endif %}<a class="fk-btn fk-btn--{{ 'secondary' if submitted else 'primary' }} fk-btn--sm" href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer">{{ 'Open' if submitted else 'Apply on' }} {{ a.source_url | host }}</a>{% if has_pdf %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="/workspace/applications/{{ a.id }}/resume.pdf" target="_blank" rel="noopener">Download resume (PDF)</a>{% endif %}{% if not submitted %}{{ act('submitted', 'I submitted it') }}{% endif %}{{ copy_jd() }}</div>{% endif %}
+{%- endmacro %}
+{#- The posting before tailoring too (owner report, 2026-11-05: "there is no job link on flockara before tailoring
+    the resume"): the only link sat at the bottom of the page, under Job as captured. -#}
+{% macro view_posting() -%}
+{% if a.source_url %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer">View the job posting</a>{% endif %}
+{%- endmacro %}
+{% block body %}
+  <p class="fk-eyebrow"><a href="{{ url_for('ws_applications') }}">Applications</a></p>
+  <h1 class="fk-h1">{{ a.title }}</h1>
+  <p class="fk-lede" style="margin-top: 8px;">{{ a.employer }}{% if a.location %}, {{ a.location }}{% endif %}{% if a.workplace_type %}, {{ a.workplace_type }}{% endif %}</p>
+  <p style="margin: 12px 0;"><span class="ws-chip ws-chip--{{ state_tone(a.state) }} ws-chip--lg">{{ state_label(a.state) }}</span>
+    {% if a.fit_score is not none %}<span class="ws-chip ws-chip--plain ws-chip--lg" title="{{ fit_terms[0][1] }}{% if a.fit_verdict %} {{ fit_terms[1][1] }}{% endif %}">Keyword match {{ a.fit_score }}{% if a.fit_verdict %}, {{ a.fit_verdict }}{% endif %}</span>{% endif %}</p>
+
+  {% if error %}<div class="fk-alert fk-alert--error" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="fk-alert fk-alert--ok" role="status">{{ notice }}</div>{% endif %}
+  {% if dup %}
+    <div class="fk-alert fk-alert--ok" role="status">You already sent this job with this resume, so nothing new was created. This is the existing application.
+      {% if resume_options %}<details class="fk-details"><summary>Create another version</summary>
+        <form class="fk-form" method="post" action="/workspace/applications/{{ a.id }}/version"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="fk-field"><label for="nv">Resume for the new version</label><select class="fk-input" id="nv" name="resume">{% for o in resume_options %}<option value="{{ o.slug }}" {{ 'selected' if o.slug == a.base_resume_slug }}>{{ o.label }}</option>{% endfor %}</select></div>
+          <div><button class="fk-btn fk-btn--primary fk-btn--sm" type="submit">Create another version</button></div></form></details>{% endif %}
+    </div>
+  {% endif %}
+
+  {# what needs you #}
+  <section class="fk-card" aria-labelledby="ap-next" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-next">What happens next</h2>
+    {% if a.state == 'draft_created' %}
+      <p>Tailoring has not started. {% if a.safe_message %}{{ a.safe_message }}{% else %}Tailorbird needs your unlocked API key to start.{% endif %}</p>
+      <div class="fk-actions"><a class="fk-btn fk-btn--primary fk-btn--sm" href="{{ url_for('ws_start_drafts') }}?ids={{ a.id }}">Start tailoring</a>{{ view_posting() }}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('sso_tailorbird') }}">Open Tailorbird</a></div>
+    {% elif a.state in ('tailoring_queued', 'tailoring_in_progress') %}
+      <p role="status">Tailorbird is working on this resume. You can leave this page; it updates when the resume is ready.</p>
+      <div class="fk-actions">{{ act('cancel', 'Cancel') }}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="">Refresh</a>{{ view_posting() }}</div>
+    {% elif a.state == 'tailoring_failed' %}
+      <p role="alert">{{ a.safe_message or 'Tailoring did not finish.' }}</p>
+      {% if op and op.next_attempt_at and not retry_ok %}<p class="fk-hint">{{ retry_why }}</p>{% elif not retry_ok %}<p class="fk-hint">{{ retry_why }}</p>{% endif %}
+      <p class="fk-hint">Attempt {{ op.attempt if op else 1 }} of {{ op.max_attempts if op else 5 }}.</p>
+      <div class="fk-actions">{% if retry_ok %}{{ act('tailor', 'Try again', 'primary') }}{% endif %}{{ view_posting() }}</div>
+    {% elif a.state in ('resume_ready', 'answers_needed') %}
+      <p>Your resume is ready.{% if a.source_url %} You can apply now.{% endif %}</p>
+      {{ apply_now() }}
+      {% if missing %}<p class="fk-hint" style="margin-top: 14px;">Optional: {{ missing | length }} answer{{ 's' if missing | length != 1 }} left to prepare for copying into the employer's form. <a href="#answers">Open the answers</a></p>{% endif %}
+    {% elif a.state == 'ready_for_review' %}
+      <p>Everything is in place. Check the review below, then confirm it.</p>
+      {{ apply_now() }}
+    {% elif a.state == 'reviewed' %}
+      {% if direct %}
+        <p>You reviewed this on {{ a.reviewed_at | day }}. Flockara can send it to {{ a.employer }} through {{ provider | capitalize }}, but only after you review the exact payload and confirm. Nothing is sent until you do.</p>
+        <div class="fk-actions"><a class="fk-btn fk-btn--primary" href="/workspace/applications/{{ a.id }}/submit">Review the payload, then send</a><a class="fk-btn fk-btn--secondary" href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer">Or apply on {{ a.source_url | host }}</a>{{ copy_jd() }}{{ act('submitted', 'I submitted it') }}</div>
+      {% else %}
+        <p>You reviewed this on {{ a.reviewed_at | day }}. Flockara does not submit it for you here{% if direct_reason %}: {{ direct_reason }}{% endif %} Open the employer page, apply, then tell us.</p>
+        <div class="fk-actions"><a class="fk-btn fk-btn--primary" href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer">Open {{ a.source_url | host }}</a>{{ copy_jd() }}{{ act('submitted', 'I submitted it') }}</div>
+      {% endif %}
+    {% elif a.state == 'submission_uncertain' %}
+      <p role="alert">{{ a.safe_message }}</p><div class="fk-actions"><a class="fk-btn fk-btn--primary" href="/workspace/applications/{{ a.id }}/submit">Tell us what happened</a></div>
+    {% elif a.state == 'external_completion_required' %}
+      <p>{{ a.safe_message or 'Finish this application on the employer site.' }}</p>
+      <div class="fk-actions"><a class="fk-btn fk-btn--primary" href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer">Open {{ a.source_url | host }}</a>{{ copy_jd() }}{{ act('submitted', 'I submitted it') }}</div>
+    {% elif a.state == 'submitted' %}<p>{{ a.safe_message or 'Marked as submitted.' }} Good luck.</p>
+      {{ apply_now(submitted=True) }}
+    {% elif a.state in ('archived', 'withdrawn') %}<p>This application is {{ state_label(a.state) | lower }}.</p><div class="fk-actions">{{ act('reopen', 'Reopen') }}</div>
+    {% endif %}
+  </section>
+
+  {#- Outreach (2026-11-03): who you contacted about this job, and the one follow-up the
+      playbook allows, due 6 days after the first message. -#}
+  <section class="fk-card" id="outreach" aria-labelledby="ap-out" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-out">Outreach</h2>
+    {% if outreach %}
+    <ul class="ws-list" style="margin-top: 12px;">
+      {% for o in outreach %}
+      <li class="ws-row">
+        <span class="ws-row-main"><span class="ws-row-title">{{ o.person }}</span>
+          <span class="ws-row-sub">{{ o.channel_label }}, sent {{ o.sent_on }}{% if o.note %}: {{ o.note }}{% endif %}</span></span>
+        {% if o.replied_on %}<span class="ws-chip ws-chip--ok">Replied {{ o.replied_on }}</span>
+        {% elif o.followed_up_on %}<span class="ws-chip ws-chip--muted">Followed up {{ o.followed_up_on }}</span>
+        {% elif o.due_now %}<span class="ws-chip ws-chip--warn">Follow-up due</span>
+        {% else %}<span class="ws-chip ws-chip--plain">Follow up {{ o.follow_up_due }}</span>{% endif %}
+        {% if not o.replied_on %}
+        <span class="ws-row-meta"><span class="fk-actions" style="margin-top: 6px;">
+          {% if not o.followed_up_on %}<form method="post" action="/workspace/applications/{{ a.id }}/outreach/{{ o.id }}/followed-up" hx-boost="false"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="fk-btn fk-btn--secondary fk-btn--sm">I sent the follow-up</button></form>{% endif %}
+          <form method="post" action="/workspace/applications/{{ a.id }}/outreach/{{ o.id }}/replied" hx-boost="false"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="fk-btn fk-btn--secondary fk-btn--sm">They replied</button></form>
+        </span></span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="fk-hint" style="margin-top: 8px;">No one contacted about this job yet. A message to the hiring manager or a founder gets read; a cold application often doesn't.</p>
+    {% endif %}
+    <details class="fk-details" {% if outreach_prefill.person or not outreach %}open{% endif %}>
+      <summary>Log someone you contacted</summary>
+      <form class="fk-form" method="post" action="/workspace/applications/{{ a.id }}/outreach" hx-boost="false">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="fk-field"><label for="out-person">Who</label><input class="fk-input" id="out-person" name="person" maxlength="120" required value="{{ outreach_prefill.person }}" placeholder="Name, and title if you know it"></div>
+        <div class="fk-field"><label for="out-channel">How</label><select class="fk-input" id="out-channel" name="channel">{% for k, v in channels.items() %}<option value="{{ k }}" {{ 'selected' if k == outreach_prefill.channel }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="fk-field"><label for="out-date">Sent on</label><input class="fk-input" id="out-date" name="sent_on" type="date" value="{{ outreach_today }}" max="{{ outreach_today }}"></div>
+        <div class="fk-field"><label for="out-note">Note <span class="fk-hint">(optional)</span></label><input class="fk-input" id="out-note" name="note" maxlength="2000" placeholder="Connection request, email, what you asked"></div>
+        <div><button type="submit" class="fk-btn fk-btn--primary">Log it</button> <span class="fk-hint">The follow-up comes due 6 days later.</span></div>
+      </form>
+    </details>
+  </section>
+
+  {% if a.state in ('reviewed', 'external_completion_required') %}
+  <section class="fk-card" aria-labelledby="ap-assist" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-assist">Apply on the employer site</h2>
+    <p>Flockara can fill the employer's page for you with a browser extension, or give you everything to copy. You always press the employer's Submit button yourself.</p>
+    {% if assist_report %}<p class="fk-hint">Last extension activity {{ assist_report.occurred_at | day }}: {% if assist_report.kind == 'confirmation_detected' %}the employer page showed a confirmation. Tell us below that you submitted.{% else %}filled {{ assist_report.detail.filled | length }} field{{ 's' if assist_report.detail.filled | length != 1 }}, {{ assist_report.detail.uncertain | length }} to check yourself.{% endif %}</p>{% endif %}
+    <div class="fk-actions"><a class="fk-btn fk-btn--secondary fk-btn--sm" href="/workspace/applications/{{ a.id }}/package">Application package</a></div>
+    {% if assist_on %}
+      <details class="fk-details"><summary>Continue on the employer site</summary>
+        <form class="fk-form" method="post" action="/workspace/applications/{{ a.id }}/assist/start">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="fk-field"><label for="as-url">Employer page address <span class="fk-hint">(optional, only if it differs from the job link)</span></label><input class="fk-input" id="as-url" name="apply_url" type="url" placeholder="https://" autocomplete="off"></div>
+          <div><button class="fk-btn fk-btn--primary fk-btn--sm" type="submit">Continue on the employer site</button></div>
+        </form>
+      </details>
+      {% if assist_session %}<form method="post" action="/workspace/applications/{{ a.id }}/assist/revoke" style="margin-top: 10px;"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">End extension access</button></form>{% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if a.tailored_pdf and a.state not in ('tailoring_queued', 'tailoring_in_progress') %}
+  <section class="fk-card" aria-labelledby="ap-resume" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-resume">Resume</h2>
+    <p class="fk-hint">Base resume: {{ a.base_resume_label or a.base_resume_slug }}. Tailored file: {{ a.tailored_pdf }}</p>
+    {% if review_lines %}<div class="fk-alert fk-alert--error" role="note"><b>Needs review before you send it.</b> These sentences claim something your base resume does not say. Edit or regenerate first:<br>{% for line in review_lines %}{{ line[7:] }}<br>{% endfor %}</div>{% endif %}
+    {% if a.validation_warnings %}<div class="fk-alert fk-alert--error" role="note"><b>Check these before you use it:</b><br>{% for line in a.validation_warnings.split('\n') if line.strip() and not line.startswith('REVIEW:') %}{{ line }}<br>{% endfor %}</div>{% endif %}
+    {% if has_pdf %}<div class="fk-actions"><a class="fk-btn fk-btn--secondary fk-btn--sm" href="/workspace/applications/{{ a.id }}/resume.pdf" target="_blank" rel="noopener">View PDF</a></div>{% else %}<p class="fk-hint">The PDF file is not available any more. Regenerate it below.</p>{% endif %}
+    {% if editable %}<div class="fk-actions" style="margin-top: 10px;">{{ act('tailor', 'Regenerate') }}</div>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if fit %}
+  {% set v = fit.final if fit.final else {"verdict": fit.verdict, "reason": fit.rationale, "strengths": [], "gaps": [], "conflicts": [], "confidence": "", "source": "preliminary"} %}
+  {% set verified = fit.verification and fit.verification.status == 'verified' %}
+  <section class="fk-card" aria-labelledby="ap-fit" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-fit">Fit for this job <span class="ws-chip ws-chip--plain" title="{{ fit_term(fit_label(v.verdict)) }}">{{ fit_label(v.verdict) }}</span>
+      <span class="ws-chip ws-chip--plain" title="{{ fit_term('Verified') }}">{{ 'Verified' if verified else 'Preliminary fit only' }}</span></h2>
+    <p class="fk-hint">{{ v.reason }}{% if v.confidence %} Confidence {{ v.confidence }}.{% endif %}</p>
+    {% set hard = v.conflicts | selectattr('verified') | rejectattr('soft') | list %}
+    {% set short = v.conflicts | selectattr('verified') | selectattr('soft') | list %}
+    {% if hard %}<h3 class="fk-label" style="margin: 12px 0 4px;">Hard conflicts</h3><ul>{% for c in hard %}<li>{{ c.text }}</li>{% endfor %}</ul>{% endif %}
+    {% if short %}<h3 class="fk-label" style="margin: 12px 0 4px;">Verified shortfalls</h3><ul>{% for c in short %}<li>{{ c.text }}</li>{% endfor %}</ul>{% endif %}
+    {% if v.strengths %}<h3 class="fk-label" style="margin: 12px 0 4px;">Shown in your resume</h3><ul>{% for s in v.strengths %}<li>{{ s.text }}</li>{% endfor %}</ul>
+    {% elif fit.supported %}<h3 class="fk-label" style="margin: 12px 0 4px;">Shown in your resume</h3><ul>{% for r in fit.supported[:6] %}<li>{{ r.text }}</li>{% endfor %}</ul>{% endif %}
+    {% if v.gaps %}<h3 class="fk-label" style="margin: 12px 0 4px;">Important gaps</h3><ul>{% for g in v.gaps[:6] %}<li>{{ g.text }}</li>{% endfor %}</ul>
+    {% elif fit.missing %}<h3 class="fk-label" style="margin: 12px 0 4px;">Required, not shown in your resume</h3><ul>{% for r in fit.missing[:6] %}<li>{{ r.text }}</li>{% endfor %}</ul>{% endif %}
+    <p class="fk-hint">The tailored resume was guided by this check and never claims what your base resume does not show.
+      {% if not verified %}This fit was not verified (verification was paused or failed), so it is the local preliminary read.{% endif %}
+      Not shown means the resume text does not say it, not that you lack it.</p>
+    <details class="fk-details"><summary>What these labels mean</summary>
+      <dl class="ws-dl">{% for t, d in fit_terms %}<dt>{{ t }}</dt><dd>{{ d }}</dd>{% endfor %}</dl>
+    </details>
+  </section>
+  {% endif %}
+
+  {% if a.state in ('resume_ready', 'answers_needed', 'ready_for_review', 'reviewed') %}
+  {#- Folded by default (owner request, 2026-09-30): the questions are often not
+      the ones the employer's form asks, so the section opens only when wanted. -#}
+  <section class="fk-card" id="answers" aria-labelledby="ap-ans" style="margin-top: 16px;">
+    <details class="ws-answers"{% if employer_form and employer_form.missing %} data-missing="{{ employer_form.missing | length }}"{% endif %}>
+    <summary class="ws-answers__summary"><h2 class="fk-h3" id="ap-ans" style="margin: 0;">Answers for this job</h2>
+      <span class="fk-hint">Optional. {% if missing %}{{ missing | length }} left to prepare. {% endif %}Open to prepare answers to copy.</span></summary>
+    {% if direct %}
+      <p class="fk-hint">Flockara can send this one to {{ a.employer }} through {{ provider | capitalize }} after you review the exact payload.
+        These answers go with it.</p>
+    {% else %}
+      <p class="fk-hint"><b>You apply on {{ a.source_url | host }}; Flockara prepares, it does not submit.</b>
+        These answers are saved so you can paste them into the employer's form, and reused next time.
+        The employer's own form decides what it asks, so it may ask different questions, or fewer.</p>
+    {% endif %}
+    <p class="fk-hint">Written for this application and reviewed by you. Reused answers come from your <a href="/workspace/screening">Screening Q&amp;A</a>.</p>
+
+    {% if employer_form %}
+    <div class="fk-card" style="margin: 12px 0; background: transparent;">
+      <h3 class="fk-label" style="margin-top: 0;">What {{ a.employer }}'s form actually asks
+        <span class="ws-chip ws-chip--ok">{{ employer_form.counts.ready }} of {{ employer_form.counts.total }} ready</span></h3>
+      <p class="fk-hint">Read from the employer's own form, not guessed. {% if employer_form.missing %}
+        {{ employer_form.missing | length }} required answer{{ '' if employer_form.missing | length == 1 else 's' }} still needed.{% endif %}</p>
+      <p class="fk-hint">Answer these using the employer's actual field types and choices. Saving here prepares answers for your application package and the extension; you still review and submit on the employer's site.</p>
+      <form class="fk-form" method="post" action="/workspace/applications/{{ a.id }}/form-answers">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="form_version" value="{{ employer_form.version }}">
+        {% for f in employer_form.fields if not f.voluntary %}
+          <div class="fk-field" style="margin-top: 12px;">
+            {% if f.editable %}
+              <label for="employer-field-{{ loop.index }}">{{ f.label }}{% if f.required %} <span class="fk-hint">(required by the employer)</span>{% endif %}</label>
+              {% if f.kind == 'single_select' %}
+                <select class="fk-input" id="employer-field-{{ loop.index }}" name="val_{{ f.id }}"><option value="">Choose an answer</option>
+                  {% for label, value in f.options %}<option value="{{ value }}" {{ 'selected' if f.value|string == value|string }}>{{ label }}</option>{% endfor %}</select>
+              {% elif f.kind == 'boolean' %}
+                <select class="fk-input" id="employer-field-{{ loop.index }}" name="val_{{ f.id }}"><option value="">Choose an answer</option>
+                  <option value="true" {{ 'selected' if f.value == true }}>Yes</option><option value="false" {{ 'selected' if f.value == false }}>No</option></select>
+              {% elif f.kind == 'multi_select' %}
+                <div id="employer-field-{{ loop.index }}">{% for label, value in f.options %}<label class="fk-choice"><input type="checkbox" name="val_{{ f.id }}" value="{{ value }}" {{ 'checked' if f.value is iterable and f.value is not string and value in f.value }}><span>{{ label }}</span></label>{% endfor %}</div>
+              {% elif f.kind == 'long_text' %}
+                <textarea class="fk-input" id="employer-field-{{ loop.index }}" name="val_{{ f.id }}" rows="4" maxlength="10000">{{ f.value if f.value is string else '' }}</textarea>
+              {% else %}
+                <input class="fk-input" id="employer-field-{{ loop.index }}" name="val_{{ f.id }}" type="{{ 'tel' if f.kind == 'phone' else f.kind if f.kind in ('email', 'url', 'number', 'date') else 'text' }}" value="{{ f.value if f.value is string else '' }}" maxlength="10000">
+              {% endif %}
+              {% if f.help %}<span class="fk-hint">{{ f.help }}</span>{% endif %}
+              {% if f.source == 'user' %}<span class="fk-hint">Your saved answer.</span>{% elif f.prepared and f.value %}<span class="fk-hint">Suggested from your saved answers. Review it before saving.</span>{% endif %}
+              {% if f.source == 'user' %}<label class="fk-hint"><input type="checkbox" name="clear_{{ f.id }}" value="1"> Remove my saved answer</label>{% endif %}
+            {% else %}
+              <span class="fk-label">{{ f.label }}{% if f.required %} (required){% endif %}</span>
+              <p class="fk-hint">{% if f.kind == 'file' %}Choose this file on the employer's page.{% elif f.kind == 'consent' %}Review and answer this on the employer's page.{% else %}This question must be answered on the employer's page.{% endif %}</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+        {% if employer_form.fields | selectattr('editable') | list %}<div style="margin-top: 12px;"><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Save employer form answers</button></div>{% endif %}
+      </form>
+      {% if employer_form.fields | selectattr('voluntary') | list %}
+        <p class="fk-hint">It also asks voluntary demographic questions. Those stay on the employer's page and are never filled for you.</p>
+      {% endif %}
+      {% for n in employer_form.notes %}<p class="fk-hint">{{ n }}</p>{% endfor %}
+      <p class="fk-hint"><a href="/workspace/applications/{{ a.id }}/package">Open the package</a> to copy these answers while you fill their form.</p>
+    </div>
+    {% endif %}
+    <form class="fk-form" method="post" action="/workspace/applications/{{ a.id }}/answers">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ a.version }}">
+      {% for k in role_keys %}
+        <div class="fk-field"><label for="ans-{{ k }}">{{ catalog[k].label }}{% if catalog[k].needed %} <span class="fk-hint">(needed before review)</span>{% endif %}</label>
+          <textarea class="fk-input" id="ans-{{ k }}" name="ans_{{ k }}" rows="4" maxlength="4000">{{ per_app.get(k, {}).get('value', '') }}</textarea></div>
+      {% endfor %}
+      <details class="fk-details"><summary>Voluntary and sensitive questions (optional)</summary>
+        <p class="fk-hint">Never filled in for you. Answer only what the employer asks, or leave blank. "Prefer not to say" is always fine.
+          An answer you saved on the <a href="{{ url_for('ws_screening') }}">Screening Q&amp;A</a> page is offered below for you to confirm or change; it is not used until you save it here.</p>
+        {% for k in sens_keys %}<div class="fk-field"><label for="ans-{{ k }}">{{ catalog[k].label }} <span class="fk-chip fk-chip--coral">Voluntary</span></label>
+          <input class="fk-input" id="ans-{{ k }}" name="ans_{{ k }}" value="{{ per_app.get(k, {}).get('value', '') or prof[k].value }}" maxlength="4000">
+          {% if not per_app.get(k) and prof[k].saved %}<span class="fk-hint">From your saved answers. Save to use it here.</span>{% endif %}</div>{% endfor %}
+      </details>
+      <div><button class="fk-btn fk-btn--primary" type="submit">Save answers</button></div>
+    </form>
+    </details>
+  </section>
+  <script>
+    (function () {
+      function openAnswers() {
+        if (location.hash === "#answers") { var d = document.querySelector("#answers details"); if (d) d.open = true; }
+      }
+      openAnswers(); window.addEventListener("hashchange", openAnswers);
+    })();
+  </script>
+  {% endif %}
+
+  {% if a.state in ('ready_for_review', 'reviewed') %}
+  <section class="fk-card" aria-labelledby="ap-rev" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-rev">Review before you apply</h2>
+    <dl class="ws-dl">
+      <dt>Employer</dt><dd>{{ a.employer }}</dd><dt>Job title</dt><dd>{{ a.title }}</dd>
+      <dt>Where you apply</dt><dd>{{ a.source_url | host }} (you submit it yourself)</dd>
+      <dt>Resume</dt><dd>{{ a.tailored_pdf or 'none' }}</dd>
+      {% for k in ('legal_name', 'email', 'phone', 'country', 'work_authorization', 'sponsorship_required', 'salary_expectation', 'start_date') %}{% if prof[k].saved %}<dt>{{ catalog[k].label }}</dt><dd>{{ prof[k].value }}</dd>{% endif %}{% endfor %}
+      {% for k in role_keys + sens_keys %}{% if per_app.get(k) %}<dt>{{ catalog[k].label }}{% if catalog[k].category == 'sensitive' %} (voluntary){% endif %}</dt><dd>{{ per_app[k].value }}</dd>{% endif %}{% endfor %}
+    </dl>
+    {% if a.state == 'ready_for_review' %}<div class="fk-actions">{{ act('review', 'I have reviewed this', 'primary') }}</div>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="fk-card" aria-labelledby="ap-time" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-time">Timeline</h2>
+    <ol class="ws-timeline">{% for e in timeline %}<li><b>{{ state_label(e.to_state) if e.to_state else e.kind }}</b> <span class="fk-hint">{{ e.occurred_at }}, {{ e.actor }}{% if e.note %}, {{ e.note }}{% endif %}</span></li>{% endfor %}</ol>
+  </section>
+
+  <section class="fk-card" aria-labelledby="ap-snap" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-snap">Job as captured</h2>
+    <p class="fk-hint">Captured {{ a.captured_at | day }}. <a href="{{ a.source_url }}" target="_blank" rel="noopener noreferrer">Open the original posting</a>{% if a.salary_text %}, {{ a.salary_text }}{% endif %}</p>
+    <details class="fk-details"><summary>Description</summary><pre class="ws-pre" id="ws-jd">{{ snapshot_text }}</pre></details>
+    <div class="fk-actions" style="margin-top: 10px;">{{ copy_jd() }}</div>
+    <form class="fk-form" method="post" action="/workspace/applications/{{ a.id }}/deadline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ a.version }}">
+      <div class="fk-field"><label for="dl">Deadline <span class="fk-hint">(optional, like 2026-10-31)</span></label><input class="fk-input" id="dl" name="deadline" value="{{ a.deadline or '' }}" inputmode="numeric" maxlength="10"></div>
+      <div><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Save deadline</button></div></form>
+  </section>
+
+  <section class="fk-card" aria-labelledby="ap-more" style="margin-top: 16px;">
+    <h2 class="fk-h3" id="ap-more">More</h2>
+    <div class="fk-actions">
+      {% if a.state != 'archived' %}{{ act('archive', 'Archive') }}{% endif %}
+      {% if a.state not in ('withdrawn', 'archived', 'submitted') %}{{ act('withdraw', 'Withdraw') }}{% endif %}
+    </div>
+    <details class="fk-details"><summary>Delete this application</summary>
+      <form class="fk-form" method="post" action="/workspace/applications/{{ a.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <p style="margin: 0;">This removes the application, its timeline and your answers for it.{% if a.run_request_id %} In Tailorbird the job moves to Recently deleted, where you can restore it for 7 days.{% endif %}</p>
+        <div class="fk-field"><label for="dtx">Type delete to confirm</label><input class="fk-input" id="dtx" name="confirm_text" autocomplete="off" required></div>
+        <div><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Delete</button></div></form></details>
+  </section>
+  <script>
+    // Save resume to phone: fetch the PDF ahead of the tap, because iPhone Safari only opens the share sheet while
+    // the tap is still fresh; a fetch started on the tap can outlast that and fail with NotAllowedError.
+    document.querySelectorAll('.ws-share-pdf').forEach(function (b) {
+      // Phones and tablets only (owner report, 2026-11-22: it showed on desktop, where Safari, Chrome and Edge can
+      // share files too). A touch screen with no hover is the phone signal; desktops keep the plain PDF link.
+      if (!window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+      if (!navigator.canShare || typeof File === 'undefined') return;
+      var file = null;
+      fetch(b.dataset.src, {credentials: 'same-origin'}).then(function (r) { return r.ok ? r.blob() : null; }).then(function (blob) {
+        if (!blob) return;
+        var f = new File([blob], b.dataset.name || 'Resume.pdf', {type: 'application/pdf'});
+        if (navigator.canShare({files: [f]})) { file = f; b.hidden = false; }
+      }).catch(function () {});
+      b.addEventListener('click', function () {
+        if (!file) return;
+        navigator.share({files: [file], title: b.dataset.title}).then(function () {
+          b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save resume to phone'; }, 2000);
+        }, function () {});
+      });
+    });
+    document.querySelectorAll('.ws-copy-jd').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var jd = document.getElementById('ws-jd');
+        if (!jd) return;
+        navigator.clipboard.writeText(jd.textContent).then(function () {
+          b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy description'; }, 1500);
+        }, function () { b.textContent = 'Copy failed'; });
+      });
+    });
+  </script>
+{% endblock %}

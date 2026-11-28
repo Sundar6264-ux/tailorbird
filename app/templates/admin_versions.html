@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/admin_nav.html" import admin_nav with context %}
+{% block title %}Service versions - Tailorbird{% endblock %}
+{% block pageclass %}page-wide{% endblock %}
+{% block content %}
+{{ admin_nav('What each service is running, and whether it matches the code on disk.', current="versions") }}
+
+  <div class="card reveal">
+    {% if v.all_match %}
+      <div class="alert alert-success alert-compact">Everything matches: every service runs commit <code>{{ v.disk_commit[:12] }}</code>.</div>
+    {% else %}
+      <div class="alert alert-warning alert-compact">Something does not match. Restart what is flagged below: <code>./manage.sh restart</code> (web, worker and fit worker) in tailorbird-web, <code>./manage.sh restart</code> in job-portal.</div>
+    {% endif %}
+    <p class="muted">On disk: <code>{{ v.disk_commit[:12] }}</code>{% if v.disk_dirty %} with uncommitted changes{% endif %}.
+      Fit verification prompt version <code>{{ v.current_prompt_version }}</code>, model <code>{{ v.current_model }}</code>.</p>
+    <table class="data-table">
+      <thead><tr><th>Service</th><th>Commit</th><th>Prompt</th><th>Model</th><th>Started (UTC)</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for s in v.services %}
+        <tr>
+          <td>{{ s.service }}{% if s.pid %} <span class="muted">pid {{ s.pid }}</span>{% endif %}</td>
+          <td><code>{{ (s.commit or '')[:12] }}</code></td>
+          <td>{{ s.prompt_version or '' }}</td>
+          <td>{{ s.model or '' }}</td>
+          <td>{{ (s.started_at or '')[:16] | replace('T', ' ') }}</td>
+          <td>{% if s.problems %}<span class="badge badge-error">{{ s.problems | join('; ') }}</span>{% else %}<span class="badge badge-done">ok</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+          <td>job portal (web)</td>
+          <td><code>{{ (v.jobportal.commit or '')[:12] }}</code></td>
+          <td colspan="2">engine <code>{{ v.jobportal.engine_version or '' }}</code></td>
+          <td>{{ (v.jobportal.started_at or '')[:16] | replace('T', ' ') }}</td>
+          <td>{% if v.jobportal.problems %}<span class="badge badge-error">{{ v.jobportal.problems | join('; ') }}</span>{% else %}<span class="badge badge-done">ok</span>{% endif %}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-bottom: 0;">JSON for scripts: <code>/tailorbird/admin/versions.json</code>. The fit worker is also restarted automatically by the hourly <code>manage.sh boot</code> when its commit, prompt version or model no longer match.</p>
+  </div>
+{% endblock %}

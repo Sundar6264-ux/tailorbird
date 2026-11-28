@@ -1,0 +1,56 @@
+{#- The header every admin page shares: the same compact brand row the
+    dashboard and intake page use, then one .action-row of .btn-nav pills
+    listing every admin destination.
+
+    Before this existed each admin page rolled its own header - a large
+    standalone .brand block plus one or two loose .top-link text links - so
+    the admin section looked like a different app from the dashboard that
+    links into it, and navigated differently too: the dashboard's own
+    "Manage accounts" pill sits in an .action-row and gets the 120ms
+    crossfade, while the identical link on an admin page was a bare text
+    link and got the full 320ms page slide. Same hop, two motions.
+
+    Listing all four destinations on all five pages also lets an admin move
+    directly between any two instead of returning to the dashboard in
+    between. No badge counts here on purpose: those are computed for the
+    dashboard only, and reaching for them would put a query behind every
+    admin page render just to decorate a nav bar.
+
+    Two mutually exclusive markers, so one row serves both kinds of page:
+
+      current="accounts"   this IS the accounts list -> mark the pill as the
+                           current page (aria-current, styled in style.css)
+      parent="accounts"    this is a DETAIL page under the accounts list ->
+                           that pill is the way back out, so it carries
+                           data-nav-back and its click slides back rather
+                           than crossfading. No separate "Back to accounts"
+                           link is needed, and none is rendered: a second
+                           pill pointing at the URL already in the bar is
+                           duplication, not navigation. -#}
+{% macro admin_nav(tagline, current="", parent="") %}
+  <div class="brand-row">
+    <a class="brand" href="{{ url_for('account_dashboard') }}">
+      <span class="brand-mark">{% include "partials/mark.html" %}</span>
+      <h1>Tailorbird</h1>
+    </a>
+    <span class="muted">|</span>
+    <a href="{{ url_for('flockara_home') }}" class="flockara-text-link" hx-boost="false">Flockara</a>
+  </div>
+  <p class="tagline">{{ tagline }}</p>
+  <div class="action-row">
+    <a class="btn-nav" href="{{ url_for('account_dashboard') }}">👤 Dashboard</a>
+    <a class="btn-nav" href="{{ url_for('admin_requests_list') }}"
+       {%- if current == 'requests' %} aria-current="page"{% endif %}
+       {%- if parent == 'requests' %} data-nav-back{% endif %}>
+      {%- if parent == 'requests' %}← Pending requests{% else %}📋 Pending requests{% endif %}</a>
+    <a class="btn-nav" href="{{ url_for('admin_accounts_list') }}"
+       {%- if current == 'accounts' %} aria-current="page"{% endif %}
+       {%- if parent == 'accounts' %} data-nav-back{% endif %}>
+      {%- if parent == 'accounts' %}← Manage accounts{% else %}👥 Manage accounts{% endif %}</a>
+    <a class="btn-nav" href="{{ url_for('admin_batch_recovery') }}"
+       {%- if current == 'recovery' %} aria-current="page"{% endif %}>🩹 Batch recovery</a>
+    <a class="btn-nav" href="{{ url_for('admin_versions') }}"
+       {%- if current == 'versions' %} aria-current="page"{% endif %}>🧭 Versions</a>
+    {% if fk_sso(request) %}<a class="btn-nav" href="{{ url_for('admin_identities_page') }}" hx-boost="false">🪪 Flockara accounts</a>{% endif %}
+  </div>
+{% endmacro %}

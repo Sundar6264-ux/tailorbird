@@ -1,0 +1,5 @@
+{% if sent %}
+<p class="alert alert-success" style="margin-top: 0.5rem;">Sent. We'll get back to you by email.</p>
+{% elif error %}
+<p class="alert alert-error" style="margin-top: 0.5rem;">{{ error }}</p>
+{% endif %}

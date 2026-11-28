@@ -1,0 +1,66 @@
+<div id="account-applications">
+  <div class="card">
+    <h4 style="margin-top: 0;">Job applications</h4>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    {% if not apps_page.all_total %}
+      <p class="muted" style="margin-top: 0;">Nothing tailored yet - submit a run from the main app and it'll show up here.</p>
+    {% else %}
+      {#- Every real application_status is counted here, "not_applied" (the
+          default state) included - it used to be the one status with no
+          chip at all, so the visible chips could add up to less than the
+          total and look like the count was wrong. Counted over every
+          application, not just the page on screen. -#}
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem;">
+        {% for s, label in [("applied", "Applied"), ("interview", "Interview"), ("offer", "Offer"), ("rejected", "Rejected"), ("withdrawn", "Withdrawn"), ("not_applied", "Not yet applied")] %}
+          {% if apps_page.status_counts[s] %}
+            <span class="badge badge-{{ s }}">{{ apps_page.status_counts[s] }} {{ label }}</span>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      {#- Searched, filtered, sorted and paged on the server, 20 to a page, over
+          every application (owner request, 2026-10-01). Only #app-results is
+          swapped, so the search box keeps its focus while typing.
+
+          The change trigger skips the search box (real bug, fixed 2026-11-18).
+          A search box fires change when it loses focus with edited text, and
+          clicking a row's status dropdown is exactly what takes that focus.
+          So the first click after any search re-sent the same search and
+          swapped #app-results, destroying the dropdown that had just opened:
+          it opened and closed in a flash, in Chrome and Safari alike, and the
+          second click worked. Typing is already covered by the input trigger;
+          change is only for the filters and the checkbox. -#}
+      {% set f = app_filters %}
+      <form id="app-filters" style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 1rem;"
+            hx-get="{{ url_for('account_applications_list') }}" hx-target="#app-results" hx-swap="outerHTML"
+            hx-trigger="input changed delay:300ms from:#app-q, change[target.id != 'app-q'], submit">
+        <input type="search" id="app-q" name="q" value="{{ f.q }}" placeholder="Search company or role, like stripe backend" aria-label="Search applications"
+               autocomplete="off" style="flex: 1; min-width: 220px; margin: 0;">
+        <label style="display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; white-space: nowrap;"><input type="checkbox" name="jd" value="1" {{ 'checked' if f.jd }} style="margin: 0; width: auto;"> Also search job descriptions</label>
+        <select name="status" aria-label="Status" style="margin: 0; width: auto;">
+          {% for v, l in [("", "All statuses"), ("not_applied", "Not yet applied"), ("applied", "Applied"), ("interview", "Interview"), ("offer", "Offer"), ("rejected", "Rejected"), ("withdrawn", "Withdrawn")] %}
+            <option value="{{ v }}" {{ 'selected' if f.status == v }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+        <select name="outcome" aria-label="Result" style="margin: 0; width: auto;">
+          {% for v, l in [("", "All results"), ("succeeded", "Tailored"), ("failed", "Failed"), ("duplicate", "Duplicate")] %}
+            <option value="{{ v }}" {{ 'selected' if f.outcome == v }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+        <select name="sort" aria-label="Sort" style="margin: 0; width: auto;">
+          {% for v, l in [("newest", "Newest first"), ("oldest", "Oldest first"), ("company", "Company A-Z")] %}
+            <option value="{{ v }}" {{ 'selected' if f.sort == v }}>{{ l }}</option>
+          {% endfor %}
+        </select>
+        <button type="button" class="secondary" style="margin: 0;"
+                hx-get="{{ url_for('account_applications_list') }}" hx-target="#app-results" hx-swap="outerHTML"
+                onclick="var f = document.getElementById('app-filters'); f.reset(); f.q.value = ''; f.jd.checked = false; f.status.value = ''; f.outcome.value = ''; f.sort.value = 'newest';">Clear</button>
+      </form>
+      <p style="margin: 0 0 0.75rem; font-size: 0.8rem; color: var(--color-warning);">
+        Cover letter and interview prep generation is chargeable to your own API key.
+      </p>
+      {% include "partials/account_applications_results.html" %}
+    {% endif %}
+  </div>
+  {% include "partials/account_deleted_panel.html" %}
+</div>

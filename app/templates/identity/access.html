@@ -1,0 +1,124 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Product access{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow">{{ identity.primary_email }}</p>
+  <h1 class="fk-h1">Product access</h1>
+  <p class="fk-lede" style="margin-top: 12px;">See what this Flockara account can open, and connect the logins you already use.</p>
+
+  {% if error %}<div class="fk-alert fk-alert--error" role="alert" style="margin-top: 20px;">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="fk-alert fk-alert--ok" role="status" style="margin-top: 20px;">{{ notice }}</div>{% endif %}
+  {% if linked %}<div class="fk-alert fk-alert--ok" role="status" style="margin-top: 20px;">Connected. You can now open {{ 'Tailorbird' if linked == 'tailorbird' else 'Job Portal' }} with your Flockara sign in.</div>{% endif %}
+  {% if unlinked %}<div class="fk-alert fk-alert--ok" role="status" style="margin-top: 20px;">Disconnected. Your original login still works as before.</div>{% endif %}
+
+  <div class="fk-stack" style="margin-top: 24px;">
+  {% for c in cards %}
+    <section class="fk-card fk-access" aria-labelledby="pa-{{ c.product }}">
+      <div class="fk-access-head">
+        <h2 class="fk-h3" id="pa-{{ c.product }}">{{ c.name }}</h2>
+        <span class="fk-chip {{ 'fk-chip--mint' if c.status == 'active' else ('fk-chip--coral' if c.status in ('denied', 'suspended') else 'fk-chip--plain') }}">{{ status_text[c.status] }}</span>
+      </div>
+      {% if c.link %}
+        <p class="fk-hint">{% if c.provisioned %}Workspace created through Flockara.{% else %}Connected to your existing {{ c.name }} login.{% endif %} Connected {{ c.link.linked_at[:10] }}. Last checked {{ (c.link.last_verified_at or c.link.linked_at)[:10] }}.</p>
+      {% elif c.status == 'pending' %}
+        <p class="fk-hint">Waiting for approval. You can keep using everything else in the meantime.</p>
+      {% endif %}
+
+      <div class="fk-actions" style="margin-top: 12px;">
+        {% if c.status == 'active' and c.link %}
+          {% if c.product == 'tailorbird' %}<a class="fk-btn fk-btn--primary" href="{{ url_for('sso_tailorbird') }}">Open Tailorbird</a>
+          {% else %}<a class="fk-btn fk-btn--primary" href="{{ jobportal_origin }}/auth/flockara/start">Open Job Portal</a>{% endif %}
+        {% endif %}
+        {% if c.status in ('not_requested', 'denied') %}
+          <form method="post" action="{{ url_for('access_request') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product" value="{{ c.product }}"><button type="submit" class="fk-btn fk-btn--secondary">Request access</button></form>
+        {% endif %}
+      </div>
+
+      {% if not c.link and c.status != 'suspended' %}
+        <details class="fk-details" {% if focus == c.product %}open{% endif %}>
+          <summary>Connect my existing {{ c.name }} login</summary>
+          {% if c.product == 'tailorbird' %}
+          <form class="fk-form" method="post" action="{{ url_for('link_tailorbird') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <div class="fk-field"><label for="lt-id">Tailorbird username or email</label><input class="fk-input" id="lt-id" name="identifier" autocomplete="off" required></div>
+            <div class="fk-field"><label for="lt-pw">Tailorbird password</label><input class="fk-input" id="lt-pw" name="tb_password" type="password" autocomplete="off" required></div>
+            <div class="fk-field"><label for="lt-ipw">Your Flockara password <span class="fk-hint">(to confirm it is you)</span></label><input class="fk-input" id="lt-ipw" name="identity_password" type="password" autocomplete="current-password" required></div>
+            <div><button type="submit" class="fk-btn fk-btn--primary">Connect Tailorbird</button></div>
+          </form>
+          {% else %}
+          <form class="fk-form" method="post" action="{{ url_for('link_jobportal_start') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <p style="margin: 0;">You will sign in to Job Portal to prove the account is yours, then come back here.</p>
+            <div><button type="submit" class="fk-btn fk-btn--primary">Continue to Job Portal</button></div>
+          </form>
+          {% endif %}
+        </details>
+      {% elif c.provisioned and c.product == 'tailorbird' %}
+        <details class="fk-details" {% if focus == c.product %}open{% endif %}>
+          <summary>Use my existing Tailorbird login instead</summary>
+          <form class="fk-form" method="post" action="{{ url_for('link_tailorbird') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <p style="margin: 0;">This replaces the new empty Tailorbird workspace with your existing account. If the new workspace already holds resumes or runs, it is kept and nothing is merged.</p>
+            <div class="fk-field"><label for="lt-id">Tailorbird username or email</label><input class="fk-input" id="lt-id" name="identifier" autocomplete="off" required></div>
+            <div class="fk-field"><label for="lt-pw">Tailorbird password</label><input class="fk-input" id="lt-pw" name="tb_password" type="password" autocomplete="off" required></div>
+            <div class="fk-field"><label for="lt-ipw">Your Flockara password <span class="fk-hint">(to confirm it is you)</span></label><input class="fk-input" id="lt-ipw" name="identity_password" type="password" autocomplete="current-password" required></div>
+            <div><button type="submit" class="fk-btn fk-btn--primary">Connect Tailorbird</button></div>
+          </form>
+        </details>
+      {% elif c.link and not c.provisioned %}
+        <details class="fk-details" {% if focus == c.product %}open{% endif %}>
+          <summary>Disconnect {{ c.name }}</summary>
+          <form class="fk-form" method="post" action="{{ url_for('access_unlink') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="product" value="{{ c.product }}">
+            <p style="margin: 0;">Your {{ c.name }} login and data stay exactly as they are. Only the connection is removed.</p>
+            <div class="fk-field"><label for="ul-{{ c.product }}">Your Flockara password</label><input class="fk-input" id="ul-{{ c.product }}" name="identity_password" type="password" autocomplete="current-password" required></div>
+            <div><button type="submit" class="fk-btn fk-btn--secondary">Disconnect</button></div>
+          </form>
+        </details>
+      {% endif %}
+    </section>
+  {% endfor %}
+
+    <section class="fk-card" aria-labelledby="pa-email">
+      <h2 class="fk-h3" id="pa-email">Email addresses</h2>
+      <ul class="fk-list">
+        {% for e in emails %}<li>{{ e.email }} {% if e.is_primary %}<span class="fk-chip fk-chip--plain">Primary</span>{% endif %} {% if not e.verified_at %}<span class="fk-chip fk-chip--coral">Not confirmed</span>{% endif %}</li>{% endfor %}
+      </ul>
+      {% if emails | selectattr('verified_at') | selectattr('is_primary', 'equalto', 0) | list %}
+      <form class="fk-form" method="post" action="{{ url_for('access_primary_email') }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="fk-field"><label for="pe">Use as primary contact</label>
+          <select class="fk-input" id="pe" name="email">{% for e in emails if e.verified_at and not e.is_primary %}<option>{{ e.email }}</option>{% endfor %}</select></div>
+        <div><button type="submit" class="fk-btn fk-btn--secondary">Make primary</button></div>
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="fk-card" aria-labelledby="pa-sec">
+      <h2 class="fk-h3" id="pa-sec">Password and sessions</h2>
+      <details class="fk-details" {% if focus == 'password' %}open{% endif %}><summary>Change my password</summary>
+        <form class="fk-form" method="post" action="{{ url_for('access_password') }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="fk-field"><label for="cp-c">Current password</label><input class="fk-input" id="cp-c" name="current" type="password" autocomplete="current-password" required></div>
+          <div class="fk-field"><label for="cp-n">New password</label><input class="fk-input" id="cp-n" name="password" type="password" autocomplete="new-password" minlength="10" required></div>
+          <div class="fk-field"><label for="cp-n2">Repeat it</label><input class="fk-input" id="cp-n2" name="confirm" type="password" autocomplete="new-password" minlength="10" required></div>
+          <div><button type="submit" class="fk-btn fk-btn--secondary">Change password</button></div>
+        </form>
+      </details>
+      <form method="post" action="{{ url_for('access_signout_all') }}" style="margin-top: 12px;"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="fk-btn fk-btn--secondary">Sign out everywhere</button></form>
+      <form method="post" action="{{ url_for('signout') }}" style="margin-top: 12px;"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="fk-btn fk-btn--secondary">Sign out</button></form>
+    </section>
+
+    <section class="fk-card" aria-labelledby="pa-del">
+      <h2 class="fk-h3" id="pa-del">Delete my Flockara account</h2>
+      <details class="fk-details" {% if focus == 'delete' %}open{% endif %}><summary>I want to delete it</summary>
+        <form class="fk-form" method="post" action="{{ url_for('access_delete') }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <p style="margin: 0;">This removes your Flockara sign in and connections. Logins you connected keep working on their own. Workspaces that were created through Flockara are deleted with it.</p>
+          <div class="fk-field"><label for="dl-p">Your Flockara password</label><input class="fk-input" id="dl-p" name="password" type="password" autocomplete="current-password" required></div>
+          <div class="fk-field"><label for="dl-t">Type delete to confirm</label><input class="fk-input" id="dl-t" name="confirm_text" autocomplete="off" required></div>
+          <div><button type="submit" class="fk-btn fk-btn--secondary">Delete my account</button></div>
+        </form>
+      </details>
+    </section>
+  </div>
+{% endblock %}

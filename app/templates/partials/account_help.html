@@ -1,0 +1,285 @@
+<div class="card">
+  <h4 style="margin-top: 0;">📘 Help &amp; usage guide</h4>
+  <p class="muted" style="margin-top: 0;">
+    Everything below is specific to your account - how resume selection, batch uploads, the
+    application tracker, and billing actually work under the hood.
+  </p>
+
+  <div class="help-flow">
+    <div class="help-flow-step">
+      <span class="help-flow-icon">📄</span>
+      <span class="help-flow-label">Pick a resume</span>
+    </div>
+    <span class="help-flow-arrow">→</span>
+    <div class="help-flow-step">
+      <span class="help-flow-icon">📤</span>
+      <span class="help-flow-label">Add job description(s)</span>
+    </div>
+    <span class="help-flow-arrow">→</span>
+    <div class="help-flow-step">
+      <span class="help-flow-icon">🧵</span>
+      <span class="help-flow-label">Claude tailors it</span>
+    </div>
+    <span class="help-flow-arrow">→</span>
+    <div class="help-flow-step">
+      <span class="help-flow-icon">✅</span>
+      <span class="help-flow-label">PDF + tracker entry</span>
+    </div>
+  </div>
+
+  <p class="muted" style="font-size: 0.9rem;">
+    💬 Have a quick question? Use the chat bubble in the bottom-right corner of any page -
+    it answers real questions about how Tailorbird works instantly, free, with no API call
+    involved.
+  </p>
+
+  <ul class="help-toc">
+    <li><a href="#help-resumes">📄 Choosing a resume</a></li>
+    <li><a href="#help-uploads">📤 Single vs. batch uploads</a></li>
+    <li><a href="#help-tracker">🗂️ Application tracker</a></li>
+    <li><a href="#help-ai-extras">✉️ Cover letters &amp; interview prep</a></li>
+    <li><a href="#help-billing">🔑 API key &amp; billing</a></li>
+    <li><a href="#help-workspace">🧭 Job Portal and the Flockara workspace</a></li>
+    <li><a href="#help-faq">❓ FAQ</a></li>
+  </ul>
+
+  <div class="help-grid">
+    <div class="feature-card">
+      <span class="feature-icon">📄</span>
+      <p class="feature-title">Multiple resumes</p>
+      <p class="feature-desc">You always pick which one is used - never automatic.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">📤</span>
+      <p class="feature-title">Batch uploads</p>
+      <p class="feature-desc">Name files well and the tracker fills itself in.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🗂️</span>
+      <p class="feature-title">Track every application</p>
+      <p class="feature-desc">Status, resume, and job description in one place.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🔍</span>
+      <p class="feature-title">Search, filter &amp; export</p>
+      <p class="feature-desc">Find any application instantly, or export your list to CSV.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">✉️</span>
+      <p class="feature-title">Cover letters &amp; interview prep</p>
+      <p class="feature-desc">Generate either on demand, per job - billed to your own key.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feature-icon">🔑</span>
+      <p class="feature-title">Your own key</p>
+      <p class="feature-desc">Every dollar spent is tracked back to you, honestly.</p>
+    </div>
+  </div>
+
+  <hr>
+
+  <div id="help-resumes" class="help-section">
+    <h4>📄 Choosing a resume</h4>
+    <p>
+      If you have more than one resume saved (see the <b>Resumes</b> tab), nothing about which one
+      gets tailored is automatic or hidden - every submission on the main app shows a
+      <b>"Whose resume"</b> dropdown, and whichever one is selected there is the one Claude tailors.
+      Nothing gets guessed on your behalf.
+    </p>
+    <p>
+      When the page first loads, that dropdown defaults to your <b>most recently updated resume</b> -
+      the same one you'd see at the top of the Resumes tab. If that's not the one you want for a
+      particular job, just change the dropdown before you submit; it has no memory between
+      submissions, so picking the right one each time is always a deliberate step, not something to
+      double-check after the fact.
+    </p>
+  </div>
+
+  <hr>
+
+  <div id="help-uploads" class="help-section">
+    <h4>📤 Single vs. batch uploads</h4>
+    <p>
+      You can add a job description two ways on the main app's <b>Resume &amp; Jobs</b> tab:
+    </p>
+    <ul>
+      <li><b>Paste it in</b> - one job at a time, with an optional "Company or role" label.</li>
+      <li><b>Upload .txt files</b> - any number at once (a real batch), one job description per file.</li>
+    </ul>
+    <p>
+      Either way, that label (the pasted field, or the uploaded filename) is what names the output
+      PDF and what shows up as Company/Role in your <b>Applications</b> tab - so a well-named file
+      means clean extraction, with no extra cost or API call involved.
+    </p>
+
+    <h4 style="margin-bottom: 0.4rem;">Recommended filename pattern</h4>
+    <p style="margin-top: 0;">
+      <span class="code-chip">Company_Role.txt</span> - the first underscore or hyphen splits the
+      company from the role; everything after that is title-cased, and a handful of common
+      abbreviations (swe, sde, pm, sre, and similar) are expanded automatically.
+    </p>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>Filename you upload</th><th>Company</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><span class="code-chip">Google_Software_Engineer.txt</span></td><td>Google</td><td>Software Engineer</td></tr>
+          <tr><td><span class="code-chip">google_swe.txt</span></td><td>Google</td><td>Software Engineer</td></tr>
+          <tr><td><span class="code-chip">Stripe-Backend_Engineer.txt</span></td><td>Stripe</td><td>Backend Engineer</td></tr>
+          <tr><td><span class="code-chip">netflix.txt</span></td><td>Netflix</td><td>(none - just company)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">
+      This is a free, local cleanup (no API call reads the job description itself to name it), so
+      an unusual filename won't break anything - it'll just tailor correctly and show up in the
+      tracker under whatever label it could make of the name. When in doubt, name the file the way
+      you'd want it to read in your tracker.
+    </p>
+  </div>
+
+  <hr>
+
+  <div id="help-tracker" class="help-section">
+    <h4>🗂️ Application tracker</h4>
+    <p>
+      Every job you submit, single or batch, lands in the <b>Applications</b> tab automatically -
+      date, company, role, the job description (click "View" to expand it), a download link for the
+      tailored PDF, and a status dropdown (Not yet applied, Applied, Interview, Offer, Rejected,
+      Withdrawn) you can update any time. Next to it is a small trash icon that removes the job
+      from the tracker; it sits in <b>Recently deleted</b> (below the table) for 7 days so you
+      can Restore it, then it's gone for good. A job that failed to tailor shows up too, with
+      the reason behind a collapsed "Why?" toggle, instead of silently disappearing.
+    </p>
+    <p>
+      The <b>Overview</b> tab's "Resumes tailored" chart (Daily/Weekly/Monthly) counts straight from
+      this same data, so it's always in sync with what's in your tracker. If Overview ever shows an
+      amber <b>"Needs attention"</b> notice, it's flagging applications sitting at Applied/Interview
+      with no update in over a week, or resumes tailored days ago but still marked "Not yet
+      applied" - a nudge to follow up or update the status, not an error. If you decided not to send
+      one, <b>Delete</b> it (or just mark the real status) - that clears it from this notice for
+      good, rather than it nagging you every time.
+    </p>
+
+    <h4 style="margin-bottom: 0.4rem;">Search, filter, sort &amp; export</h4>
+    <p style="margin-top: 0;">
+      The toolbar above the tracker table searches company, role, and the full job description text
+      as you type, with dropdown filters for status and result (Tailored/Failed/Duplicate) and a
+      sort order (Newest, Oldest, Company A-Z) - all instant, no page reload. <b>Export CSV</b>
+      downloads exactly what's currently visible, respecting whatever search/filter/sort is active,
+      so you can pull a filtered slice rather than the whole list.
+    </p>
+    <p class="muted">
+      If you've saved more than one resume and have real outcomes tracked on at least a handful of
+      applications from each, the Overview tab also shows <b>"Which resume performs best"</b> - a
+      real Interview-or-Offer rate per resume, not per individual tailored PDF. A resume needs at
+      least 5 real applications before it shows up there, so an early lucky (or unlucky) result
+      doesn't look like a trend before it actually is one.
+    </p>
+  </div>
+
+  <hr>
+
+  <div id="help-ai-extras" class="help-section">
+    <h4>✉️ Cover letters &amp; interview prep</h4>
+    <p>
+      Two optional, on-demand extras in the tracker, generated per job rather than automatically for
+      every submission - neither is part of the main tailoring run.
+    </p>
+    <p>
+      <b>Cover letter</b>: a "Generate" button appears once a job has been successfully tailored.
+      Uses Claude Haiku, working only from the resume actually used for that job - it won't invent
+      experience the resume doesn't have, and if the resume is a genuinely weak match, it writes an
+      honest letter emphasizing real transferable strengths rather than overstating fit.
+    </p>
+    <p>
+      <b>Interview prep</b>: shows up once you mark a job's status as <b>Interview</b>. Pick between
+      <b>Quick</b> (Haiku - cheap, a reasonable first pass) or <b>Thorough</b> (Sonnet at high effort
+      - more expensive, but more insight into where your resume and the job's requirements don't
+      quite line up) before generating; both estimated costs are shown side by side so it's an
+      informed choice, not a guess.
+    </p>
+    <p>
+      Both are billed to <b>your own API key only</b> - see the note in
+      <a href="#help-billing">API key &amp; billing</a> below - and both stay saved on the job once
+      generated, so you can come back to them later without regenerating (regenerating is available
+      any time, but bills again, which is why it asks you to confirm first).
+    </p>
+  </div>
+
+  <hr>
+
+  <div id="help-billing" class="help-section">
+    <h4>🔑 API key &amp; billing</h4>
+    <p>
+      Your account bills to your own Anthropic API key, set from the <b>API Key</b> tab - it's
+      encrypted at rest under a passphrase you choose, and that passphrase is never stored anywhere
+      (lose it and you'll need to paste the key again, not recover it). Get a key at
+      <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>
+      if you don't have one.
+    </p>
+    <p>
+      Everything that costs money - a submitted run, auto-filling a resume from an upload, a
+      generated cover letter, or interview prep - is logged to the <b>Billing</b> tab with a real
+      dollar amount, labeled <span class="badge badge-actual">actual</span> when it's the real,
+      measured cost or <span class="badge badge-estimated">estimated</span> when it's a pre-run
+      estimate that hasn't been confirmed yet (instant-mode runs stay estimated; batch-mode runs
+      upgrade to actual once they finish).
+    </p>
+    <p class="muted">
+      Cover letters and interview prep specifically always bill your own key, with no fallback to
+      any shared/admin key even if your account has admin access - if you haven't saved or unlocked
+      a key yet, generating either one will ask you to do that first rather than silently billing
+      anything else. Any button labeled in red as "Chargeable to your own API key" is a real charge
+      about to happen on your key, not a warning about someone else's.
+    </p>
+  </div>
+
+  <hr>
+
+  <div id="help-workspace" class="help-section">
+    <h4>🧭 Job Portal and the Flockara workspace</h4>
+    <p>
+      With a Flockara account, one sign in covers Tailorbird and Job Portal. Find a role in
+      <b>Job Portal</b>, press <b>Tailor and add to queue</b> (or select several and press
+      <b>Tailor selected in Tailorbird</b>), confirm the base resume, and Tailorbird tailors a resume
+      for each one with your own API key. The jobs then appear as applications in the
+      <b>Flockara workspace</b>, where you review them, keep screening answers, and track them.
+    </p>
+    <p>
+      Each job you send gets a status badge back in Job Portal (In queue, Tailoring, Tailored,
+      Applied), so a repeat search shows what you already sent, and sending the same job twice asks
+      before making another version. Nothing is ever submitted to an employer without you reviewing
+      it first. Use the <b>Flockara workspace</b> and <b>Job Portal</b> buttons at the top of this
+      dashboard to move between the apps.
+    </p>
+  </div>
+
+  <hr>
+
+  <div id="help-faq" class="help-section">
+    <h4>❓ FAQ</h4>
+    <p><b>Which resume gets tailored if I have more than one?</b><br>
+       Whichever one is selected in the "Whose resume" dropdown at submit time - see
+       <a href="#help-resumes">Choosing a resume</a> above.</p>
+    <p><b>Do I need to name my uploaded files a specific way?</b><br>
+       No, but <span class="code-chip">Company_Role.txt</span> gives you the cleanest result in your
+       tracker and PDF filename - see <a href="#help-uploads">Single vs. batch uploads</a> above.</p>
+    <p><b>What happens if a job fails to tailor?</b><br>
+       It still shows up in your Applications tab with the failure reason, rather than vanishing -
+       nothing you were billed for is ever hidden from you.</p>
+    <p><b>Can I edit a resume without paying to re-parse it?</b><br>
+       Yes - the Resumes tab's "Edit JSON" on any saved resume is free; only uploading a new file for
+       auto-fill calls Claude.</p>
+    <p><b>Does generating a cover letter or interview prep cost extra?</b><br>
+       Yes, a small real charge to your own API key each time - the exact estimate is shown next to
+       the Generate button before you click, and the real amount lands in your Billing tab
+       afterward. See <a href="#help-ai-extras">Cover letters &amp; interview prep</a> above.</p>
+    <p><b>Why doesn't "Interview prep" show up for a job I already applied to?</b><br>
+       It only appears once that job's status is set to <b>Interview</b> - update the status
+       dropdown in the tracker first.</p>
+    <p><b>Can I search or filter my applications?</b><br>
+       Yes - the tracker's toolbar searches company, role, and job description text, plus dropdown
+       filters for status and result, all instant with no page reload. See
+       <a href="#help-tracker">Application tracker</a> above.</p>
+  </div>
+</div>

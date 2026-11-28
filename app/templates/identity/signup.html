@@ -1,0 +1,33 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Create your account{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow">Flockara account</p>
+  <h1 class="fk-h1">Create your account</h1>
+  <p class="fk-lede" style="margin-top: 12px;">Choose what you want to use. You can add the other later.</p>
+  <div class="fk-form-card" style="margin-top: 24px;">
+    <form class="fk-form" method="post" action="{{ url_for('signup_page') }}">
+      {% if error %}<div class="fk-alert fk-alert--error" role="alert" id="signup-error">{{ error }}</div>{% endif %}
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <fieldset class="fk-field fk-choices">
+        <legend>What do you want to use?</legend>
+        <label class="fk-choice"><input type="checkbox" name="product" value="tailorbird" {% if 'tailorbird' in chosen %}checked{% endif %}> <span><b>Tailorbird</b> <small>AI resume tailoring. Ready as soon as you confirm your email.</small></span></label>
+        <label class="fk-choice"><input type="checkbox" name="product" value="jobportal" {% if 'jobportal' in chosen %}checked{% endif %}> <span><b>Job Portal</b> <small>Job search. New accounts are approved by an administrator first.</small></span></label>
+      </fieldset>
+      <div class="fk-field">
+        <label for="su-name">Your name <span class="fk-hint">(optional)</span></label>
+        <input class="fk-input" id="su-name" name="name" type="text" autocomplete="name" maxlength="80" value="{{ form_name or '' }}">
+      </div>
+      <div class="fk-field">
+        <label for="su-email">Email</label>
+        <input class="fk-input" id="su-email" name="email" type="email" autocomplete="email" required value="{{ form_email or '' }}" {% if field == 'email' %}aria-invalid="true" aria-describedby="signup-error"{% endif %}>
+      </div>
+      <div class="fk-field">
+        <label for="su-pw">Password <span class="fk-hint">(at least 10 characters)</span></label>
+        <input class="fk-input" id="su-pw" name="password" type="password" autocomplete="new-password" minlength="10" required {% if field == 'password' %}aria-invalid="true" aria-describedby="signup-error"{% endif %}>
+      </div>
+      <div><button type="submit" class="fk-btn fk-btn--primary">Create account</button></div>
+    </form>
+    <p class="fk-hint" style="margin: 18px 0 0;">Already use Tailorbird or Job Portal? Your existing login keeps working, and you can connect it after you sign in.</p>
+    <p class="fk-id-links"><a href="{{ url_for('signin_page') }}">I already have a Flockara account</a></p>
+  </div>
+{% endblock %}

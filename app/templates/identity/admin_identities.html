@@ -1,0 +1,84 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Flockara accounts{% endblock %}
+{% block body %}
+  {#- The Flockara counterpart of Tailorbird's Manage accounts and Job Portal's
+      admin users page. Product access decisions stay on /admin/access; this page
+      is the account itself: name, sign in link, sessions, pause, delete. -#}
+  <h1 class="fk-h1">Flockara accounts</h1>
+  <p class="fk-hint" style="margin-top: 8px;">
+    <a class="fk-link" href="{{ url_for('admin_access_page') }}">Access requests{% if pending_count %} ({{ pending_count }} waiting){% endif %}</a>
+    &middot; <a class="fk-link" href="{{ url_for('admin_accounts_list') }}" hx-boost="false">Tailorbird accounts</a>
+    &middot; <a class="fk-link" href="{{ jobportal_origin }}/admin/users">Job Portal accounts</a>
+  </p>
+  {% if error %}<div class="fk-alert fk-alert--error" role="alert" style="margin-top: 20px;">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="fk-alert fk-alert--ok" role="status" style="margin-top: 20px;">{{ notice }}</div>{% endif %}
+
+  <form method="get" action="{{ url_for('admin_identities_page') }}" class="fk-access-head" style="margin-top: 20px;" role="search">
+    <label class="sr-only" for="fa-q">Search by name or email</label>
+    <input class="fk-input" id="fa-q" type="search" name="q" value="{{ q }}" placeholder="Search by name or email" style="flex: 1 1 220px;">
+    <button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Search</button>
+    {% if q %}<a class="fk-link" href="{{ url_for('admin_identities_page') }}">Clear</a>{% endif %}
+  </form>
+
+  <p class="fk-hint" style="margin-top: 16px;">{{ people | length }} account{{ '' if people | length == 1 else 's' }}{% if q %} matching "{{ q }}"{% endif %}.</p>
+  {% if not people %}<p class="fk-hint">Nobody here yet.</p>{% endif %}
+
+  {% for p in people %}
+  <section class="fk-card" style="margin-top: 14px;" id="fa-{{ p.id }}" aria-label="{{ p.display_name or p.primary_email }}">
+    <div class="fk-access-head">
+      <div>
+        <b>{{ p.display_name or '(no name)' }}</b>{% if p.id == own_id %} <span class="fk-chip fk-chip--plain">You</span>{% endif %}
+        <div class="fk-hint">{{ p.primary_email }}</div>
+      </div>
+      <div class="fk-actions" style="margin-top: 0;">
+        {% if p.status == 'active' %}<span class="fk-chip fk-chip--mint">Active</span>{% else %}<span class="fk-chip fk-chip--coral">Paused</span>{% endif %}
+        {% if not p.email_verified_at %}<span class="fk-chip fk-chip--plain">Email not confirmed</span>{% endif %}
+      </div>
+    </div>
+    <ul class="fk-list" style="margin-top: 10px;">
+      {% for product, name in (('tailorbird', 'Tailorbird'), ('jobportal', 'Job Portal')) %}
+      {% set link = p.links.get(product) %}
+      <li>{{ name }}: <b>{{ status_text[p.access[product].status] }}</b>{% if link %},
+        {% if link.linked_by_method == 'provisioned' %}account created by Flockara{% else %}linked to {{ 'account' if product == 'tailorbird' else 'user' }} <code>{{ link.legacy_user_id }}</code>{% endif %}{% endif %}</li>
+      {% endfor %}
+      <li class="fk-hint">Joined {{ (p.created_at or '')[:10] }}. Last sign in {{ (p.last_login_at or '')[:10] or 'never' }}.
+        {{ p.live_sessions }} open session{{ '' if p.live_sessions == 1 else 's' }}.</li>
+    </ul>
+
+    <details class="fk-details">
+      <summary>Manage</summary>
+      <form class="fk-access-head" method="post" action="/admin/flockara-accounts/{{ p.id }}/rename" style="margin-top: 8px;">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="q" value="{{ q }}">
+        <label class="sr-only" for="fa-name-{{ loop.index }}">Name</label>
+        <input class="fk-input" id="fa-name-{{ loop.index }}" name="display_name" value="{{ p.display_name }}" maxlength="80" style="flex: 1 1 200px;">
+        <button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Save name</button>
+      </form>
+      <div class="fk-actions" style="margin-top: 12px;">
+        {% if p.status == 'active' %}
+        <form method="post" action="/admin/flockara-accounts/{{ p.id }}/send-link"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="q" value="{{ q }}">
+          <button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">{{ 'Send invitation' if not p.last_login_at else 'Send password reset link' }}</button></form>
+        {% endif %}
+        <form method="post" action="/admin/flockara-accounts/{{ p.id }}/sign-out"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="q" value="{{ q }}">
+          <button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Sign out everywhere</button></form>
+        {% if p.id != own_id %}
+        <form method="post" action="/admin/flockara-accounts/{{ p.id }}/{{ 'suspend' if p.status == 'active' else 'reinstate' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="q" value="{{ q }}">
+          <button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">{{ 'Pause account' if p.status == 'active' else 'Restore account' }}</button></form>
+        {% endif %}
+      </div>
+      <p class="fk-hint" style="margin: 8px 0 0;">Pausing stops Flockara sign in and ends every session, including Tailorbird and Job Portal
+        sessions opened through Flockara. Older Tailorbird and Job Portal logins keep working; product access is paused on Access requests.</p>
+      {% if p.id != own_id %}
+      <form class="fk-form" method="post" action="/admin/flockara-accounts/{{ p.id }}/delete" style="margin-top: 16px; gap: 8px;">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="q" value="{{ q }}">
+        <label class="fk-label" for="fa-del-{{ loop.index }}">Delete this Flockara account</label>
+        <span class="fk-hint">Type <b>{{ p.primary_email }}</b> to confirm. This cannot be undone. Its applications and screening answers go with it{% if p.links.get('tailorbird') and p.links['tailorbird'].linked_by_method == 'provisioned' %}, and so does the Tailorbird account Flockara created for it{% endif %}. Linked older accounts stay, with their own logins.</span>
+        <div class="fk-access-head">
+          <input class="fk-input" id="fa-del-{{ loop.index }}" name="confirm_email" autocomplete="off" style="flex: 1 1 220px;">
+          <button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Delete account</button>
+        </div>
+      </form>
+      {% endif %}
+    </details>
+  </section>
+  {% endfor %}
+{% endblock %}

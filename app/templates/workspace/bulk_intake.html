@@ -1,0 +1,30 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Tailor and add to queue{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow">From Job Portal</p>
+  <h1 class="fk-h1">Tailor {{ jobs | length }} job{{ 's' if jobs | length != 1 }} in Tailorbird</h1>
+  <div class="fk-form-card" style="margin-top: 20px;">
+    {% if error %}<div class="fk-alert fk-alert--error" role="alert">{{ error }}</div>{% endif %}
+    {% if not tb_active %}
+      <div class="fk-alert fk-alert--error" role="alert">Tailorbird is not active on your Flockara account, so there is no resume to tailor. <a href="{{ url_for('access_page') }}">Open product access</a>.</div>
+    {% elif not options %}
+      <div class="fk-alert fk-alert--error" role="alert">Your Tailorbird account has no resume yet. Add one in Tailorbird, then come back.</div>
+    {% else %}
+      <form class="fk-form" method="post" action="/workspace/intake/bulk/confirm" hx-disabled-elt="find button[type=submit]">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ids" value="{{ ids }}">
+        <div class="fk-field"><label for="bk-resume">Base resume for all of them</label>
+          <select class="fk-input" id="bk-resume" name="resume" required>{% for o in options %}<option value="{{ o.slug }}">{{ o.label }}</option>{% endfor %}</select></div>
+        <fieldset class="fk-field fk-choices"><legend>Jobs to send</legend>
+          {% for j in jobs %}
+            <label class="fk-choice"><input type="checkbox" name="pick" value="{{ j.id }}" {% if not j.consumed and not j.expired %}checked{% else %}disabled{% endif %}>
+              <span><b>{{ j.job.title }}</b> <small>{{ j.job.employer }}{% if j.job.location %}, {{ j.job.location }}{% endif %}{% if j.consumed %} , already added{% elif j.expired %} , expired, send it again from Job Portal{% endif %}</small></span></label>
+          {% endfor %}
+        </fieldset>
+        <p class="fk-hint" style="margin: 0;">Jobs you already sent with this resume are skipped. Tailorbird tailors the rest in one run. Nothing is sent to any employer; you review each one first.</p>
+        {% include "workspace/_estimate.html" %}
+        {% include "workspace/_run_settings.html" %}
+        <div><button type="submit" class="fk-btn fk-btn--primary">Tailor and add to queue</button></div>
+      </form>
+    {% endif %}
+  </div>
+{% endblock %}

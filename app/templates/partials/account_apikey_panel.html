@@ -1,0 +1,134 @@
+{# Swapped in place by account_key_save / _unlock / _forget (hx-target="#apikey-panel")
+   so saving a key never reloads the whole dashboard. Context: is_admin,
+   key_status ("none" | "locked" | "plain"), unlocked_last4, key_error,
+   key_saved, key_unlock_error, key_forget_error.
+
+   Deliberately simple: if no key is saved, there is one thing to do (save
+   one). If a key IS saved, there are two (replace it, or remove it) and
+   neither asks for the old passphrase - you are already signed in, and the
+   passphrase only ever protected the key's value at rest, not your ability
+   to manage your own account. The passphrase is still required to READ a
+   saved key (the Unlock step below). #}
+<h4 style="margin-top: 0;">Your API key</h4>
+{% if not is_admin %}
+  <p class="muted" style="margin-top: 0;">
+    Everything you do from this dashboard - parsing an uploaded resume, and any run you
+    submit from the main app - bills to this key. Get one at
+    <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>
+    if you don't have one yet.
+  </p>
+{% else %}
+  <p class="muted" style="margin-top: 0;">
+    Optional for your admin account - leave this unset and dashboard actions bill the
+    server's key instead.
+  </p>
+{% endif %}
+
+<p style="margin: 0 0 1.25rem; padding: 0.75rem 0.9rem; background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 0.9rem;">
+  📘 <strong>New to API keys?</strong> A full step-by-step: creating a key at Anthropic,
+  adding billing, saving it here, and how charges work.
+  <a href="{{ url_for('account_api_key_guide') }}" target="_blank" rel="noopener">Open the guide</a>
+  or <a href="{{ url_for('account_api_key_guide') }}?download=1" target="_blank" rel="noopener">download a copy</a>.
+</p>
+
+{% if key_status == "none" %}
+  {# --- Nothing saved: one action. Red for a non-admin - they genuinely
+     cannot tailor a resume or parse an upload until this is saved. Muted
+     for an admin, whose actions fall back to the server key. --- #}
+  {% if is_admin %}
+    <p class="muted">No key saved yet. Save one here so you never have to paste it on the intake page.</p>
+  {% else %}
+    <p style="color: var(--color-error); font-weight: 600;">
+      No key saved yet. You cannot tailor a resume or parse an upload until you save an Anthropic
+      API key here - every action on your account bills to it, there is no shared key to fall back on.
+    </p>
+  {% endif %}
+  <form hx-post="{{ url_for('account_key_save') }}" hx-target="#apikey-panel" hx-swap="innerHTML">
+    <label for="api_key">Your Anthropic API key
+      <div class="password-field" x-data="{ show: false }">
+        <input :type="show ? 'text' : 'password'" id="api_key" name="api_key" placeholder="sk-ant-…">
+        <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide key' : 'Show key'">
+          <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+    </label>
+    <label for="new_passphrase">Passphrase to encrypt it under
+      <div class="password-field" x-data="{ show: false }">
+        <input :type="show ? 'text' : 'password'" id="new_passphrase" name="new_passphrase">
+        <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide passphrase' : 'Show passphrase'">
+          <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+        </button>
+      </div>
+    </label>
+    <p class="muted" style="margin-top: 0.4rem;">
+      ⚠️ Pick a passphrase you will remember. It is never stored, so it cannot be looked up or
+      changed later - to use a different passphrase you re-enter the key itself.
+    </p>
+    {% if key_error %}<div class="alert alert-error">{{ key_error }}</div>{% endif %}
+    <button type="submit" hx-disabled-elt="this">Save key</button>
+  </form>
+
+{% else %}
+  {# --- A key is saved: show its state, then Replace / Remove. --- #}
+  {% if unlocked_last4 %}
+    <div class="alert alert-success">Unlocked (…{{ unlocked_last4 }}) - ready to use this session.</div>
+  {% elif key_status == "plain" %}
+    <div class="alert alert-warning">⚠️ The saved key is unprotected - replace it below with a passphrase.</div>
+  {% else %}
+    <p class="muted">🔒 A key is saved. Enter the passphrase you saved it under to unlock it for this session.</p>
+    <form hx-post="{{ url_for('account_key_unlock') }}" hx-target="#apikey-panel" hx-swap="innerHTML">
+      <label for="unlock_passphrase">Passphrase
+        <div class="password-field" x-data="{ show: false }">
+          <input :type="show ? 'text' : 'password'" id="unlock_passphrase" name="passphrase">
+          <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide passphrase' : 'Show passphrase'">
+            <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </label>
+      {% if key_unlock_error %}<div class="alert alert-error">{{ key_unlock_error }}</div>{% endif %}
+      <button type="submit" class="secondary" hx-disabled-elt="this">Unlock</button>
+    </form>
+  {% endif %}
+
+  <details style="margin-top: 1.25rem;">
+    <summary>Replace this key</summary>
+    <form hx-post="{{ url_for('account_key_save') }}" hx-target="#apikey-panel" hx-swap="innerHTML" style="margin-top: 0.75rem;">
+      <label for="api_key">New Anthropic API key
+        <div class="password-field" x-data="{ show: false }">
+          <input :type="show ? 'text' : 'password'" id="api_key" name="api_key" placeholder="sk-ant-…">
+          <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide key' : 'Show key'">
+            <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </label>
+      <label for="new_passphrase">Passphrase to encrypt it under
+        <div class="password-field" x-data="{ show: false }">
+          <input :type="show ? 'text' : 'password'" id="new_passphrase" name="new_passphrase">
+          <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide passphrase' : 'Show passphrase'">
+            <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          </button>
+        </div>
+      </label>
+      <p class="muted" style="margin-top: 0.4rem;">
+        ⚠️ The passphrase is never stored and cannot be changed on its own later - to switch
+        passphrases you re-enter the key here.
+      </p>
+      {% if key_error %}<div class="alert alert-error">{{ key_error }}</div>{% endif %}
+      <button type="submit" hx-disabled-elt="this">Save new key</button>
+    </form>
+  </details>
+
+  <form hx-post="{{ url_for('account_key_forget') }}" hx-target="#apikey-panel" hx-swap="innerHTML"
+        hx-confirm="Remove the saved API key from your account? Runs will then need a key pasted on the intake page until you save a new one."
+        style="margin-top: 1rem;">
+    {% if key_forget_error %}<div class="alert alert-error">{{ key_forget_error }}</div>{% endif %}
+    <button type="submit" class="secondary" hx-disabled-elt="this">Remove this key</button>
+  </form>
+{% endif %}
+
+{% if key_saved %}<div class="alert alert-success" style="margin-top: 1rem;">Key saved, encrypted under your passphrase.</div>{% endif %}

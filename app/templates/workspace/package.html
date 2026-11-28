@@ -1,0 +1,27 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Application package{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow"><a href="/workspace/applications/{{ a.id }}">Back to the application</a></p>
+  <h1 class="fk-h1">Application package</h1>
+  <p class="fk-lede" style="margin-top: 8px;">{{ a.title }} at {{ a.employer }}. Use these on the employer's page. Flockara does not submit anything for you.</p>
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="pk-resume">
+    <h2 class="fk-h3" id="pk-resume">Resume</h2>
+    {% if has_pdf %}<p>{{ pkg.resume.filename if pkg.resume else a.tailored_pdf }}</p><a class="fk-btn fk-btn--primary fk-btn--sm" href="/workspace/applications/{{ a.id }}/resume.pdf" hx-boost="false" download>Download resume</a>
+    {% else %}<p class="fk-hint">The resume file is not available. Regenerate it in the application.</p>{% endif %}
+  </section>
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="pk-ans">
+    <h2 class="fk-h3" id="pk-ans">Answers</h2>
+    <dl class="ws-dl">
+      {% for i in pkg["items"] %}<dt>{{ i.label }}{% if i.stale %} <span class="ws-chip ws-chip--warn">Check it</span>{% endif %}</dt>
+        <dd><span class="pk-val">{{ i.value }}</span> <button type="button" class="fk-btn fk-btn--secondary fk-btn--sm pk-copy" data-copy="{{ i.value }}" aria-label="Copy {{ i.label }}">Copy</button></dd>{% else %}<dt>No answers saved</dt><dd>Add them in Screening Q&amp;A.</dd>{% endfor %}
+    </dl>
+    {% if pkg.withheld_sensitive %}<p class="fk-hint">{{ pkg.withheld_sensitive }} voluntary answer{{ 's' if pkg.withheld_sensitive != 1 }} you wrote are not listed here. Answer those questions yourself.</p>{% endif %}
+  </section>
+  <script>
+    document.querySelectorAll('.pk-copy').forEach(function (b) {
+      b.addEventListener('click', function () {
+        navigator.clipboard.writeText(b.dataset.copy).then(function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); });
+      });
+    });
+  </script>
+{% endblock %}

@@ -1,0 +1,84 @@
+<!doctype html><html><head><meta charset="utf-8"><style>.hide{display:none}.dropdown-container{display:none}</style></head><body>
+<h1>Widgets seen on live forms, 2026-10-01</h1>
+<!-- Each block replays a behaviour seen on a real public form during the Phase 4 live run (POSTs blocked,
+     nothing submitted). Markup copied from the live pages, behaviour rewritten in plain script:
+     * phone: Greenhouse and Workable reformat the number as it is typed ("+1 555 010 0199" -> "(555) 010-0199");
+     * salary: Workable adds thousands separators ("120000" -> "120,000");
+     * country: Greenhouse's react-select lists "United States +1" but shows "United States" once chosen, and the
+       phone widget beside it (intl-tel-input) keeps its own hidden role=listbox of 244 countries;
+     * phone country: Greenhouse's phone "Country" shows only the dial code ("+ 1") once chosen;
+     * location: Greenhouse's candidate-location lists six places called San Francisco;
+     * Lever's location box is in lever_location.html (both would be "the city", and two equal fits are left alone);
+     * state: a Greenhouse state list that uses short forms only ("CA"), job-boards.greenhouse.io/smithrx;
+     * date: Workable asks for "MM/DD/YYYY" in a text box (that one also refuses any scripted input, see the docs);
+     * clearance: a yes/no radio and a level radio whose "none" option is "N/A" (jobs.lever.co/agile-defense). -->
+<form id="app" onsubmit="window.__submitted=true;return false;">
+  <div><label for="email">Email</label><input id="email" type="text"></div>
+
+  <div class="field"><label for="phone">Phone</label>
+    <div class="iti"><div id="iti-0__dropdown-content" class="iti__dropdown-content hide" role="dialog">
+      <ul class="iti__country-list" id="iti-0__country-listbox" role="listbox" aria-label="List of countries">
+        <li role="option" class="iti__country">Afghanistan<span>+93</span></li><li role="option" class="iti__country">United States<span>+1</span></li>
+      </ul></div>
+      <input id="phone" type="tel"></div></div>
+
+  <div><label for="salary">Desired salary</label><input id="salary" type="text"></div>
+
+  <div class="field"><label id="country-label" for="country">Country</label>
+    <div class="select__control" id="country-control"><div class="select__value" id="country-value"></div>
+      <div class="select__input-container"><input class="select__input" id="country" type="text" role="combobox" aria-expanded="false" aria-haspopup="true" aria-labelledby="country-label" autocomplete="off"></div></div>
+    <div id="country-menu"></div></div>
+
+  <div class="field"><label id="pc-label" for="phone-country">Country</label>
+    <div class="select__control"><div class="select__value" id="phone-country-value"></div>
+      <div class="select__input-container"><input class="select__input" id="phone-country" type="text" role="combobox" aria-expanded="false" aria-haspopup="true" aria-labelledby="pc-label" autocomplete="off"></div></div>
+    <div id="phone-country-menu"></div></div>
+
+  <div class="field"><label id="loc-label" for="candidate-location">Location (City)</label>
+    <div class="select__control"><div class="select__value" id="loc-value"></div>
+      <div class="select__input-container"><input class="select__input" id="candidate-location" type="text" role="combobox" aria-expanded="false" aria-haspopup="true" aria-labelledby="loc-label" autocomplete="off"></div></div>
+    <div id="loc-menu"></div></div>
+
+
+  <div><label for="state">State</label><select id="state"><option value="">Select...</option><option>AL</option><option>AK</option><option>CA</option><option>CO</option></select></div>
+  <div><label for="avail">What date are you available to join us as a new hire?</label><input id="avail" type="text" placeholder="MM/DD/YYYY"></div>
+
+  <fieldset><legend>Do you have a Department of Defense (DoD) recognized security clearance?</legend>
+    <label><input type="radio" name="dod" value="Yes"> Yes</label><label><input type="radio" name="dod" value="No"> No</label></fieldset>
+  <fieldset><legend>What level of DoD clearance do you have?</legend>
+    <label><input type="radio" name="lvl" value="Secret"> Secret</label><label><input type="radio" name="lvl" value="Top Secret"> Top Secret</label>
+    <label><input type="radio" name="lvl" value="N/A"> N/A</label></fieldset>
+  <button type="submit">Submit application</button>
+</form>
+<script>
+window.__picked = {};
+// Reformatting inputs
+document.getElementById('phone').addEventListener('input', function (e) {
+  var d = e.target.value.replace(/\D/g, ''); if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (d.length === 10) e.target.value = '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
+});
+document.getElementById('salary').addEventListener('input', function (e) {
+  var d = e.target.value.replace(/\D/g, ''); if (d) e.target.value = Number(d).toLocaleString('en-US');
+});
+// A react-select replica: opens on mouseup, filters as typed, shows the chosen label without the dial code.
+function reactSelect(id, all, shown) {
+  var input = document.getElementById(id), menu = document.getElementById(id === 'candidate-location' ? 'loc-menu' : id + '-menu');
+  var valueBox = document.getElementById(id === 'candidate-location' ? 'loc-value' : id + '-value');
+  function render(list) {
+    menu.innerHTML = ''; var lb = document.createElement('div'); lb.setAttribute('role', 'listbox'); lb.id = 'react-select-' + id + '-listbox';
+    list.forEach(function (t) { var o = document.createElement('div'); o.setAttribute('role', 'option'); o.textContent = t;
+      o.addEventListener('click', function () { valueBox.textContent = shown(t); window.__picked[id] = t; input.value = ''; menu.innerHTML = ''; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-controls'); });
+      lb.appendChild(o); });
+    menu.appendChild(lb); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-controls', lb.id);
+  }
+  input.addEventListener('mouseup', function () { render(id === 'candidate-location' ? [] : all); });
+  input.addEventListener('input', function () { var q = input.value.toLowerCase(); render(q ? all.filter(function (t) { return t.toLowerCase().indexOf(q) !== -1; }) : []); });
+}
+var countries = []; for (var i = 0; i < 240; i++) countries.push('Country ' + i + ' +' + (300 + i));
+countries.splice(200, 0, 'United States +1', 'United States Minor Outlying Islands +1');
+reactSelect('country', countries, function (t) { return t.replace(/\s*\+\d+$/, ''); });
+reactSelect('phone-country', countries, function (t) { return '+ ' + t.replace(/^.*\+/, ''); });   // Greenhouse's phone country shows only "+ 1"
+reactSelect('candidate-location', ['San Francisco, California, United States', 'San Francisco de Macorís, Duarte, Dominican Republic',
+  'San Francisco, Agusan del Sur, Philippines', 'San Francisco de Borja, Lima, Peru', 'San Francisco, Cebu, Philippines',
+  'South San Francisco, California, United States'], function (t) { return t; });
+</script></body></html>

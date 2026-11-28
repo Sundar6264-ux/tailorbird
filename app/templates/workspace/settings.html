@@ -1,0 +1,105 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Settings{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Settings</h1>
+  <p class="fk-lede" style="margin-top: 12px;">Everything that applies across Flockara: your API key, what runs
+    automatically, and where the rest of your settings live.</p>
+  {% if notice %}<div class="fk-alert fk-alert--ok" role="status" style="margin-top: 16px;">{{ notice }}</div>{% endif %}
+  {% if error %}<div class="fk-alert fk-alert--warn" role="alert" style="margin-top: 16px;">{{ error }}</div>{% endif %}
+
+  {% if not account %}
+    <section class="fk-card" style="margin-top: 16px;">
+      <h2 class="fk-h3">Your API key</h2>
+      <p class="fk-hint">Connect a Tailorbird account first and this is where its key lives.
+        <a href="{{ url_for('access_page') }}">Product access</a></p>
+    </section>
+  {% else %}
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="s-key">
+    <h2 class="fk-h3" id="s-key">Your API key</h2>
+    <p class="fk-hint">Every paid action bills to this Anthropic key: tailoring a resume, reading an uploaded resume,
+      and fit checks. There is no shared key to fall back on. Get one at
+      <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>,
+      and see the <a href="{{ url_for('account_api_key_guide') }}" target="_blank" rel="noopener">step by step guide</a>.</p>
+
+    <p style="margin: 8px 0;">Status:
+      {% if key_status == 'none' %}<strong>No key saved.</strong> Nothing paid can run.
+      {% elif key_unlocked %}<strong>Unlocked</strong> for this session{% if key_last4 %} (ends {{ key_last4 }}){% endif %}.
+      {% else %}<strong>Saved and locked.</strong> Unlock it to run paid work from here.{% endif %}
+    </p>
+
+    {% if key_status != 'none' and not key_unlocked %}
+      <form class="fk-form" method="post" action="/workspace/settings/key/unlock">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="fk-field"><label for="unlock-pass">Passphrase</label>
+          <input class="fk-input" id="unlock-pass" name="passphrase" type="password" autocomplete="current-password" required></div>
+        <div class="fk-actions"><button class="fk-btn fk-btn--primary fk-btn--sm" type="submit">Unlock for this session</button></div>
+      </form>
+      <p class="fk-hint">The unlocked key is held in the server's memory only, never in a cookie and never on disk.</p>
+    {% endif %}
+
+    <details class="fk-details" style="margin-top: 12px;">
+      <summary>{{ 'Replace the saved key' if key_status != 'none' else 'Save your key' }}</summary>
+      <form class="fk-form" method="post" action="/workspace/settings/key">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="fk-field"><label for="api-key">Anthropic API key</label>
+          <input class="fk-input" id="api-key" name="api_key" type="password" autocomplete="off" placeholder="sk-ant-..." required></div>
+        <div class="fk-field"><label for="api-pass">Passphrase to lock it with</label>
+          <input class="fk-input" id="api-pass" name="passphrase" type="password" autocomplete="new-password" minlength="8" required>
+          <span class="fk-hint">At least 8 characters. You need it to unlock the key after a restart.</span></div>
+        <div class="fk-actions"><button class="fk-btn fk-btn--primary fk-btn--sm" type="submit">Save key</button></div>
+      </form>
+    </details>
+
+    {% if key_status != 'none' %}
+      <form method="post" action="/workspace/settings/key/forget" style="margin-top: 8px;">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Remove the saved key</button>
+        <span class="fk-hint">Also turns off automatic fit checks.</span>
+      </form>
+    {% endif %}
+  </section>
+
+  {% if fit_available %}
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="s-fit">
+    <h2 class="fk-h3" id="s-fit">Automatic job fit checks</h2>
+    <p class="fk-hint">With this on, the top five results of a search and any job you open are checked in depth by Claude,
+      billed to your key: about {{ "%.1f"|format(fit_per_job * 100) }} cents a job, at most
+      ${{ "%.2f"|format(fit_cap) }} a day (${{ "%.3f"|format(fit_spent) }} used today). Jobs you send to tailoring are
+      always checked first, whatever this setting says.</p>
+    <p style="margin: 0 0 8px;">Status: <strong>{{ fit_health_text.get(fit_health, fit_health) }}</strong></p>
+    <form method="post" action="/workspace/settings/fit">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="enabled" value="{{ '0' if fit_on else '1' }}">
+      <button class="fk-btn {{ 'fk-btn--secondary' if fit_on else 'fk-btn--primary' }} fk-btn--sm" type="submit">
+        {{ 'Turn off' if fit_on else 'Turn on' }}</button>
+      {% if fit_on and fit_background_key %}<span class="fk-hint">Your key is stored encrypted so checks can run while you are away. Turning this off deletes that copy.</span>{% endif %}
+    </form>
+  </section>
+  {% endif %}
+  {% endif %}
+
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="s-rest">
+    <h2 class="fk-h3" id="s-rest">The rest of your settings</h2>
+    <ul class="fk-list">
+      <li><a href="{{ url_for('ws_screening') }}">Screening Q&amp;A</a>: the answers employers ask again and again,
+        including the voluntary ones.</li>
+      <li><a href="{{ url_for('ws_resumes') }}">Resumes</a>: what Tailorbird tailors from.</li>
+      {% if assist_on %}<li><a href="{{ url_for('ws_extension') }}">Browser extension</a>: connect or disconnect a browser.</li>{% endif %}
+      <li><a href="{{ url_for('access_page') }}" hx-boost="false">Account and security</a>: sign in, product access,
+        sessions and deleting your account.</li>
+    </ul>
+  </section>
+
+  {% if tb_admin %}
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="s-admin">
+    <h2 class="fk-h3" id="s-admin">Admin</h2>
+    <ul class="fk-list">
+      <li><a href="{{ url_for('admin_access_page') }}" hx-boost="false">Product access</a>: approve, deny, suspend or
+        reinstate access to Job Portal and Tailorbird.{% if admin_pending %} <span class="ws-badge">{{ admin_pending }}</span> waiting.{% endif %}</li>
+      <li><a href="{{ url_for('admin_identities_page') }}" hx-boost="false">Flockara accounts</a>: every account and how it signs in.</li>
+      <li><a href="{{ url_for('admin_ats_page') }}" hx-boost="false">ATS submissions</a>: direct-submit providers and their status.</li>
+      <li><a href="{{ url_for('admin_metrics') }}" hx-boost="false">Metrics</a>: Workspace usage and outcomes.</li>
+    </ul>
+  </section>
+  {% endif %}
+{% endblock %}

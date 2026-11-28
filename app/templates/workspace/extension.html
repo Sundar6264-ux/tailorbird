@@ -1,0 +1,55 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Browser extension{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Browser extension</h1>
+  <p class="fk-lede" style="margin-top: 8px;">The Flockara Apply Assistant fills job applications on any site with the answers you prepared here. It runs only when you press its button and never presses Submit.</p>
+
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="ex-how">
+    <h2 class="fk-h3" id="ex-how">Two ways to use it</h2>
+    <ol class="fk-list" style="padding-left: 1.2rem; list-style: decimal;">
+      <li><b>For an application in Flockara</b> (best): open the application, press <i>Continue on the employer site</i>, then press the Flockara button on the employer's page. It fills your reviewed answers and attaches the tailored resume.</li>
+      <li><b>On any other application page</b>: connect this browser below, then press the Flockara button and choose <i>Fill from my Flockara profile</i>. It fills your saved profile answers (name, contact, links, work authorization and similar). Salary, dates, essays and sensitive answers are never filled this way.</li>
+    </ol>
+    <p id="ex-version" class="fk-hint" role="status" aria-live="polite">Checking for the extension...</p>
+  </section>
+
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="ex-update">
+    <h2 class="fk-h3" id="ex-update">Install or update</h2>
+    <p class="fk-hint">Version {{ ext_version }}. Until it is in the Chrome Web Store it is loaded unpacked.</p>
+    <ol class="fk-list" style="padding-left: 1.2rem; list-style: decimal;">
+      <li>Download it and unzip it. You get a folder named <i>flockara-apply-assistant</i>.</li>
+      <li><b>Updating:</b> copy the files from that folder over the ones in the folder Chrome already loads, then open <i>chrome://extensions</i> and press the reload arrow on Flockara Apply Assistant. Your browser stays connected.</li>
+      <li><b>First install:</b> open <i>chrome://extensions</i>, turn on Developer mode, press <i>Load unpacked</i> and pick the folder.</li>
+      <li>Reload any application page that was already open.</li>
+    </ol>
+    <p class="fk-hint"><b>Open it faster:</b> press <b>Alt+Shift+F</b> on an application page, pin it (puzzle piece, then the pin), or turn on <i>Show Flockara on job application sites</i> in the extension's options (right click its button, then Options). With that on, the panel appears on Greenhouse, Lever, Ashby, Workday and other application sites with a <i>Fill this application</i> button; nothing is filled until you press it.</p>
+    <div class="fk-actions"><a class="fk-btn fk-btn--primary" href="/workspace/extension/download" hx-boost="false" download>Download version {{ ext_version }}</a></div>
+  </section>
+
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="ex-connect">
+    <h2 class="fk-h3" id="ex-connect">Connect this browser</h2>
+    {% if handoff %}
+      <p id="device-status" role="status" aria-live="polite">Connecting...</p>
+      <script type="application/json" id="device-data">{{ handoff | tojson }}</script>
+      <script src="/static/device-handoff.js?v={{ static_version }}" defer></script>
+    {% else %}
+      <p class="fk-hint">The link lasts {{ device_days }} days and can be ended here at any time. It lets the extension read only your saved profile answers.</p>
+      <form class="fk-form" method="post" action="/workspace/extension/connect"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="fk-field"><label for="ex-label">Name for this browser</label><input class="fk-input" id="ex-label" name="label" maxlength="60" placeholder="Work laptop, Chrome" autocomplete="off"></div>
+        <div class="fk-actions"><button class="fk-btn fk-btn--primary" type="submit">Connect this browser</button></div>
+      </form>
+    {% endif %}
+  </section>
+
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="ex-list">
+    <h2 class="fk-h3" id="ex-list">Connected browsers</h2>
+    {% if devices %}
+      <ul class="fk-list">{% for d in devices %}
+        <li><b>{{ d.label or 'Browser' }}</b> <span class="fk-hint">connected {{ d.created_at[:10] }}, until {{ d.expires_at[:10] }}{% if d.last_used_at %}, last used {{ d.last_used_at[:10] }}{% endif %}</span>
+          <form method="post" action="/workspace/extension/revoke" style="display: inline;"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="device" value="{{ d.id }}"><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Disconnect</button></form></li>
+      {% endfor %}</ul>
+    {% else %}<p class="fk-hint">None yet.</p>{% endif %}
+  </section>
+  <script type="application/json" id="ext-meta">{{ {"extension_id": (extension_id if extension_id is defined else ''), "min_version": min_version} | tojson }}</script>
+  <script src="/static/extension-ping.js?v={{ static_version }}" defer></script>
+{% endblock %}

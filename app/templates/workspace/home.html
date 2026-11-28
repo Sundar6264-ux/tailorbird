@@ -1,0 +1,62 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Home{% endblock %}
+{% block body %}
+  <p class="fk-eyebrow">{{ identity.display_name or identity.primary_email }}</p>
+  <h1 class="fk-h1">Your Flockara workspace</h1>
+  <p class="fk-lede" style="margin-top: 12px;">Find a job in Job Portal, send it to Tailorbird, review it, and apply. Everything you send lands in Applications.</p>
+  {% if ready_count %}
+  <div class="fk-alert fk-alert--ok" role="status" style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+    <span><b>{{ ready_count }} resume{{ 's are' if ready_count != 1 else ' is' }} ready to apply.</b> Tailorbird finished {{ 'them' if ready_count != 1 else 'it' }}; open each one, apply on the employer's site, then mark it submitted.</span>
+    <a class="fk-btn fk-btn--primary fk-btn--sm" href="{{ url_for('ws_applications') }}?state=ready&amp;sort=ready">Apply now</a></div>
+  {% endif %}
+
+  {% if followups_due %}
+  <div class="fk-alert fk-alert--ok" role="status" style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+    <span><b>{{ followups_due }} follow-up{{ 's are' if followups_due != 1 else ' is' }} due.</b> Six days since you reached out with no reply: one short follow-up, then let it rest.</span>
+    <a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('ws_applications') }}?state=followup">See them</a></div>
+  {% endif %}
+
+  <section class="fk-card" style="margin-top: 20px;" aria-labelledby="hm-flow">
+    <h2 class="fk-h3" id="hm-flow">How your two apps work together</h2>
+    <ol class="ws-steps">
+      <li><b>1. Find</b><span>Search roles in Job Portal.</span></li>
+      <li><b>2. Send to Tailorbird</b><span>Press <i>Tailor and add to queue</i> on any job. Tailorbird tailors your resume for it.</span></li>
+      <li><b>3. Review and apply</b><span>Check the resume and your answers here, then apply. You always press the final button.</span></li>
+    </ol>
+  </section>
+
+  <div class="ws-grid" style="margin-top: 16px;">
+    {% for p in products %}
+      <section class="fk-card" aria-labelledby="hm-{{ p.key }}">
+        <div class="fk-access-head"><h2 class="fk-h3" id="hm-{{ p.key }}">{{ p.name }}</h2>
+          <span class="fk-chip {{ 'fk-chip--mint' if p.status == 'active' else ('fk-chip--coral' if p.status in ('denied', 'suspended') else 'fk-chip--plain') }}">{{ status_text[p.status] }}</span></div>
+        <p class="fk-hint">{{ p.blurb }}</p>
+        {% if p.status == 'active' and p.linked %}
+          {% if p.key == 'tailorbird' %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('sso_tailorbird') }}" hx-boost="false">Open Tailorbird</a>
+          {% else %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ jobportal_origin }}/auth/flockara/start" hx-boost="false">Open Job Portal</a>{% endif %}
+        {% elif p.status == 'pending' %}<p class="fk-hint" style="margin: 0;">Waiting for approval. You will get an email when it is ready.</p>
+        {% else %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('access_page') }}" hx-boost="false">Set up {{ p.name }}</a>{% endif %}
+      </section>
+    {% endfor %}
+  </div>
+
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="hm-needs">
+    <div class="fk-access-head"><h2 class="fk-h3" id="hm-needs">Needs you</h2>{% if total %}<a class="fk-link" href="{{ url_for('ws_applications') }}">All applications ({{ total }})</a>{% endif %}</div>
+    {% if needs %}
+      <ul class="ws-list">{% for a in needs %}
+        <li class="ws-row"><a class="ws-row-main" href="{{ url_for('ws_application', app_id=a.id) }}"><span class="ws-row-title">{{ a.title }}</span><span class="ws-row-sub">{{ a.employer }}</span></a>
+          <span class="ws-chip ws-chip--{{ state_tone(a.state) }}">{{ state_label(a.state) }}</span></li>{% endfor %}</ul>
+    {% elif total %}<p class="fk-hint">Nothing is waiting on you.</p>
+    {% else %}
+      <p><b>No applications yet.</b> Open Job Portal, find a role, and press <i>Tailor and add to queue</i>. It will show up here.</p>
+      <a class="fk-btn fk-btn--primary fk-btn--sm" href="{{ url_for('ws_jobs') }}" hx-boost="false">Find jobs</a>
+    {% endif %}
+  </section>
+
+  <div class="ws-grid" style="margin-top: 16px;">
+    <section class="fk-card" aria-labelledby="hm-res"><h2 class="fk-h3" id="hm-res">Resumes</h2>
+      <p class="fk-hint">{{ resume_count }} base resume{{ '' if resume_count == 1 else 's' }} in Tailorbird.</p><a class="fk-link" href="{{ url_for('ws_resumes') }}">Open resumes</a></section>
+    {% if screening_on %}<section class="fk-card" aria-labelledby="hm-qa"><h2 class="fk-h3" id="hm-qa">Screening Q&amp;A</h2>
+      <p class="fk-hint">{{ profile_done }} of {{ profile_total }} required answers ready.</p><a class="fk-link" href="{{ url_for('ws_screening') }}">Open Screening Q&amp;A</a></section>{% endif %}
+  </div>
+{% endblock %}

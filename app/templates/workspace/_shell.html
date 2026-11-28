@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}{% block page_title %}Workspace{% endblock %} | Flockara{% endblock %}
+{% block brand_app %}flockara{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{#- viewport-fit=cover hands the page the iPhone's home bar area, which the
+    fixed tab bar pads for with env(safe-area-inset-bottom). -#}
+{% block viewport %}width=device-width, initial-scale=1, viewport-fit=cover{% endblock %}
+{% block faq_heading %}Ask about Flockara{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% set path = request.url.path %}
+{% set nav = [
+  ('home', 'Home', url_for('workspace_home'), path == '/workspace', true),
+  ('jobs', 'Jobs', url_for('ws_jobs'), path.startswith('/workspace/jobs'), true),
+  ('applications', 'Applications', url_for('ws_applications'), path.startswith('/workspace/applications') or path.startswith('/workspace/intake'), true),
+  ('resumes', 'Resumes', url_for('ws_resumes'), path.startswith('/workspace/resumes'), true),
+  ('screening', 'Screening Q&A', url_for('ws_screening'), path.startswith('/workspace/screening'), true),
+  ('extension', 'Browser extension', url_for('ws_extension'), path.startswith('/workspace/extension'), assist_on is defined and assist_on),
+  ('settings', 'Settings', url_for('ws_settings'), path.startswith('/workspace/settings'), true)] %}
+{% block content %}
+  <a class="fk-skip" href="#main">Skip to content</a>
+  <header class="fk-header" id="fk-header">
+    <div class="fk-wrap">
+      <a class="fk-brand" href="{{ url_for('workspace_home') }}" hx-boost="false">{{ mark() }}<span>Flockara</span></a>
+      {#- App switcher: straight into either product, signed in (Job Portal by
+          Flockara sign on, Tailorbird through the SSO hand off). -#}
+      <nav class="fk-nav" aria-label="Apps">
+        <a href="{{ url_for('ws_jobs') }}" hx-boost="false">Job Portal</a>
+        <a href="{{ url_for('sso_tailorbird') }}" hx-boost="false">Tailorbird</a>
+      </nav>
+      <div class="fk-header-cta"><a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('access_page') }}" hx-boost="false">Account</a></div>
+    </div>
+  </header>
+  <div class="ws-layout fk-wrap">
+    <nav class="ws-nav" aria-label="Workspace">
+      {% for id, label, href, on, show in nav if show %}
+        <a href="{{ href }}" hx-boost="false" {% if on %}aria-current="page"{% endif %}>{{ label }}{% if id == 'applications' and nav_needs %} <span class="ws-badge" aria-label="{{ nav_needs }} need attention">{{ nav_needs }}</span>{% endif %}</a>
+      {% endfor %}
+      {% if tb_admin %}<a href="{{ url_for('admin_access_page') }}" hx-boost="false">Admin{% if admin_pending %} <span class="ws-badge" aria-label="{{ admin_pending }} access requests waiting">{{ admin_pending }}</span>{% endif %}</a>{% endif %}
+    </nav>
+    <main id="main" class="ws-main" hx-boost="false">{% block body %}{% endblock %}</main>
+  </div>
+  {#- The phone bar (2026-10-27, for the installed iPhone app): Home, the
+      tracker, adding a job, resumes and settings. Jobs is in the header (Job
+      Portal) and Screening Q&A is linked from Settings. -#}
+  {% set adding = path == '/workspace/applications/new' %}
+  {% set tabs = [
+    ('Home', url_for('workspace_home'), path == '/workspace', '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
+    ('Applications', url_for('ws_applications'), (path.startswith('/workspace/applications') or path.startswith('/workspace/intake')) and not adding, '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/>'),
+    ('Add job', url_for('ws_add_jobs'), adding, '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+    ('Resumes', url_for('ws_resumes'), path.startswith('/workspace/resumes'), '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+    ('Settings', url_for('ws_settings'), path.startswith('/workspace/settings') or path.startswith('/workspace/screening'), '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>')] %}
+  <nav class="ws-tabbar" aria-label="Workspace mobile">
+    {% for label, href, on, icon in tabs %}
+    <a href="{{ href }}" hx-boost="false" {% if on %}aria-current="page"{% endif %}><span class="ws-tab-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ icon | safe }}</svg>{% if label == 'Applications' and nav_needs %}<span class="ws-badge" aria-label="{{ nav_needs }} need attention">{{ nav_needs }}</span>{% endif %}</span>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <script>
+  (function () {
+    // Nothing to press to reload in an installed iPhone app, so a page showing a
+    // job still tailoring or sending refreshes itself every 30 seconds for up to
+    // 30 minutes, never while something is being typed.
+    var typed = false;
+    document.addEventListener("input", function () { typed = true; }, true);
+    function quiet() {
+      var el = document.activeElement;
+      return document.visibilityState === "visible" && !typed && !(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+    }
+    function reload() { location.replace(location.href); }
+    if (document.querySelector("#main .ws-chip--progress, #main .ws-chip--info")) {
+      var key = "ws-live:" + location.pathname, since = Date.now();
+      try {
+        var stored = Number(sessionStorage.getItem(key));
+        if (stored && Date.now() - stored < 2 * 60 * 60 * 1000) since = stored;   // a new batch hours later starts afresh
+        sessionStorage.setItem(key, String(since));
+      } catch (e) {}
+      if (Date.now() - since < 30 * 60 * 1000) setInterval(function () { if (quiet()) reload(); }, 30000);
+    } else {
+      try { sessionStorage.removeItem("ws-live:" + location.pathname); } catch (e) {}
+    }
+    var standalone = navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+    if (!standalone) return;
+    // A download inside an installed iPhone app opens with no way back; a new
+    // view has Done and Share (Save to Files).
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[download]");
+      if (a) { a.removeAttribute("download"); a.target = "_blank"; a.rel = "noopener"; }
+    }, true);
+    // Back from the background after two minutes: show what changed meanwhile.
+    var hiddenAt = 0;
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 120000 && quiet()) reload();
+    });
+  })();
+  </script>
+{% endblock %}

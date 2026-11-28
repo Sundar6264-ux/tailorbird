@@ -1,0 +1,1796 @@
+{
+ "schema": 1,
+ "version": "2026.10.01.3",
+ "note": "Matching rules for the Flockara Apply Assistant. Data only: the extension compiles these strings as case insensitive regular expressions and never executes anything from here. The extension ships this file; flockara.com serves the newest copy at /api/assist/config so matching can improve without an extension update. Patterns run on cleaned question text (lower case, required markers removed, repeated label text collapsed).",
+ "keys": {
+  "legal_name": {
+   "exact": [
+    "^(full |legal |your |your full |complete )?name$",
+    "^(full|legal) name( \\(as .*\\))?$",
+    "^name \\(first and last\\)$"
+   ],
+   "label": [
+    "^(your )?(full|legal) name\\b",
+    "(your )?full legal name",
+    "full legal first and last name"
+   ],
+   "not": [
+    "company|school|university|employer|reference|emergency|manager|recruiter|referr|preferred|nick|user ?name|first(?! and last)|(?<!first and )last|middle|business|file|project|hiring"
+   ],
+   "autocomplete": [
+    "name"
+   ],
+   "name": [
+    "^(full_?|legal_?|candidate_?)?name$",
+    "_systemfield_name"
+   ],
+   "kinds": [
+    "text"
+   ],
+   "answer": "text"
+  },
+  "first_name": {
+   "derived": {
+    "from": "legal_name",
+    "part": "first"
+   },
+   "exact": [
+    "^(legal |your )?first name$",
+    "^given name$",
+    "^first$",
+    "^forename$"
+   ],
+   "label": [
+    "^(legal |your )?first name\\b",
+    "^given name"
+   ],
+   "not": [
+    "preferred|nick|reference|emergency|school|manager"
+   ],
+   "autocomplete": [
+    "given-name"
+   ],
+   "name": [
+    "first_?name|given_?name|fname\\b|firstname"
+   ],
+   "kinds": [
+    "text"
+   ],
+   "answer": "text"
+  },
+  "last_name": {
+   "derived": {
+    "from": "legal_name",
+    "part": "last"
+   },
+   "exact": [
+    "^(legal |your )?last name$",
+    "^(sur|family) ?name$",
+    "^last$"
+   ],
+   "label": [
+    "^(legal |your )?last name\\b",
+    "^(sur|family) ?name"
+   ],
+   "not": [
+    "preferred|reference|emergency|school|manager|maiden"
+   ],
+   "autocomplete": [
+    "family-name"
+   ],
+   "name": [
+    "last_?name|family_?name|surname|lname\\b|lastname"
+   ],
+   "kinds": [
+    "text"
+   ],
+   "answer": "text"
+  },
+  "preferred_name": {
+   "exact": [
+    "^preferred (first )?name$",
+    "^nick ?name$",
+    "^what (name )?do you (prefer|go by)"
+   ],
+   "label": [
+    "^preferred (first )?name",
+    "name you (prefer|go by)",
+    "^what is your preferred (first )?name",
+    "^do you have a preferred (first )?name",
+    "name you'?d prefer",
+    "^(please )?(provide |enter |list )?your preferred (first )?name"
+   ],
+   "not": [
+    "pronoun"
+   ],
+   "name": [
+    "preferred_?(first_?)?name|nickname"
+   ],
+   "kinds": [
+    "text"
+   ],
+   "answer": "text",
+   "compose": [
+    "{first_name}"
+   ]
+  },
+  "email": {
+   "exact": [
+    "^(your |personal |primary )?e-?mail( address)?$"
+   ],
+   "label": [
+    "^(your |personal |primary )?e-?mail\\b"
+   ],
+   "not": [
+    "confirm|re-?enter|repeat|verify|reference|manager|recruiter|referr|emergency|school|work email of"
+   ],
+   "autocomplete": [
+    "email"
+   ],
+   "input_type": [
+    "email"
+   ],
+   "name": [
+    "e-?mail"
+   ],
+   "kinds": [
+    "text",
+    "email"
+   ],
+   "answer": "text",
+   "topic": [
+    "email",
+    "e-mail"
+   ]
+  },
+  "phone": {
+   "exact": [
+    "^(your |mobile |cell |primary )?(phone|telephone|mobile|cell)( number| no\\.?)?$"
+   ],
+   "label": [
+    "^(your |mobile |cell |primary )?(phone|telephone|mobile|cell)\\b"
+   ],
+   "not": [
+    "extension|\\bext\\b|country code|dial code|reference|manager|emergency|fax|school|type of phone|phone type|device"
+   ],
+   "autocomplete": [
+    "tel",
+    "tel-national"
+   ],
+   "input_type": [
+    "tel"
+   ],
+   "name": [
+    "phone|mobile|tel\\b|telephone|cell"
+   ],
+   "kinds": [
+    "text",
+    "tel",
+    "number"
+   ],
+   "answer": "phone",
+   "topic": [
+    "phone",
+    "mobile",
+    "cell",
+    "telephone",
+    "contact number"
+   ]
+  },
+  "city": {
+   "exact": [
+    "^(current )?city$",
+    "^city of residence$",
+    "^location \\(city\\)$"
+   ],
+   "label": [
+    "^(current )?city\\b",
+    "^(what|which) city (do|are) you (currently )?(live|reside|located)",
+    "^in what city(/town)?( and state)? do you (currently )?(live|reside)",
+    "^if located in the us,? in what city",
+    "^what city and state .{0,40}do you (currently )?(live|reside)"
+   ],
+   "not": [
+    "willing|relocat|preferred|work location|office|which of|birth|school|university|zip|postal|remote"
+   ],
+   "autocomplete": [
+    "address-level2"
+   ],
+   "name": [
+    "^city$|_city$|candidate-location|location_?city"
+   ],
+   "kinds": [
+    "text",
+    "combobox"
+   ],
+   "answer": "text",
+   "topic": [
+    "city",
+    "town"
+   ]
+  },
+  "location": {
+   "exact": [
+    "^(current )?location$",
+    "^city, state$",
+    "^city and state$",
+    "^location \\(city, state\\)$",
+    "^your location$"
+   ],
+   "label": [
+    "^where are you (currently )?(located|based)",
+    "^(your )?current location",
+    "^where do you (currently )?(live|reside)\\b",
+    "^(what|which) is your (current )?location",
+    "^(current )?location of residence"
+   ],
+   "not": [
+    "willing|relocat|preferred|work location|office|which of|birth|school|university|zip|postal|remote|closest|nearest|apply|timezone|time zone|following|would you like"
+   ],
+   "name": [
+    "^location$|candidate-?location$"
+   ],
+   "kinds": [
+    "text",
+    "combobox",
+    "select"
+   ],
+   "answer": "text",
+   "compose": [
+    "{city}, {state_region}",
+    "{city}, {country}",
+    "{city}",
+    "{state_region}, {country}",
+    "{state_region}"
+   ],
+   "topic": [
+    "location",
+    "located",
+    "based",
+    "base",
+    "home",
+    "metro",
+    "live",
+    "reside",
+    "residence",
+    "city",
+    "state"
+   ]
+  },
+  "country": {
+   "exact": [
+    "^country( of residence)?$",
+    "^(current )?country$",
+    "^country you'?re (currently )?residing in$",
+    "^country/region$"
+   ],
+   "label": [
+    "^(which |what )?country (do you|are you) (live|reside|located|based)",
+    "^country\\b",
+    "^(current )?country of residence"
+   ],
+   "not": [
+    "citizenship|passport|birth|nationality|work in|authori|willing|visa|office|code"
+   ],
+   "autocomplete": [
+    "country",
+    "country-name"
+   ],
+   "name": [
+    "^country$|_country$|country_?name|countrycode"
+   ],
+   "kinds": [
+    "text",
+    "select",
+    "combobox"
+   ],
+   "answer": "country",
+   "topic": [
+    "country",
+    "nation"
+   ]
+  },
+  "linkedin": {
+   "exact": [
+    "^linkedin( profile)?( url| link)?$",
+    "^link to your linkedin( profile)?$",
+    "^your linkedin( profile)?$"
+   ],
+   "label": [
+    "linkedin"
+   ],
+   "not": [
+    "instagram|twitter|facebook|how did you hear|source|referr|social media"
+   ],
+   "name": [
+    "linkedin"
+   ],
+   "kinds": [
+    "text",
+    "url",
+    "textarea"
+   ],
+   "answer": "url",
+   "topic": [
+    "linkedin"
+   ]
+  },
+  "portfolio": {
+   "exact": [
+    "^(personal )?(website|site|portfolio)( url| link)?$",
+    "^portfolio( url| link| website)?$",
+    "^linkedin or website$"
+   ],
+   "label": [
+    "^(personal )?(website|portfolio)\\b",
+    "\\bportfolio (url|link|site)"
+   ],
+   "not": [
+    "company website|how did you hear|source|referr|company'?s",
+    "attach|upload"
+   ],
+   "name": [
+    "portfolio|website|personal_?site|\\burl\\b"
+   ],
+   "kinds": [
+    "text",
+    "url"
+   ],
+   "answer": "url",
+   "topic": [
+    "portfolio",
+    "website",
+    "personal site",
+    "work samples"
+   ]
+  },
+  "work_authorization": {
+   "exact": [
+    "^(are you )?(legally )?(authori[sz]ed|eligible) to work in the (united states|us|u\\.?s\\.?)( of america)?\\??$",
+    "^(u\\.?s\\.? )?work authori[sz]ation$"
+   ],
+   "label": [
+    "(legally )?(authori[sz]ed|eligible|permitted) to work (in|for)",
+    "work authori[sz]ation",
+    "right to work",
+    "legally (able|allowed) to work",
+    "authori[sz]ed to work lawfully"
+   ],
+   "not": [
+    "sponsor|visa type|what type|which type|explain|describe|specify|expire|expiration|citizenship status|how long|without (the )?(need for|requiring|needing)? ?(visa |employer |any )?sponsor|require .{0,60}(participate|support of|program)|export control|u\\.?s\\.? persons?\\b"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox",
+    "text"
+   ],
+   "answer": "yesno",
+   "topic": [
+    "authorized",
+    "authorised",
+    "authorization",
+    "eligible",
+    "eligibility",
+    "legally",
+    "right to work",
+    "work permit"
+   ]
+  },
+  "sponsorship_required": {
+   "exact": [
+    "^(do|will) you (now or in the future )?require (visa )?sponsorship"
+   ],
+   "label": [
+    "sponsor",
+    "\\bh-?1b\\b",
+    "visa (support|assistance|status) (now|in the future)",
+    "need assistance with a work visa",
+    "immigration (support|sponsorship)",
+    "require .{0,80}to participate in a government program",
+    "require the support of .{0,60}to maintain",
+    "immigration[- ]related support"
+   ],
+   "not": [
+    "explain|describe|which visa|what type|type of visa|expire|expiration|have you ever|sponsor(ed|ing) (event|program)|company sponsor",
+    "without (the )?(need|requir|needing)|not (need|requir)(e|ing)? (visa )?sponsor|eligible to work .* without"
+   ],
+   "name": [
+    "sponsor"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox",
+    "text"
+   ],
+   "answer": "yesno",
+   "topic": [
+    "sponsorship",
+    "sponsor",
+    "visa",
+    "h-1b",
+    "h1b"
+   ]
+  },
+  "relocation": {
+   "exact": [
+    "^(are you )?(open|willing) to relocat(e|ion)\\??$",
+    "^relocation$",
+    "^would you (consider|be willing to) relocat"
+   ],
+   "label": [
+    "(open|willing|able) to relocat",
+    "consider relocat",
+    "^relocation\\b"
+   ],
+   "not": [
+    "explain|describe|assistance|package|reimburse|where|which (city|location)"
+   ],
+   "name": [
+    "relocat"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox",
+    "text"
+   ],
+   "max_label": 140,
+   "answer": "yesno_or_text",
+   "topic": [
+    "relocate",
+    "relocation",
+    "move",
+    "moving"
+   ]
+  },
+  "remote_preference": {
+   "exact": [
+    "^(remote|work) (work )?preference$",
+    "^preferred work (arrangement|setting|model)$"
+   ],
+   "label": [
+    "remote (work )?preference",
+    "(prefer|preferred) (to work )?(remote|hybrid|on-?site|in office)",
+    "work (arrangement|model) (do you )?prefer"
+   ],
+   "not": [
+    "explain|describe"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "remote",
+    "work from home",
+    "wfh"
+   ]
+  },
+  "salary_expectation": {
+   "exact": [
+    "^(desired|expected) (annual )?(salary|compensation|pay)$",
+    "^salary expectations?$",
+    "^compensation expectations?$"
+   ],
+   "label": [
+    "salary",
+    "compensation (expectation|requirement|range)",
+    "expected (pay|compensation)",
+    "desired (pay|compensation)",
+    "pay (expectation|requirement)"
+   ],
+   "not": [
+    "current salary|previous salary|salary history|last salary|range for this|posted range|explain|align with|within the (posted|listed|stated)|range (listed|posted|stated)"
+   ],
+   "name": [
+    "salary|compensation"
+   ],
+   "kinds": [
+    "text",
+    "number",
+    "select",
+    "combobox",
+    "textarea"
+   ],
+   "answer": "number_or_text",
+   "topic": [
+    "salary",
+    "compensation",
+    "pay",
+    "expected salary",
+    "desired salary",
+    "base pay",
+    "pay expectation"
+   ]
+  },
+  "start_date": {
+   "exact": [
+    "^(earliest |available )?start date$",
+    "^when can you start\\??$",
+    "^date available$",
+    "^availability date$"
+   ],
+   "label": [
+    "start date",
+    "available to start",
+    "earliest .*start",
+    "when (can|could|would) you (theoretically )?start",
+    "date (on which )?you could .*start",
+    "date available",
+    "(what date|when) (are|would|will) you (be )?available to (join|begin|start)"
+   ],
+   "not": [
+    "end date|graduation|school|employment (start|end)|dates of employment|\\bmonth\\b|\\byear\\b|education|degree|visa|\\btn\\b|citizens only"
+   ],
+   "name": [
+    "start_?date|availability|available_?date"
+   ],
+   "kinds": [
+    "text",
+    "date",
+    "select",
+    "combobox"
+   ],
+   "answer": "date_or_text",
+   "topic": [
+    "start",
+    "available",
+    "availability",
+    "join",
+    "begin"
+   ]
+  },
+  "notice_period": {
+   "exact": [
+    "^notice period$",
+    "^how much notice"
+   ],
+   "label": [
+    "notice period",
+    "how much notice",
+    "notice (do you need|required) (to give|for)"
+   ],
+   "not": [
+    "explain"
+   ],
+   "name": [
+    "notice"
+   ],
+   "kinds": [
+    "text",
+    "select",
+    "combobox",
+    "radio"
+   ],
+   "answer": "text",
+   "topic": [
+    "notice period",
+    "resign",
+    "how much notice"
+   ]
+  },
+  "travel_willingness": {
+   "exact": [
+    "^(are you )?willing to travel\\??$",
+    "^travel$"
+   ],
+   "label": [
+    "willing(ness)? to travel",
+    "able to travel",
+    "comfortable (with )?travel",
+    "travel up to"
+   ],
+   "not": [
+    "explain|describe"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox",
+    "text"
+   ],
+   "max_label": 160,
+   "answer": "yesno_or_text",
+   "topic": [
+    "travel",
+    "travelling",
+    "traveling"
+   ]
+  },
+  "years_experience": {
+   "exact": [
+    "^(total )?years of (relevant |professional )?experience$"
+   ],
+   "label": [
+    "^how many years of (relevant |professional )?experience do you have\\??$",
+    "^years of (relevant |professional )?experience\\b",
+    "^how many years of (relevant,? |professional |total )*(work |programming )?experience do you have",
+    "^how many years of professional experience do you have working as a software engineer"
+   ],
+   "not": [
+    "with |in |using |managing|leading|python|java|sql|sales|explain",
+    "older|\\bage\\b|graduat"
+   ],
+   "kinds": [
+    "text",
+    "number",
+    "select",
+    "combobox",
+    "radio",
+    "textarea"
+   ],
+   "answer": "number_or_text",
+   "topic": [
+    "years of",
+    "how many years",
+    "how long"
+   ]
+  },
+  "management_experience": {
+   "exact": [
+    "^management experience$",
+    "^do you have (people )?management experience\\??$"
+   ],
+   "label": [
+    "(people )?management experience",
+    "managed (a team|people|direct reports)"
+   ],
+   "not": [
+    "explain|describe|years|\\bhoa\\b|property"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "text"
+   ],
+   "answer": "yesno_or_text"
+  },
+  "why_company": {
+   "label": [
+    "why (do you want|are you (interested|excited)|would you like).*(company|us|join|work (at|for|with))",
+    "why .*(this|our) company",
+    "what (excites|interests|draws) you (most )?about (us|working|joining|our)",
+    "why (do you want to|would you) (join|work)"
+   ],
+   "not": [
+    "role|position|job\\b"
+   ],
+   "kinds": [
+    "textarea",
+    "text"
+   ],
+   "answer": "long"
+  },
+  "why_role": {
+   "label": [
+    "why .*(this|the) (role|position|job)",
+    "why are you interested in this (role|position|job)",
+    "what (interests|excites) you about this (role|position|job)"
+   ],
+   "kinds": [
+    "textarea",
+    "text"
+   ],
+   "answer": "long"
+  },
+  "relevant_project": {
+   "label": [
+    "relevant (project|experience)",
+    "tell us about a project",
+    "describe a project",
+    "project you('re| are) (most )?proud"
+   ],
+   "kinds": [
+    "textarea"
+   ],
+   "answer": "long",
+   "not": [
+    "years"
+   ]
+  },
+  "github": {
+   "exact": [
+    "^github( profile)?( url| link| username| handle)?$",
+    "^your github$"
+   ],
+   "label": [
+    "\\bgithub\\b"
+   ],
+   "not": [
+    "gitlab|bitbucket"
+   ],
+   "name": [
+    "github"
+   ],
+   "kinds": [
+    "text",
+    "url"
+   ],
+   "answer": "url",
+   "topic": [
+    "github",
+    "code",
+    "repositories",
+    "repos",
+    "repo"
+   ]
+  },
+  "state_region": {
+   "exact": [
+    "^state$",
+    "^state\\s*/\\s*(province|region)$",
+    "^state or (province|region)$",
+    "^province$"
+   ],
+   "label": [
+    "^state\\s*/?\\s*(province|region)\\b",
+    "^state\\b",
+    "^(what|which) (u\\.?s\\.? )?state( or (canadian )?province)? do you (currently |permanently )?(live|reside)"
+   ],
+   "not": [
+    "city|birth|school|univers|united states|employment|current state|which state.*(office|role)|city"
+   ],
+   "autocomplete": [
+    "address-level1"
+   ],
+   "name": [
+    "^state$|_state$|state_?province|region"
+   ],
+   "kinds": [
+    "text",
+    "select",
+    "combobox"
+   ],
+   "answer": "text",
+   "topic": [
+    "state of residence",
+    "which state",
+    "your state",
+    "state/region",
+    "state i",
+    "state you",
+    "province",
+    "region",
+    "and state",
+    "city state",
+    "location state"
+   ]
+  },
+  "visa_status": {
+   "exact": [
+    "^visa status$",
+    "^immigration status$",
+    "^work permit type$"
+   ],
+   "label": [
+    "visa status",
+    "immigration status",
+    "type of visa",
+    "current visa",
+    "work permit"
+   ],
+   "not": [
+    "sponsor|require|need|will you"
+   ],
+   "name": [
+    "visa_?status|immigration"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "visa",
+    "immigration",
+    "work status",
+    "visa type"
+   ]
+  },
+  "highest_education": {
+   "exact": [
+    "^highest (level of )?(education|degree)( (completed|attained|obtained))?$",
+    "^education level$",
+    "^level of education$",
+    "^degree$"
+   ],
+   "label": [
+    "highest (level of )?(education|degree)",
+    "level of education",
+    "education level"
+   ],
+   "not": [
+    "school|univers|institution|field|major|gpa|graduat"
+   ],
+   "name": [
+    "education_?level|highest_?(degree|education)|degree"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "degree",
+    "education",
+    "diploma",
+    "bachelor",
+    "master",
+    "phd"
+   ]
+  },
+  "field_of_study": {
+   "exact": [
+    "^field of study$",
+    "^major$",
+    "^area of study$",
+    "^discipline$"
+   ],
+   "label": [
+    "field of study",
+    "area of study",
+    "^major\\b"
+   ],
+   "not": [
+    "school|univers|degree level|highest|accounts"
+   ],
+   "name": [
+    "field_?of_?study|^major$|discipline"
+   ],
+   "kinds": [
+    "text",
+    "select",
+    "combobox"
+   ],
+   "answer": "text",
+   "topic": [
+    "major",
+    "field of study",
+    "discipline",
+    "concentration"
+   ]
+  },
+  "security_clearance": {
+   "exact": [
+    "^security clearance$",
+    "^clearance level$",
+    "^do you (have|hold) a security clearance\\??$"
+   ],
+   "label": [
+    "security clearance",
+    "clearance level",
+    "hold (an? )?(active )?clearance",
+    "level of .{0,20}clearance"
+   ],
+   "not": [
+    "explain|describe|which agency"
+   ],
+   "name": [
+    "clearance"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "clearance",
+    "secret"
+   ]
+  },
+  "referral_source": {
+   "exact": [
+    "^how did you hear about (us|this (job|role|position|opening))\\??$",
+    "^how did you hear about this job\\??$",
+    "^referral source$",
+    "^source$"
+   ],
+   "label": [
+    "how (did|do) you (hear|find out|learn) about",
+    "where did you (hear|find|see)",
+    "referral source",
+    "how were you referred",
+    "how did you (first )?(hear|learn) about"
+   ],
+   "not": [
+    "explain|who referred|name of (the )?(employee|person)|please specify",
+    "\\bwho\\b|\\bname\\b|by whom"
+   ],
+   "name": [
+    "how_?did_?you_?hear|referral_?source|^source$"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "hear",
+    "heard",
+    "referred",
+    "referral",
+    "source",
+    "find this"
+   ]
+  },
+  "employment_type": {
+   "exact": [
+    "^employment type$",
+    "^type of employment$",
+    "^employment preference$",
+    "^type of work desired$"
+   ],
+   "label": [
+    "employment type",
+    "type of employment",
+    "employment preference",
+    "type of (work|position) desired"
+   ],
+   "not": [
+    "current|previous|authoriz"
+   ],
+   "name": [
+    "employment_?type"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "text"
+   ],
+   "answer": "text"
+  },
+  "languages": {
+   "exact": [
+    "^languages?$",
+    "^languages? spoken$",
+    "^what languages do you speak\\??$"
+   ],
+   "label": [
+    "languages? (you |do you )?(speak|spoken|are fluent)",
+    "language proficiency",
+    "what languages"
+   ],
+   "not": [
+    "programming|coding|technical|framework"
+   ],
+   "name": [
+    "languages?_?spoken|^languages?$"
+   ],
+   "kinds": [
+    "text",
+    "select",
+    "combobox",
+    "textarea"
+   ],
+   "answer": "text",
+   "topic": [
+    "language",
+    "languages",
+    "fluent"
+   ]
+  },
+  "non_compete": {
+   "exact": [
+    "^are you bound by a non-?compete\\??$",
+    "^non-?compete$"
+   ],
+   "label": [
+    "non-?compete",
+    "non-?disclosure agreement",
+    "restrictive covenant"
+   ],
+   "not": [
+    "explain|describe|upload|attach"
+   ],
+   "name": [
+    "non_?compete|noncompete"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox",
+    "text"
+   ],
+   "answer": "yesno_or_text",
+   "topic": [
+    "non-compete",
+    "noncompete",
+    "non compete",
+    "nda",
+    "restrictive"
+   ]
+  },
+  "driver_license": {
+   "exact": [
+    "^do you have a valid driver'?s licen[sc]e\\??$",
+    "^driver'?s licen[sc]e$"
+   ],
+   "label": [
+    "driver'?s? licen[sc]e",
+    "valid licen[sc]e to drive"
+   ],
+   "not": [
+    "number|upload|attach|state|class|expir"
+   ],
+   "name": [
+    "driver_?licen[sc]e"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox",
+    "text"
+   ],
+   "answer": "yesno_or_text",
+   "topic": [
+    "driver",
+    "driving",
+    "driver's license",
+    "driver's licence"
+   ]
+  },
+  "current_title": {
+   "exact": [
+    "^current (job )?title$",
+    "^present (job )?title$",
+    "^your current role$"
+   ],
+   "label": [
+    "current (job )?title",
+    "present (job )?title",
+    "your current role",
+    "^title held at (your )?(current|most recent) employer"
+   ],
+   "not": [
+    "desired|preferred|applying|this (role|position)"
+   ],
+   "name": [
+    "current_?(job_?)?title"
+   ],
+   "kinds": [
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "title",
+    "position",
+    "role"
+   ]
+  },
+  "current_company": {
+   "exact": [
+    "^current (employer|company)$",
+    "^most recent employer$",
+    "^present employer$"
+   ],
+   "label": [
+    "current (employer|company)",
+    "most recent employer",
+    "present employer",
+    "^who is your (current|most recent)( or (previous|most recent))? employer",
+    "current/previous employer"
+   ],
+   "not": [
+    "why|describe|address|size|our company|^title|title held"
+   ],
+   "name": [
+    "current_?(employer|company)"
+   ],
+   "kinds": [
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "employer",
+    "current company",
+    "recent company"
+   ]
+  },
+  "current_salary": {
+   "exact": [
+    "^current (salary|compensation|pay)$",
+    "^salary history$"
+   ],
+   "label": [
+    "current (salary|compensation|pay|base|rate)",
+    "salary history",
+    "present (salary|compensation)"
+   ],
+   "not": [
+    "expect|desired|require|range for this|posted"
+   ],
+   "name": [
+    "current_?(salary|compensation)"
+   ],
+   "kinds": [
+    "text",
+    "number",
+    "select",
+    "combobox"
+   ],
+   "answer": "number_or_text",
+   "topic": [
+    "current salary",
+    "current compensation",
+    "current pay"
+   ]
+  },
+  "twitter": {
+   "exact": [
+    "^(twitter|x)( \\(twitter\\))?( url| profile| handle| link)?$"
+   ],
+   "label": [
+    "\\btwitter\\b"
+   ],
+   "not": [
+    "share|post|follow us"
+   ],
+   "name": [
+    "twitter"
+   ],
+   "kinds": [
+    "text",
+    "url"
+   ],
+   "answer": "url",
+   "topic": [
+    "twitter"
+   ]
+  },
+  "postal_code": {
+   "exact": [
+    "^(postal|zip)( ?code)?$",
+    "^(postal/zip|zip/postal) code$"
+   ],
+   "label": [
+    "^(what'?s|what is) your (postal|zip) code",
+    "^please (provide|enter) your (zip|postal) code"
+   ],
+   "not": [
+    "address|street|city"
+   ],
+   "autocomplete": [
+    "postal-code"
+   ],
+   "name": [
+    "^zip|_zip|postal"
+   ],
+   "kinds": [
+    "text"
+   ],
+   "answer": "text",
+   "topic": [
+    "zip",
+    "postal",
+    "postcode"
+   ]
+  },
+  "previously_employed_here": {
+   "label": [
+    "^(are you currently (employed by|working for),? or )?have you (ever|previously) (been )?(employed by|worked (for|at))\\b",
+    "^are you currently or have you ever worked (for|at)\\b",
+    "^are you currently employed by,? or have you previously been employed by\\b"
+   ],
+   "not": [
+    "competitor|industry|government|military|in the field|e-?learning|ed-?tech"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox"
+   ],
+   "answer": "yesno",
+   "topic": [
+    "previously",
+    "worked at",
+    "worked for",
+    "work at",
+    "former employee",
+    "ever worked",
+    "been employed"
+   ]
+  },
+  "relatives_at_company": {
+   "label": [
+    "(family members?|relatives?|familial|close (personal )?relationships?)\\b.{0,80}\\b(work|works|working|employed|employee|at)\\b",
+    "^do you have (a|any) relatives? (employed|that work|who work|working)"
+   ],
+   "not": [
+    "^if |please (list|provide|enter)|government official|their (full )?name"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox"
+   ],
+   "answer": "yesno"
+  },
+  "onsite_hybrid_willing": {
+   "label": [
+    "(on-?site|in-?office|in office|hybrid|in person|commute)\\b.{0,200}\\b(are you|do you|would you|can you|please confirm)\\b",
+    "\\b(are you|do you|would you|can you)\\b.{0,120}(on-?site|in-?office|in office|hybrid (schedule|work)|commute)"
+   ],
+   "not": [
+    "relocat|how (do|will) you plan|please (share|describe|explain)|which .{0,20}(office|location)|prefer|travel|experience"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox",
+    "text"
+   ],
+   "answer": "yesno_or_text",
+   "topic": [
+    "onsite",
+    "on-site",
+    "hybrid",
+    "office",
+    "in person",
+    "in-person"
+   ]
+  },
+  "background_check_willing": {
+   "label": [
+    "willing to (submit to|undergo|complete) (a |an )?(pre-?employment )?background (check|screen)"
+   ],
+   "not": [
+    "^i (understand|acknowledge|certify|confirm)|^by (submitting|applying)|criminal|drug"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox"
+   ],
+   "answer": "yesno",
+   "topic": [
+    "background check",
+    "background"
+   ]
+  },
+  "government_employment": {
+   "label": [
+    "(current|former) employee of the (u\\.?s\\.? )?government",
+    "\\bemployee of the u\\.?s\\.? government",
+    "(current|were you a) government official",
+    "employed by the u\\.?s\\.? government"
+   ],
+   "not": [
+    "relative|family|spouse|child"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox"
+   ],
+   "answer": "yesno"
+  },
+  "salary_range_ok": {
+   "label": [
+    "(align|within|fit|comfortable|work for you|acceptable).{0,60}(salary|pay|compensation|base) range",
+    "(salary|pay|compensation|base pay) range.{0,80}(align|acceptable|work for you|comfortable)"
+   ],
+   "kinds": [
+    "select",
+    "combobox",
+    "radio",
+    "checkbox"
+   ],
+   "answer": "yesno"
+  },
+  "certifications": {
+   "exact": [
+    "^certifications?( and licen[cs]es)?$"
+   ],
+   "label": [
+    "^(please )?list (any|your) (relevant )?(professional )?certifications",
+    "^what (active )?(industry[- ]related )?certifications do you have",
+    "^(please )?list any (work[- ]related |relevant |active )?(certifications|licen[cs]es)"
+   ],
+   "not": [
+    "upload|initial|^do you (currently )?(hold|have)"
+   ],
+   "kinds": [
+    "textarea",
+    "text"
+   ],
+   "answer": "long",
+   "topic": [
+    "certification",
+    "certified",
+    "certificate",
+    "licenses"
+   ]
+  }
+ },
+ "yes": [
+  "yes",
+  "y",
+  "true",
+  "i am",
+  "i do",
+  "i will",
+  "i can",
+  "i would",
+  "correct",
+  "affirmative"
+ ],
+ "no": [
+  "no",
+  "n",
+  "false",
+  "i am not",
+  "i do not",
+  "i don't",
+  "i will not",
+  "i won't",
+  "i cannot",
+  "i can't",
+  "i would not",
+  "not required",
+  "negative"
+ ],
+ "country_aliases": {
+  "united states": [
+   "united states of america",
+   "usa",
+   "us",
+   "u.s.",
+   "u.s.a.",
+   "america",
+   "united states (us)",
+   "us - united states"
+  ],
+  "united kingdom": [
+   "uk",
+   "u.k.",
+   "great britain",
+   "britain",
+   "england",
+   "united kingdom of great britain and northern ireland",
+   "gb"
+  ],
+  "canada": [
+   "ca",
+   "can"
+  ],
+  "india": [
+   "in",
+   "ind",
+   "bharat"
+  ],
+  "germany": [
+   "de",
+   "deutschland"
+  ],
+  "netherlands": [
+   "the netherlands",
+   "holland",
+   "nl"
+  ],
+  "south korea": [
+   "korea, republic of",
+   "republic of korea",
+   "korea (south)",
+   "kr"
+  ],
+  "united arab emirates": [
+   "uae",
+   "u.a.e."
+  ],
+  "australia": [
+   "au",
+   "aus"
+  ],
+  "mexico": [
+   "mx",
+   "méxico"
+  ],
+  "china": [
+   "cn",
+   "people's republic of china",
+   "prc"
+  ]
+ },
+ "region_aliases": {
+  "alabama": [
+   "al"
+  ],
+  "alaska": [
+   "ak"
+  ],
+  "arizona": [
+   "az"
+  ],
+  "arkansas": [
+   "ar"
+  ],
+  "california": [
+   "ca"
+  ],
+  "colorado": [
+   "co"
+  ],
+  "connecticut": [
+   "ct"
+  ],
+  "delaware": [
+   "de"
+  ],
+  "district of columbia": [
+   "dc"
+  ],
+  "florida": [
+   "fl"
+  ],
+  "georgia": [
+   "ga"
+  ],
+  "hawaii": [
+   "hi"
+  ],
+  "idaho": [
+   "id"
+  ],
+  "illinois": [
+   "il"
+  ],
+  "indiana": [
+   "in"
+  ],
+  "iowa": [
+   "ia"
+  ],
+  "kansas": [
+   "ks"
+  ],
+  "kentucky": [
+   "ky"
+  ],
+  "louisiana": [
+   "la"
+  ],
+  "maine": [
+   "me"
+  ],
+  "maryland": [
+   "md"
+  ],
+  "massachusetts": [
+   "ma"
+  ],
+  "michigan": [
+   "mi"
+  ],
+  "minnesota": [
+   "mn"
+  ],
+  "mississippi": [
+   "ms"
+  ],
+  "missouri": [
+   "mo"
+  ],
+  "montana": [
+   "mt"
+  ],
+  "nebraska": [
+   "ne"
+  ],
+  "nevada": [
+   "nv"
+  ],
+  "new hampshire": [
+   "nh"
+  ],
+  "new jersey": [
+   "nj"
+  ],
+  "new mexico": [
+   "nm"
+  ],
+  "new york": [
+   "ny"
+  ],
+  "north carolina": [
+   "nc"
+  ],
+  "north dakota": [
+   "nd"
+  ],
+  "ohio": [
+   "oh"
+  ],
+  "oklahoma": [
+   "ok"
+  ],
+  "oregon": [
+   "or"
+  ],
+  "pennsylvania": [
+   "pa"
+  ],
+  "rhode island": [
+   "ri"
+  ],
+  "south carolina": [
+   "sc"
+  ],
+  "south dakota": [
+   "sd"
+  ],
+  "tennessee": [
+   "tn"
+  ],
+  "texas": [
+   "tx"
+  ],
+  "utah": [
+   "ut"
+  ],
+  "vermont": [
+   "vt"
+  ],
+  "virginia": [
+   "va"
+  ],
+  "washington": [
+   "wa"
+  ],
+  "west virginia": [
+   "wv"
+  ],
+  "wisconsin": [
+   "wi"
+  ],
+  "wyoming": [
+   "wy"
+  ],
+  "puerto rico": [
+   "pr"
+  ]
+ },
+ "skip": {
+  "sensitive": [
+   "disabilit",
+   "veteran",
+   "gender",
+   "\\bsex\\b",
+   "race\\b",
+   "racial",
+   "ethnic",
+   "hispanic",
+   "latin[oxa]",
+   "sexual",
+   "orientation",
+   "pronoun",
+   "transgender",
+   "religio",
+   "marital",
+   "date of birth",
+   "birth ?date",
+   "\\bage\\b",
+   "social security",
+   "\\bssn\\b",
+   "national (id|insurance)",
+   "criminal",
+   "convict",
+   "felony",
+   "arrest",
+   "background check consent",
+   "drug test",
+   "medical",
+   "pregnan",
+   "nationality",
+   "citizenship status",
+   "self-?identif",
+   "demographic",
+   "voluntary"
+  ],
+  "attributes": [
+   "captcha",
+   "recaptcha",
+   "hcaptcha",
+   "turnstile",
+   "cf-chl",
+   "verification code",
+   "one-time",
+   "\\botp\\b",
+   "cc-",
+   "card ?number",
+   "\\bcvc\\b",
+   "\\bcvv\\b",
+   "\\biban\\b",
+   "routing",
+   "account ?number",
+   "honeypot",
+   "hp_",
+   "leave (this )?(field )?(blank|empty)",
+   "beecatcher"
+  ],
+  "containers": [
+   "#onetrust-consent-sdk",
+   "#onetrust-banner-sdk",
+   "[id*=cookie i]",
+   "[class*=cookie i]",
+   "[id*=consent i]",
+   "[class*=consent-banner i]",
+   "[aria-label*=cookie i]",
+   "#truste-consent-track",
+   "[id^=CybotCookiebot]",
+   "[class*=newsletter i]",
+   "header nav",
+   "footer"
+  ],
+  "consent_labels": [
+   "i agree",
+   "i accept",
+   "i consent",
+   "i acknowledge",
+   "i certify",
+   "i have read",
+   "terms",
+   "privacy policy",
+   "consent to",
+   "subscribe",
+   "newsletter",
+   "marketing",
+   "text message",
+   "sms",
+   "remember me",
+   "keep me (signed|logged) in"
+  ],
+  "honeypot_labels": [
+   "for robots only",
+   "(do not|don'?t) (enter|fill|type)[^.]{0,40}(you'?re|you are) (a )?human",
+   "if you are (a )?human,? (please )?leave (this|it) (field )?(blank|empty)"
+  ]
+ },
+ "question_containers": [
+  "fieldset",
+  "[role=group]",
+  "[role=radiogroup]",
+  ".field-wrapper",
+  ".application-question",
+  ".application-field",
+  "[data-automation-id*=formField i]",
+  "[data-automation-id*=questionContainer i]",
+  ".form-group",
+  ".form-field",
+  ".field",
+  ".question",
+  "[class*=Question i]",
+  "[class*=question i]",
+  "[class*=field i]",
+  "li"
+ ],
+ "resume_labels": [
+  "resume",
+  "\\bcv\\b",
+  "curriculum",
+  "résumé"
+ ],
+ "not_resume_labels": [
+  "cover",
+  "letter",
+  "photo",
+  "picture",
+  "portfolio",
+  "transcript",
+  "writing sample",
+  "certificat",
+  "portrait",
+  "headshot",
+  "id document",
+  "passport",
+  "additional"
+ ],
+ "confirm": [
+  {
+   "provider": "greenhouse",
+   "host": "greenhouse\\.io$",
+   "text": "thank you for applying|your application has been (submitted|received)|application (was |has been )?(successfully )?submitted"
+  },
+  {
+   "provider": "lever",
+   "host": "lever\\.co$",
+   "text": "thanks for applying|application (was |has been )?(successfully )?submitted|we'?ve received your application"
+  },
+  {
+   "provider": "ashby",
+   "host": "ashbyhq\\.com$",
+   "text": "your application (has been|was) (successfully )?submitted|thank you for applying|thanks for applying"
+  },
+  {
+   "provider": "workable",
+   "host": "workable\\.com$",
+   "text": "thank you for applying|application (has been )?(successfully )?submitted|we have received your application"
+  },
+  {
+   "provider": "smartrecruiters",
+   "host": "smartrecruiters\\.com$",
+   "text": "thank you for (applying|your application)|application (has been )?(successfully )?(submitted|sent)"
+  },
+  {
+   "provider": "workday",
+   "host": "myworkday(jobs|site)\\.com$",
+   "text": "application submitted|thank you for applying|you have successfully (applied|submitted)"
+  },
+  {
+   "provider": "icims",
+   "host": "icims\\.com$",
+   "text": "thank you for (applying|your interest|submitting)|application (has been )?(successfully )?submitted"
+  },
+  {
+   "provider": "",
+   "host": ".",
+   "text": "thank you for (applying|your application)|your application (has been|was) (successfully )?(submitted|received)|application (successfully )?submitted|we'?ve received your application"
+  }
+ ],
+ "embed_hosts": [
+  "greenhouse\\.io$",
+  "lever\\.co$",
+  "ashbyhq\\.com$",
+  "myworkdayjobs\\.com$",
+  "myworkdaysite\\.com$",
+  "smartrecruiters\\.com$",
+  "icims\\.com$",
+  "workable\\.com$",
+  "jobvite\\.com$",
+  "bamboohr\\.com$",
+  "applytojob\\.com$",
+  "breezy\\.hr$",
+  "recruitee\\.com$",
+  "teamtailor\\.com$",
+  "personio\\.(de|com)$",
+  "successfactors\\.(com|eu)$",
+  "taleo\\.net$",
+  "oraclecloud\\.com$",
+  "ultipro\\.com$",
+  "ukg\\.net$",
+  "paylocity\\.com$",
+  "paycomonline\\.net$",
+  "adp\\.com$",
+  "dayforcehcm\\.com$",
+  "jazzhr\\.com$",
+  "pinpointhq\\.com$",
+  "rippling\\.com$",
+  "gem\\.com$",
+  "dover\\.com$",
+  "polymer\\.co$",
+  "comeet\\.(co|com)$",
+  "eightfold\\.ai$",
+  "phenompeople\\.com$",
+  "avature\\.net$",
+  "hirebridge\\.com$",
+  "applicantpro\\.com$",
+  "clearcompany\\.com$",
+  "hire\\.trakstar\\.com$"
+ ],
+ "messages": {}
+}

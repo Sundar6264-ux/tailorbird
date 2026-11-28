@@ -1,0 +1,30 @@
+{% if fk_sso(request) %}
+<div class="fk-sso" hx-boost="false">
+  <a class="fk-btn fk-btn--primary fk-btn--block" href="{{ url_for('sso_tailorbird') }}">Continue with Flockara</a>
+  <p class="muted" style="margin: 14px 0 0; font-size: 0.9rem;">Or use your existing Tailorbird login</p>
+</div>
+{% endif %}
+{% if info_message %}<div class="alert alert-info">{{ info_message }}</div>{% endif %}
+{% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+<form hx-post="{{ url_for('login_submit') }}" hx-target="#signin-view-content" hx-swap="innerHTML">
+  <label for="username">Username or email
+    <input type="text" id="username" name="username" required autocomplete="username" value="{{ username or '' }}">
+  </label>
+  <label for="password">Password
+    <div class="password-field" x-data="{ show: false }">
+      <input :type="show ? 'text' : 'password'" id="password" name="password" required
+             autocomplete="current-password" value="{{ password or '' }}">
+      <button type="button" class="password-toggle" @click="show = !show"
+              :aria-label="show ? 'Hide password' : 'Show password'">
+        <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+      </button>
+    </div>
+  </label>
+  <button type="submit">Continue</button>
+</form>
+<div class="auth-links">
+  <button type="button" class="link-button" @click="authView = 'forgot'">Forgot password?</button>
+  {% if fk_sso(request) %}<a href="{{ url_for('signup_page') }}?product=tailorbird" class="link-button" hx-boost="false">Create account</a>
+  {% else %}<a href="{{ url_for('create_account_page') }}" class="link-button">Create account</a>{% endif %}
+</div>

@@ -1,0 +1,164 @@
+<tr id="app-row-{{ a.id }}">
+  <td>{{ (a.created_at | string)[:10] }}</td>
+  <td>{{ a.company or "-" }}</td>
+  <td>{{ a.role or "-" }}</td>
+  {#- What the pipeline judged about this job. Every field here was already
+      produced and paid for by the run; before 2026-09-02 it went into the
+      results email and was then discarded, so it could never be compared
+      against the real outcome recorded in this same row. -#}
+  <td class="wrap">
+    {% if a.fit_verdict %}
+      <span class="badge badge-{{ a.fit_verdict | replace(' ', '-') }}">{{ a.fit_verdict | title }}</span>
+    {% endif %}
+    {% if a.match_score_after is not none or a.match_score_before is not none %}
+      <div class="muted" style="margin-top: 0.3rem; font-size: 0.8rem;">
+        {% if a.match_score_after is not none %}ATS {{ a.match_score_after }}{% endif %}
+        {%- if a.match_score_after is not none and a.match_score_before is not none %} · {% endif -%}
+        {% if a.match_score_before is not none %}job fit {{ a.match_score_before }}{% endif %}
+      </div>
+    {% endif %}
+    {% if a.needs_review %}
+      <div style="margin-top: 0.3rem;"><span class="badge badge-alert">Review</span></div>
+    {% endif %}
+    {% if a.effort_used and a.effort_used != a.thinking_effort %}
+      <div class="muted" style="margin-top: 0.3rem; font-size: 0.78rem;">produced at {{ a.effort_used }} effort</div>
+    {% endif %}
+    {% if a.fit_rationale or a.missing_must_haves or a.pipeline_warnings %}
+      <details style="margin-top: 0.3rem;">
+        <summary class="link-button" style="cursor: pointer; display: inline; font-size: 0.8rem;">Detail</summary>
+        <div style="margin-top: 0.4rem; max-width: 340px; font-size: 0.8rem;">
+          {% if a.fit_rationale %}
+            <div style="white-space: pre-wrap; color: var(--color-body);">{{ a.fit_rationale }}</div>
+          {% endif %}
+          {% if a.missing_must_haves %}
+            <div style="margin-top: 0.4rem; color: var(--color-error);"><b>Unmet must-haves:</b> {{ a.missing_must_haves }}</div>
+          {% endif %}
+          {% if a.pipeline_warnings %}
+            <div class="muted" style="white-space: pre-wrap; margin-top: 0.4rem;">{{ a.pipeline_warnings }}</div>
+          {% endif %}
+        </div>
+      </details>
+    {% endif %}
+    {% if not a.fit_verdict and a.match_score_before is none %}<span class="muted">-</span>{% endif %}
+  </td>
+  <td>
+    <details>
+      <summary class="link-button" style="cursor: pointer; display: inline;">View</summary>
+      <div style="white-space: pre-wrap; margin-top: 0.5rem; max-width: 420px; max-height: 220px; overflow-y: auto; font-size: 0.85rem; color: var(--color-body);">{{ a.jd_text }}</div>
+    </details>
+    {% if a.jd_text %}
+      <a href="{{ url_for('account_application_jd', job_id=a.id) }}" class="link-button" style="display: block; margin-top: 0.3rem; font-size: 0.8rem;" hx-boost="false" download>Download</a>
+    {% endif %}
+  </td>
+  <td class="wrap">
+    {% if a.outcome == "succeeded" and a.resume_pdf_filename %}
+      <a href="{{ url_for('account_application_resume', job_id=a.id) }}" class="link-button" target="_blank">Download</a>
+    {% elif a.outcome == "failed" %}
+      <span class="badge badge-error">Failed</span>
+      {% if a.failure_reason %}
+        <details style="margin-top: 0.3rem;">
+          <summary class="link-button" style="cursor: pointer; display: inline; font-size: 0.8rem;">Why?</summary>
+          <div class="muted" style="white-space: pre-wrap; margin-top: 0.4rem; max-width: 340px; font-size: 0.8rem;">{{ a.failure_reason }}</div>
+        </details>
+      {% endif %}
+    {% elif a.outcome == "skipped" %}
+      <span class="badge badge-estimated">Skipped</span>
+      <div class="muted" style="margin-top: 0.3rem; font-size: 0.8rem;">Judged a poor fit before tailoring - never billed.</div>
+      {% if a.failure_reason %}
+        <details style="margin-top: 0.3rem;">
+          <summary class="link-button" style="cursor: pointer; display: inline; font-size: 0.8rem;">Why?</summary>
+          <div class="muted" style="white-space: pre-wrap; margin-top: 0.4rem; max-width: 340px; font-size: 0.8rem;">{{ a.failure_reason }}</div>
+        </details>
+      {% endif %}
+    {% elif a.outcome == "duplicate" %}
+      <span class="badge badge-estimated">Duplicate</span>
+      <div class="muted" style="margin-top: 0.3rem; font-size: 0.8rem;">Same job description as one already tailored - skipped, never billed.</div>
+    {% else %}
+      <span class="muted">Pending</span>
+    {% endif %}
+  </td>
+  <td class="wrap">
+    {% if a.outcome != "succeeded" %}
+      <span class="muted">-</span>
+    {% else %}
+      {% if a.cover_letter_text %}
+        <details>
+          <summary class="link-button" style="cursor: pointer; display: inline;">View</summary>
+          <div style="white-space: pre-wrap; margin-top: 0.5rem; max-width: 420px; max-height: 220px; overflow-y: auto; font-size: 0.85rem; color: var(--color-body);">{{ a.cover_letter_text }}</div>
+        </details>
+        <button type="button" class="link-button gen-btn" style="display: block; margin-top: 0.3rem; font-size: 0.8rem;"
+                hx-post="{{ url_for('account_application_cover_letter', job_id=a.id) }}"
+                hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this" hx-confirm="Regenerate? This bills your API key again ({{ cover_letter_cost_fmt }}).">
+          <span class="gen-idle">Regenerate</span><span class="gen-busy" role="status"><span class="gen-spinner" aria-hidden="true"></span>Writing...</span>
+        </button>
+      {% else %}
+        <button type="button" class="secondary gen-btn" style="font-size: 0.85rem; padding: 0.35rem 0.7rem;"
+                hx-post="{{ url_for('account_application_cover_letter', job_id=a.id) }}"
+                hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this">
+          <span class="gen-idle">Generate (~{{ cover_letter_cost_fmt }})</span><span class="gen-busy" role="status"><span class="gen-spinner" aria-hidden="true"></span>Writing your cover letter...</span>
+        </button>
+      {% endif %}
+      {% if cover_letter_error %}
+        <div class="alert alert-error" style="margin-top: 0.4rem; padding: 0.4rem 0.6rem; font-size: 0.8rem;">{{ cover_letter_error }}</div>
+      {% endif %}
+    {% endif %}
+  </td>
+  <td class="wrap">
+    {% if a.interview_prep_text %}
+      <details>
+        <summary class="link-button" style="cursor: pointer; display: inline;">View</summary>
+        <div class="muted" style="font-size: 0.75rem; margin-top: 0.4rem;">Generated: {{ interview_prep_costs[a.interview_prep_tier].label if a.interview_prep_tier in interview_prep_costs else a.interview_prep_tier }}</div>
+        <div style="white-space: pre-wrap; margin-top: 0.3rem; max-width: 420px; max-height: 220px; overflow-y: auto; font-size: 0.85rem; color: var(--color-body);">{{ a.interview_prep_text }}</div>
+      </details>
+      <select id="prep-tier-{{ a.id }}" name="tier" style="margin: 0.3rem 0 0; width: auto; font-size: 0.8rem;">
+        {% for tier, info in interview_prep_costs.items() %}
+          <option value="{{ tier }}" {% if tier == a.interview_prep_tier %}selected{% endif %}>{{ info.label }} - ~{{ info.cost_fmt }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="link-button gen-btn" style="display: block; margin-top: 0.2rem; font-size: 0.8rem;"
+              hx-post="{{ url_for('account_application_interview_prep', job_id=a.id) }}"
+              hx-include="#prep-tier-{{ a.id }}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this"
+              hx-confirm="Regenerate? This bills your API key again.">
+        <span class="gen-idle">Regenerate</span><span class="gen-busy" role="status"><span class="gen-spinner" aria-hidden="true"></span>Generating, can take up to a minute...</span>
+      </button>
+    {% elif a.application_status == "interview" %}
+      <select id="prep-tier-{{ a.id }}" name="tier" style="margin: 0; width: auto; font-size: 0.8rem;">
+        {% for tier, info in interview_prep_costs.items() %}
+          <option value="{{ tier }}">{{ info.label }} - ~{{ info.cost_fmt }}</option>
+        {% endfor %}
+      </select>
+      <button type="button" class="secondary gen-btn" style="display: block; margin-top: 0.3rem; font-size: 0.85rem; padding: 0.35rem 0.7rem;"
+              hx-post="{{ url_for('account_application_interview_prep', job_id=a.id) }}"
+              hx-include="#prep-tier-{{ a.id }}" hx-target="closest tr" hx-swap="outerHTML" hx-disabled-elt="this">
+        <span class="gen-idle">Generate</span><span class="gen-busy" role="status"><span class="gen-spinner" aria-hidden="true"></span>Generating, can take up to a minute...</span>
+      </button>
+      {% if interview_prep_error %}
+        <div class="alert alert-error" style="margin-top: 0.4rem; padding: 0.4rem 0.6rem; font-size: 0.8rem;">{{ interview_prep_error }}</div>
+      {% endif %}
+    {% else %}
+      <span class="muted">-</span>
+    {% endif %}
+  </td>
+  <td>
+    <div class="status-cell">
+      <select class="status-select status-{{ a.application_status }}"
+              hx-post="{{ url_for('account_application_status', job_id=a.id) }}"
+              hx-trigger="change" hx-target="closest tr" hx-swap="outerHTML"
+              name="status">
+        <option value="not_applied" {% if a.application_status == "not_applied" %}selected{% endif %}>Not yet applied</option>
+        <option value="applied" {% if a.application_status == "applied" %}selected{% endif %}>Applied</option>
+        <option value="interview" {% if a.application_status == "interview" %}selected{% endif %}>Interview</option>
+        <option value="offer" {% if a.application_status == "offer" %}selected{% endif %}>Offer</option>
+        <option value="rejected" {% if a.application_status == "rejected" %}selected{% endif %}>Rejected</option>
+        <option value="withdrawn" {% if a.application_status == "withdrawn" %}selected{% endif %}>Withdrawn</option>
+      </select>
+      <button type="button" class="row-delete-btn" title="Delete from tracker"
+              aria-label="Delete this job from your tracker"
+              hx-post="{{ url_for('account_application_delete', job_id=a.id) }}"
+              hx-target="closest tr" hx-swap="outerHTML"
+              hx-confirm="Delete this job from your tracker? It stays in Recently deleted for 7 days, then it's removed for good. If it is also in Flockara, it is archived there; restoring it here reopens it.">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+      </button>
+    </div>
+  </td>
+</tr>

@@ -1,0 +1,15 @@
+<p class="muted" style="margin-top: 0;">Paste the request ID you were shown after sending a batch.</p>
+<label style="margin-top: 0;">Request ID
+  <input type="text" id="modal-status-request-id" name="request_id" placeholder="Request ID"
+         hx-get="{{ url_for('status_lookup') }}" hx-trigger="keyup changed delay:400ms, keyup[key=='Enter']"
+         hx-target="#modal-status-result" hx-swap="innerHTML"
+         hx-on::after-request="if (event.detail.requestConfig.triggeringEvent?.key === 'Enter') this.value = ''">
+</label>
+<button type="button" hx-get="{{ url_for('status_lookup') }}" hx-include="#modal-status-request-id"
+        hx-target="#modal-status-result" hx-swap="innerHTML"
+        hx-on::after-request="document.getElementById('modal-status-request-id').value = ''">
+  Continue
+</button>
+<div id="modal-status-result">
+  <p class="muted" style="margin-top: 0.75rem;">Enter your request ID above, then press Enter or click Continue.</p>
+</div>

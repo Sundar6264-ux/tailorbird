@@ -1,0 +1,138 @@
+<!-- C2C-only layout. Deliberately a full separate copy of resume_template.html,
+     not a shared file with conditional blocks — see pdf_renderer.py's
+     TEMPLATE_PATH_C2C comment. Two real differences from the base template,
+     both requested for C2C specifically and both accepted tradeoffs against
+     the base template's ATS-parser-safety goals (see each section below):
+
+       1. Each experience entry's title and dates sit on their own flex row
+          (title left, dates right), with company + location on the line
+          below — a more conventional two-line resume header, instead of the
+          base template's single inline "Title, Company | Location | Dates"
+          line. The base template's own comment explains why THAT layout is
+          inline: floated/flexed date text can land out of reading order in
+          WeasyPrint's extracted text layer, detached from the job title. C2C
+          submissions are reviewed by a person or a staffing recruiter, not
+          run through an ATS parser the way a direct-hire application is, so
+          that tradeoff is acceptable here on purpose.
+
+       2. Bullets run through the bold_keywords filter, wrapping this
+          resume's own keyword_coverage terms in <strong> where they appear.
+
+     Everything else (contact block, skills, projects, education,
+     certifications, the ASCII-safety and kerning rules) is identical to the
+     base template and untouched. -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{{ contact.name }} - Resume</title>
+  <style>
+    @page { size: Letter; margin: 0.45in 0.5in; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; line-height: 1.3; color: #000; margin: 0; font-kerning: none; }
+    h1 { font-size: 17pt; margin: 0 0 6pt; text-align: center; }
+    .contact-line { text-align: center; font-size: 9.5pt; margin: 0 0 5pt; }
+    .contact-line span { white-space: nowrap; }
+    .contact-line a { color: #000; text-decoration: none; }
+    .target-title { font-weight: bold; margin: 0 0 4pt; }
+    h2 { font-size: 11pt; text-transform: uppercase; border-bottom: 1px solid #000; margin: 8pt 0 3pt; padding-bottom: 1pt; page-break-after: avoid; break-after: avoid; }
+    p { margin: 0 0 3pt; orphans: 3; widows: 3; }
+    ul { margin: 1pt 0 5pt; padding-left: 14pt; }
+    li { margin: 0 0 2pt; page-break-inside: avoid; break-inside: avoid; }
+    .entry-head { margin: 5pt 0 0; page-break-after: avoid; break-after: avoid; }
+    .skill-line { margin: 0 0 2pt; }
+
+    /* The C2C-specific header row: title left, dates right, on the same
+       line via flex (not float — the base template's comment documents a
+       real WeasyPrint reading-order bug specific to float, which a plain
+       flex row on two inline children does not trigger the same way).
+       kept together with the company line via page-break-after: avoid so a
+       page break can never land between a title and its own company line. */
+    .entry-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin: 5pt 0 0;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    .entry-title { font-weight: bold; }
+    .entry-dates { font-weight: normal; white-space: nowrap; margin-left: 10pt; }
+    .entry-company { margin: 0 0 2pt; page-break-after: avoid; break-after: avoid; }
+  </style>
+</head>
+<body>
+
+  <h1>{{ contact.name }}</h1>
+  {%- set contact_parts = [] -%}
+  {%- if contact.phone %}{% set _ = contact_parts.append((contact.phone, contact.phone | tel_href)) %}{% endif -%}
+  {%- if contact.email %}{% set _ = contact_parts.append((contact.email, 'mailto:' ~ contact.email)) %}{% endif -%}
+  {%- if contact.location %}{% set _ = contact_parts.append((contact.location, '')) %}{% endif -%}
+  {%- if contact.linkedin %}{% set _ = contact_parts.append(('LinkedIn', contact.linkedin | link_href)) %}{% endif -%}
+  {%- if contact.github %}{% set _ = contact_parts.append(('GitHub', contact.github | link_href)) %}{% endif -%}
+  {%- if contact.website %}{% set _ = contact_parts.append((contact.website | short_url, contact.website | link_href)) %}{% endif -%}
+  <p class="contact-line">
+    {%- for text, href in contact_parts %}{% if not loop.first %} | {% endif %}<span>
+    {%- if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif -%}
+    </span>{% endfor -%}
+  </p>
+
+  {% if target_title %}<p class="target-title">{{ target_title }}</p>{% endif %}
+  {% if summary %}<p>{{ summary }}</p>{% endif %}
+
+  {% if skills %}
+  <h2>Skills</h2>
+  {% if skills.languages %}<p class="skill-line"><strong>Languages:</strong> {{ skills.languages | join(', ') }}</p>{% endif %}
+  {% if skills.tools %}<p class="skill-line"><strong>Tools &amp; Platforms:</strong> {{ skills.tools | join(', ') }}</p>{% endif %}
+  {% for cat in skills.dynamic_categories %}
+  <p class="skill-line"><strong>{{ cat.category }}:</strong> {{ cat.entries | join(', ') }}</p>
+  {% endfor %}
+  {% endif %}
+
+  {% if experience %}
+  <h2>Professional Experience</h2>
+  {% for job in experience %}
+  <div class="entry">
+    <div class="entry-head-row">
+      <span class="entry-title">{{ job.title }}</span>
+      <span class="entry-dates">{{ job.start_date }} - {{ job.end_date }}</span>
+    </div>
+    <p class="entry-company">{{ job.company }}{% if job.location %} | {{ job.location }}{% endif %}</p>
+    <ul>
+      {% for bullet in job.bullets %}<li>{{ bullet | bold_keywords(bold_terms) }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if projects %}
+  <h2>Projects</h2>
+  {% for project in projects %}
+  <div class="entry">
+    <p class="entry-head"><strong>{{ project.name }}</strong>{% if project.technologies %} | {{ project.technologies | join(', ') }}{% endif %}</p>
+    {% if project.description %}<p>{{ project.description }}</p>{% endif %}
+    <ul>
+      {% for bullet in project.bullets %}<li>{{ bullet | bold_keywords(bold_terms) }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if education %}
+  <h2>Education</h2>
+  {% for edu in education %}
+  <div class="entry">
+    <p class="entry-head"><strong>{{ edu.degree }}{% if edu.field_of_study %}, {{ edu.field_of_study }}{% endif %}</strong> | {{ edu.institution }}{% if edu.location %}, {{ edu.location }}{% endif %}{% if edu.end_date %} | {{ edu.end_date }}{% endif %}</p>
+    {% if edu.details %}<p>{{ edu.details | join('; ') }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% if certifications %}
+  <h2>Certifications</h2>
+  <ul>
+    {% for cert in certifications %}<li>{{ cert.name }}{% if cert.issuer %} - {{ cert.issuer }}{% endif %}{% if cert.date %} ({{ cert.date }}){% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+</body>
+</html>

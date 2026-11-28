@@ -1,0 +1,14 @@
+{% if entry %}
+<div class="faq-back">
+  <button type="button" class="link-button" hx-get="{{ url_for('help_topics') }}?category={{ entry.category | urlencode }}"
+          hx-target="#faq-widget-result" hx-swap="innerHTML">← Back</button>
+</div>
+<div class="alert alert-info" style="margin-top: 0.5rem;">{{ entry.answer }}</div>
+{% else %}
+<div class="alert alert-warning" style="margin-top: 0.5rem;">
+  That topic wasn't found. Try
+  <button type="button" class="link-button" hx-get="{{ url_for('help_topics') }}"
+          hx-target="#faq-widget-result" hx-swap="innerHTML">Browse topics</button>
+  again.
+</div>
+{% endif %}

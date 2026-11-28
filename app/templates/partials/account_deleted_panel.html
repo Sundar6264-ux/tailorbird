@@ -1,0 +1,53 @@
+{#- Recently deleted jobs: the 7-day window before app/worker.py's
+    purge_deleted_jobs cron removes the row and its PDF for good. The wrapper
+    div always renders (even empty) so the delete route can refresh it
+    out-of-band; the card inside only shows when there's something in it. -#}
+<div id="account-deleted-panel"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if deleted_applications %}
+    <div class="card" style="margin-top: 1rem;">
+      <details>
+        <summary style="cursor: pointer; font-weight: 600;">
+          Recently deleted ({{ deleted_applications | length }})
+        </summary>
+        <p class="muted" style="margin: 0.6rem 0 0.8rem;">
+          Kept for 7 days from deletion, then removed permanently along with the
+          tailored PDF. Restore anything you want back in the tracker.
+        </p>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr><th>Deleted</th><th>Company</th><th>Role</th><th>Result</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for d in deleted_applications %}
+                <tr>
+                  <td>{{ (d.deleted_at | string)[:10] }}</td>
+                  <td>{{ d.company or "-" }}</td>
+                  <td>{{ d.role or "-" }}</td>
+                  <td>
+                    {%- set labels = {"succeeded": "Tailored", "failed": "Failed", "duplicate": "Duplicate", "skipped": "Skipped", "pending": "Pending"} -%}
+                    {{ labels.get(d.outcome, d.outcome or "-") }}
+                  </td>
+                  <td style="white-space: nowrap;">
+                    <button type="button" class="secondary" style="margin: 0; font-size: 0.8rem; padding: 0.3rem 0.6rem;"
+                            hx-post="{{ url_for('account_application_restore', job_id=d.id) }}"
+                            hx-target="#account-applications" hx-swap="outerHTML" hx-include="#app-filters">
+                      Restore
+                    </button>
+                    <button type="button" class="link-button"
+                            style="margin-left: 0.5rem; font-size: 0.8rem; color: var(--color-error);"
+                            hx-post="{{ url_for('account_application_delete_now', job_id=d.id) }}"
+                            hx-target="#account-applications" hx-swap="outerHTML" hx-include="#app-filters"
+                            hx-confirm="Permanently delete this job and its tailored PDF now? This cannot be undone.">
+                      Delete permanently
+                    </button>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  {% endif %}
+</div>

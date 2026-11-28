@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/admin_nav.html" import admin_nav with context %}
+{% block title %}Pending account requests - Tailorbird{% endblock %}
+{% block pageclass %}page-wide{% endblock %}
+{% block content %}
+{{ admin_nav("Pending account requests.", current="requests") }}
+
+  <div class="card reveal">
+    {% if not pending %}
+      <p class="muted" style="margin-top: 0;">No pending requests.</p>
+    {% else %}
+      {% for req in pending %}
+        <div class="job-row">
+          <p style="margin: 0 0 0.4rem;"><strong>{{ req.label }}</strong> <span class="muted">({{ req.username }})</span></p>
+          <p class="muted" style="margin: 0 0 0.4rem;">{{ req.email }} · requested {{ req.requested_at }}</p>
+          <p class="muted" style="margin: 0 0 0.75rem;">Resume: {{ req.resume_filename or "none attached" }}</p>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            <a href="{{ url_for('admin_request_detail', request_id=req.id) }}" class="btn-nav">Review and approve</a>
+            {#- Reject straight from the list, so a spam or duplicate request can be
+                cleared (and the pending-requests badge brought down) in one click,
+                without opening the detail page just to dismiss it. -#}
+            <form method="post" action="{{ url_for('admin_request_reject', request_id=req.id) }}"
+                  style="display: inline;"
+                  onsubmit="return confirm('Reject the request from {{ req.username }}? They are emailed that it was not approved.');">
+              <button type="submit" class="secondary">Reject</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+{% endblock %}

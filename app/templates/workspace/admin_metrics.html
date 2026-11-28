@@ -1,0 +1,28 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Workspace metrics{% endblock %}
+{% macro pct(v) %}{% if v is none %}no data{% else %}{{ (v * 100) | round(1) }}%{% endif %}{% endmacro %}
+{% block body %}
+  <h1 class="fk-h1">Workspace metrics</h1>
+  <p class="fk-lede" style="margin-top: 12px;">Last {{ m.window_hours }} hours. Counts and durations only; nothing here contains anyone's content.</p>
+  <section class="fk-card" style="margin-top: 20px;" aria-labelledby="mx-alerts">
+    <h2 class="fk-h3" id="mx-alerts">Alerts</h2>
+    {% for a in alerts %}<div class="fk-alert fk-alert--error" role="alert"><b>{{ a.code | replace('_', ' ') }}</b> ({{ a.severity }}): {{ a.message }}</div>{% else %}<p class="fk-hint">Nothing needs attention.</p>{% endfor %}
+  </section>
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="mx-num">
+    <h2 class="fk-h3" id="mx-num">Numbers</h2>
+    <dl class="ws-dl">
+      <dt>Sign ins (ok, failed)</dt><dd>{{ m.logins.success }}, {{ m.logins.failure }}</dd>
+      <dt>Account links (ok, failed, conflicts)</dt><dd>{{ m.account_links.success }}, {{ m.account_links.failed }}, {{ m.account_links.conflicts }}</dd>
+      <dt>Waiting for tailoring</dt><dd>{{ m.queue.waiting_now }}, oldest {{ m.queue.oldest_wait_minutes }} min</dd>
+      <dt>Tailoring (ok, failed)</dt><dd>{{ m.tailoring.succeeded }}, {{ m.tailoring.failed }}, failure rate {{ pct(m.tailoring.failure_rate) }}, average {{ m.tailoring.avg_seconds if m.tailoring.avg_seconds is not none else 'no data' }} s</dd>
+      <dt>Resume validation failures</dt><dd>{{ m.tailoring.resume_validation_failures }}</dd>
+      <dt>Answers needed rate</dt><dd>{{ pct(m.answers_needed_rate) }}</dd>
+      <dt>Review completion rate</dt><dd>{{ pct(m.review_completion_rate) }}</dd>
+      <dt>Submissions</dt><dd>{{ m.submissions.attempts }} attempts, unknown result {{ pct(m.submissions.uncertain_rate) }}, external completion {{ pct(m.submissions.external_completion_rate) }}</dd>
+      <dt>Extension</dt><dd>{{ m.extension.sessions }} sessions, {{ m.extension.fill_runs }} fills, {{ m.extension.fields_filled }} fields filled, {{ m.extension.fields_to_check }} left to check</dd>
+      <dt>Extension permission denial</dt><dd>{{ m.extension.permission_denied }} denied, {{ m.extension.permission_granted }} granted, {{ m.extension.permission_revoked }} revoked ({{ pct(m.extension.denial_rate) }})</dd>
+      <dt>Field match confidence</dt><dd>high {{ m.extension.match_confidence.high }}, medium {{ m.extension.match_confidence.medium }}, low {{ m.extension.match_confidence.low }}</dd>
+      {% for p, d in m.submissions.by_provider.items() %}<dt>{{ p | capitalize }}</dt><dd>{{ d.success }} ok, {{ d.failed }} failed, {{ d.uncertain }} unclear</dd>{% endfor %}
+    </dl>
+  </section>
+{% endblock %}

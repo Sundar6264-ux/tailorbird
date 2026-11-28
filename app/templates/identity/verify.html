@@ -1,0 +1,13 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Confirm your email{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Confirm your email</h1>
+  <div class="fk-form-card" style="margin-top: 24px;">
+    <form class="fk-form" method="post" action="{{ url_for('verify_page') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <p style="margin: 0;">Press the button to confirm this email address for your Flockara account.</p>
+      <div><button type="submit" class="fk-btn fk-btn--primary">Confirm email</button></div>
+    </form>
+  </div>
+{% endblock %}

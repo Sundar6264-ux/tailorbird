@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}Terms of Service | Flockara{% endblock %}
+{% block brand_app %}flockara{% endblock %}
+{% block meta %}
+  <meta name="description" content="The terms for using Flockara, Tailorbird and Job Portal.">
+  <link rel="canonical" href="https://flockara.com/terms">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flockara">
+  <meta property="og:title" content="Terms of Service | Flockara">
+  <meta property="og:url" content="https://flockara.com/terms">
+  <meta property="og:image" content="https://flockara.com/static/og/flockara-og.png">
+  <meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block faq_heading %}Ask about Flockara{% endblock %}
+{% block faq_placeholder %}Ask anything about Tailorbird or Job Portal, or browse topics above.{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% block content %}
+  <a class="fk-skip" href="#main">Skip to content</a>
+  {% call header("flockara", url_for('portal'), [(url_for('login_page'), "Tailorbird"), ("https://jobs.flockara.com", "Job Portal")]) %}
+    <a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('portal') }}#apps" data-nav-back><span>Explore<span class="fk-md"> the</span> apps</span></a>
+  {% endcall %}
+  <main id="main" class="fk-wrap fk-prose">
+    <h1 class="fk-h1">Terms of Service</h1>
+    <p class="fk-lede" style="margin-top: 8px;">Covers every app under flockara.com.</p>
+
+    <p class="fk-meta">Last updated 2026-09-05.</p>
+
+    <h2>Using Flockara's apps</h2>
+    <p>
+      Flockara is the umbrella for Soma Sundar's personal apps, currently <b>Tailorbird</b> (AI
+      resume tailoring) and <b>Job Portal</b> (job listing search). By signing in and using either
+      one, you agree to these terms. Accounts on Tailorbird are created by self-service request and
+      admin approval, or set up directly by an admin; accounts on Job Portal are admin-provisioned
+      only. Either way, you're responsible for keeping your own login and any saved API key secure.
+    </p>
+
+    <h2>Your content</h2>
+    <p>
+      You're responsible for what you upload or paste into either app, resume content and any
+      job descriptions. Don't submit anything you don't have the right to use, or anything
+      illegal, abusive, or intended to harm the service or other accounts. Each app only uses this
+      content to do the one thing it's for, see the
+      <a href="{{ url_for('privacy_page') }}">Privacy Policy</a> for exactly what's collected and
+      who else sees it.
+    </p>
+
+    <h2>Review before you send (Tailorbird)</h2>
+    <p>
+      Tailored output is AI-generated. Claude is instructed to work only from what's actually in
+      your resume, never to invent experience, but AI output can still be wrong or need
+      adjustment. Always review a tailored resume yourself before sending it to an employer -
+      Tailorbird doesn't take responsibility for what you choose to submit downstream.
+    </p>
+
+    <h2>Listing accuracy (Job Portal)</h2>
+    <p>
+      Job Portal surfaces postings collected from public company career-site listings as-is. It
+      doesn't guarantee a listing is still open, accurate, or unchanged since it was collected -
+      always verify directly with the employer before applying.
+    </p>
+
+    <h2>Billing</h2>
+    <p>
+      Neither app charges anything itself. If you use your own Anthropic API key with Tailorbird,
+      usage is billed by Anthropic directly to your own account, at Anthropic's own published
+      rates, the app's Billing tab shows real cost figures (clearly labeled estimated or actual)
+      so you can track that spend. Job Portal has no billing at all, it makes no paid API calls.
+    </p>
+
+    <h2>No warranty</h2>
+    <p>
+      Both apps are provided as-is, without warranty of any kind, including that they'll be
+      available at all times, free of bugs, or produce a perfect result. Tailorbird depends on
+      Anthropic's API, Google Drive, and an SMTP provider for email delivery; Job Portal depends
+      on the public job-board endpoints it reads from. Both are outside Flockara's control.
+    </p>
+
+    <h2>Accounts and termination</h2>
+    <p>
+      An admin may suspend or remove an account for misuse, abuse, or at their discretion. You can
+      ask to have your account and its data removed at any time, see the
+      <a href="{{ url_for('privacy_page') }}">Privacy Policy</a> for how.
+    </p>
+
+    <h2>Changes to these terms</h2>
+    <p>
+      These terms may be updated as the apps change. Continuing to use either one after an update
+      means you accept the current version.
+    </p>
+
+    <h2>Questions</h2>
+    <p>
+      Built by Soma Sundar · <a href="mailto:soma.mamilla@flockara.com">soma.mamilla@flockara.com</a> · <a href="https://somasundar.dev" target="_blank" rel="noopener">somasundar.dev</a>
+    </p>
+    </main>
+  {{ footer("flockara") }}
+{% endblock %}

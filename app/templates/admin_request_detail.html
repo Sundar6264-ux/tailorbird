@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/admin_nav.html" import admin_nav with context %}
+{% block title %}Review request - Tailorbird{% endblock %}
+{% block pageclass %}page-wide{% endblock %}
+{% block content %}
+{{ admin_nav("Review account request.", parent="requests") }}
+
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+  <div class="card reveal">
+    <p style="margin-top: 0;"><strong>{{ req.label }}</strong> <span class="muted">({{ req.username }})</span></p>
+    <p class="muted">{{ req.email }} · requested {{ req.requested_at }}</p>
+    {% if req.resume_filename %}
+      <p><a href="{{ url_for('admin_request_resume', request_id=req.id) }}" target="_blank">View attached resume ({{ req.resume_filename }})</a></p>
+      <form method="post" action="{{ url_for('admin_request_auto_fill', request_id=req.id) }}">
+        <label for="auto_fill_api_key" style="font-weight: 400;">Your own API key (optional)
+          <div class="password-field" x-data="{ show: false }">
+            <input :type="show ? 'text' : 'password'" id="auto_fill_api_key" name="api_key" placeholder="Leave blank to bill the server's key" autocomplete="off">
+            <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide key' : 'Show key'">
+              <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            </button>
+          </div>
+        </label>
+        <button type="submit" class="secondary">Auto-fill from resume</button>
+      </form>
+      <p class="muted" style="margin-bottom: 0;">
+        Uses Claude to read the attached file and fill in the JSON below - a small API cost per click,
+        billed to whichever key you use above. Always review the result for accuracy before approving.
+      </p>
+    {% else %}
+      <p class="muted">No resume attached - build the structured resume below by hand.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top: 0;">Approve</h4>
+    <form method="post" action="{{ url_for('admin_request_approve', request_id=req.id) }}">
+      <label for="resume_slug">Resume/account slug
+        <input type="text" id="resume_slug" name="resume_slug" required value="{{ suggested_slug }}">
+      </label>
+      <label for="resume_json">Resume JSON
+        <textarea id="resume_json" name="resume_json" rows="20" style="font-family: monospace; font-size: 0.85rem;">{{ skeleton_json }}</textarea>
+      </label>
+      <button type="submit">Approve and create account</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top: 0;">Reject</h4>
+    <form method="post" action="{{ url_for('admin_request_reject', request_id=req.id) }}">
+      <label for="note">Note (optional, not sent to them automatically)
+        <input type="text" id="note" name="note">
+      </label>
+      <button type="submit" class="secondary">Reject this request</button>
+    </form>
+  </div>
+{% endblock %}

@@ -1,0 +1,13 @@
+<div class="card" id="run-summary-box"{% if oob %} hx-swap-oob="true"{% endif %} style="margin-top: 1rem;">
+  <p style="margin: 0 0 0.35rem;"><strong>Resume:</strong> {{ active_resume_name }}
+    {% if not p.jobs_is_placeholder %}
+    &nbsp;&middot;&nbsp; <strong>{{ p.jobs_n }}</strong> job{{ "" if p.jobs_n == 1 else "s" }}
+    {% endif %}
+    &nbsp;&middot;&nbsp; <span x-text="processingMode === 'batch' ? 'Batch' : 'Instant'"></span> processing</p>
+  <p class="muted" style="margin: 0;">
+    Fit floor {{ p.floor }} &middot; {{ 'before and after score' if p.rescore else 'before score only' }} &middot;
+    {% if p.c2c_enabled %}C2C {{ p.c2c_pages }} page(s){% else %}{{ p.page_mode }} page(s){% endif %} &middot;
+    {{ p.effort }} effort{% if p.smart_effort %} (smart){% endif %}{% if p.skip_poor_fit %} &middot; skip poor-fit jobs{% endif %}{% if p.allow_duplicates %} &middot; duplicates allowed{% endif %}
+    &middot; ~{{ p.cost_current }} estimated{% if p.fit_check_max %}, plus up to ~{{ p.fit_check_max }} for job fit checks{% endif %}
+  </p>
+</div>

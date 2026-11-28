@@ -1,0 +1,16 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}Reset password{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Reset your password</h1>
+  <p class="fk-lede" style="margin-top: 12px;">This resets your Flockara password. Tailorbird and Job Portal logins that you use directly are reset in those apps.</p>
+  <div class="fk-form-card" style="margin-top: 24px;">
+    <form class="fk-form" method="post" action="{{ url_for('forgot_page') }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="fk-field">
+        <label for="fg-email">Email</label>
+        <input class="fk-input" id="fg-email" name="email" type="email" autocomplete="email" required>
+      </div>
+      <div><button type="submit" class="fk-btn fk-btn--primary">Send reset link</button></div>
+    </form>
+  </div>
+{% endblock %}

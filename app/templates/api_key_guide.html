@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailorbird API key guide</title>
+<style>
+  :root {
+    --bg: #12151C;
+    --surface: #1B2029;
+    --surface-2: #232935;
+    --border: #323A48;
+    --ink: #EDF0F5;
+    --body: #C0C8D4;
+    --muted: #8A93A3;
+    --primary: #6B9BFF;
+    --primary-tint: #1E2A47;
+    --warn-bg: #362B12;
+    --warn-border: #5C4A20;
+    --warn: #E4BF6C;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.9rem; margin: 0 0 0.35rem; letter-spacing: -0.01em; }
+  .lede { color: var(--muted); margin: 0 0 2rem; }
+  h2 {
+    font-size: 1.2rem;
+    margin: 2.4rem 0 0.6rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+  }
+  h2:first-of-type { border-top: none; padding-top: 0; }
+  h3 { font-size: 1rem; margin: 1.4rem 0 0.4rem; }
+  p { margin: 0.6rem 0; color: var(--body); }
+  ol, ul { color: var(--body); padding-left: 1.4rem; }
+  li { margin: 0.4rem 0; }
+  a { color: var(--primary); }
+  code {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.9em;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: var(--primary-tint);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+  }
+  .note {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn);
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin: 1rem 0;
+    font-size: 0.95rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    margin: 1rem 0;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .muted { color: var(--muted); }
+  footer { margin-top: 3rem; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); padding-top: 1.25rem; }
+  @media print {
+    body { background: #fff; color: #111; }
+    a { color: #1a4fd6; }
+    .wrap { max-width: none; padding: 0; }
+    h2, h2:first-of-type { border-color: #ccc; }
+    .card, .note { border-color: #ccc; background: #f6f6f6; color: #111; }
+    code { background: #eee; border-color: #ccc; }
+    .step-num { background: #e6ecff; color: #1a4fd6; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Getting and using your API key</h1>
+  <p class="lede">A full walk-through: what an API key is, how to create one at Anthropic, how to add it to Tailorbird, and how billing works. Save or print this page for later.</p>
+
+  <h2>What an API key is, and why Tailorbird asks for yours</h2>
+  <p>
+    Tailorbird runs on Claude, Anthropic's AI. Every real action costs a small amount:
+    tailoring a resume, scoring the fit, auto-filling a resume from an upload, and generating
+    a cover letter or interview prep are all paid calls to Anthropic.
+  </p>
+  <p>
+    Your API key is a private credential that tells Anthropic "bill these calls to my account".
+    You add it once, and from then on your runs are billed to you directly at Anthropic's own
+    rates. Tailorbird adds no markup and takes no subscription fee.
+  </p>
+  <div class="note">
+    On a standard account there is no shared or free key. You need to add your own key before
+    you can submit a run, auto-fill a resume, or generate a cover letter or interview prep.
+  </div>
+
+  <h2>Step 1: Create an Anthropic account</h2>
+  <ol>
+    <li>Go to <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>.</li>
+    <li>Sign up with your email address (or a Google account) and verify your email.</li>
+    <li>You will land in the Anthropic Console. This is separate from Tailorbird and from the Claude chat app.</li>
+  </ol>
+
+  <h2>Step 2: Add billing or buy credits</h2>
+  <p>
+    A brand-new key will not work until your Anthropic account has a payment method or a prepaid
+    credit balance. This is an Anthropic requirement, not a Tailorbird one.
+  </p>
+  <ol>
+    <li>In the Console, open <strong>Billing</strong> (sometimes shown as "Plans &amp; Billing").</li>
+    <li>Add a card, then either turn on auto-reload or buy a starter amount such as 5 or 10 US dollars.</li>
+    <li>Optionally set a monthly spend limit under <strong>Billing &gt; Usage limits</strong> if you want a hard cap.</li>
+  </ol>
+  <p class="muted">
+    For scale: a typical Tailorbird tailoring run costs a few cents per job, and a cover letter
+    or interview prep is well under a cent to a few cents. A small top-up lasts a long time.
+  </p>
+
+  <h2>Step 3: Generate the API key</h2>
+  <ol>
+    <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com/settings/keys</a>.</li>
+    <li>Click <strong>Create Key</strong>.</li>
+    <li>Give it a name you will recognise later, for example <code>Tailorbird</code>. Leave the workspace as Default unless you have a reason to change it.</li>
+    <li>Copy the key straight away. It starts with <code>sk-ant-</code> and is a long string.</li>
+  </ol>
+  <div class="note">
+    Anthropic shows the full key only once. If you close the dialog without copying it, you
+    cannot see it again: delete that key and create a new one. Treat the key like a password.
+    Never paste it into a chat, an email, a screenshot, or source code.
+  </div>
+
+  <h2>Step 4: Save the key in Tailorbird</h2>
+  <ol>
+    <li>In Tailorbird, open the <strong>API Key</strong> tab on your dashboard.</li>
+    <li>Paste the key into <strong>Your Anthropic API key</strong>.</li>
+    <li>
+      Choose a <strong>passphrase</strong> in <strong>Passphrase to encrypt it under</strong>.
+      This is <em>not</em> your Tailorbird account password. It can be any phrase you will
+      remember. Tailorbird uses it to encrypt the key and never stores the raw key itself.
+    </li>
+    <li>Click <strong>Save key</strong>. You should see "Key saved, encrypted under your passphrase".</li>
+  </ol>
+  <div class="note">
+    Write the passphrase down somewhere safe. If you forget it there is no recovery: you would
+    need to save the key again with a new passphrase, or create a fresh key at Anthropic.
+  </div>
+
+  <h2>Step 5: Unlock the key for your session</h2>
+  <p>
+    Because the key is stored encrypted, every time you sign in it shows as <strong>locked</strong>.
+  </p>
+  <ol>
+    <li>In the API Key tab, type the same passphrase into the <strong>Unlock</strong> box and submit.</li>
+    <li>It then shows "Unlocked (ends in the last 4 characters), ready to use".</li>
+    <li>
+      It stays unlocked for the rest of that browser session. Sessions use a sliding 5-hour
+      inactivity timeout, so as long as you are active it keeps extending.
+    </li>
+  </ol>
+
+  <h2>What gets billed to your key</h2>
+  <table>
+    <tr><th>Action</th><th>Uses your key</th></tr>
+    <tr><td>Submitting a tailoring run from the main app (tailoring plus fit scoring)</td><td>Yes</td></tr>
+    <tr><td>"Auto-fill from resume" when adding or editing a saved resume</td><td>Yes</td></tr>
+    <tr><td>Generating a cover letter from the Applications tracker</td><td>Yes, always (no fallback, even for admin accounts)</td></tr>
+    <tr><td>Generating interview prep from the Applications tracker</td><td>Yes, always (no fallback, even for admin accounts)</td></tr>
+    <tr><td>Browsing the dashboard, editing your profile, using the help assistant</td><td>No, these are free</td></tr>
+  </table>
+  <p>
+    Every charge shows up on the <strong>Billing</strong> tab with a real cost figure derived
+    from published rates. Anything shown before a run finishes is labelled as an estimate; it
+    is replaced with the real figure once the run completes.
+  </p>
+
+  <h2>Replacing or removing the key</h2>
+  <h3>Replace it</h3>
+  <p>
+    Paste the new key, enter a new passphrase, and, if a key is already saved, enter your
+    current passphrase as well, then click Save key.
+  </p>
+  <h3>Remove it</h3>
+  <p>
+    Click <strong>Forget this key</strong> (enter the current passphrase if it is locked).
+    After removing it, any dashboard action that costs money will not run until you add a key
+    again.
+  </p>
+
+  <h2>Security notes</h2>
+  <ul>
+    <li>The raw key is never written to disk and is never shown again after you save it. Only an encrypted blob and the last 4 characters are kept.</li>
+    <li>The unlocked key lives only inside your signed session for the length of that session.</li>
+    <li>Use a key dedicated to Tailorbird. If you ever need to, you can then revoke just that one key at Anthropic without affecting anything else.</li>
+    <li>Set a spend limit on your Anthropic account if you want a guaranteed ceiling on cost.</li>
+  </ul>
+
+  <h2>Troubleshooting</h2>
+  <table>
+    <tr><th>Symptom</th><th>What to do</th></tr>
+    <tr>
+      <td>"Wrong passphrase" when unlocking</td>
+      <td>The passphrase does not match the one used when the key was saved. If you have genuinely forgotten it, save the key again with a new passphrase.</td>
+    </tr>
+    <tr>
+      <td>Runs fail with an authentication or credit error</td>
+      <td>Check the key is still active at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com/settings/keys</a>, and that your Anthropic account has a payment method or a positive credit balance.</td>
+    </tr>
+    <tr>
+      <td>"The saved key is unprotected"</td>
+      <td>An older key was saved without a passphrase. Save it again with one.</td>
+    </tr>
+    <tr>
+      <td>The key shows as locked every visit</td>
+      <td>That is expected. Unlock it once per session with your passphrase.</td>
+    </tr>
+    <tr>
+      <td>You lost the key string itself</td>
+      <td>Anthropic only shows a key once. Delete it in the Console and create a new one, then save the new one in Tailorbird.</td>
+    </tr>
+  </table>
+
+  <footer>
+    Tailorbird. Questions this guide does not answer: use the "Still need help?" link in the
+    chat bubble, or email <a href="mailto:soma.mamilla@flockara.com">soma.mamilla@flockara.com</a>. Portfolio: <a href="https://somasundar.dev" target="_blank" rel="noopener">somasundar.dev</a>.
+  </footer>
+
+</div>
+</body>
+</html>

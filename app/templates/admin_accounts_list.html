@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/admin_nav.html" import admin_nav with context %}
+{% block title %}Manage accounts - Tailorbird{% endblock %}
+{% block pageclass %}page-wide{% endblock %}
+{% block content %}
+{{ admin_nav("Manage accounts.", current="accounts") }}
+
+  <div class="card reveal">
+    {% for acc in accounts %}
+      <div class="job-row">
+        <p style="margin: 0 0 0.4rem;">
+          <strong>{{ acc.label }}</strong> <span class="muted">({{ acc.username }})</span>
+          {% if acc.is_admin %}<span class="muted"> · admin</span>{% endif %}
+        </p>
+        <p class="muted" style="margin: 0 0 0.75rem;">{{ acc.email or "no email on file" }} · created {{ acc.created_at }}</p>
+        <a href="{{ url_for('admin_account_detail', slug=acc.slug) }}" class="btn-nav">Manage</a>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

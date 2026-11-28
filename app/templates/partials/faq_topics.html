@@ -1,0 +1,6 @@
+<div class="faq-chips">
+  {% for t in topics %}
+  <button type="button" class="faq-chip" hx-get="{{ url_for('help_topics') }}?category={{ t | urlencode }}"
+          hx-target="#faq-widget-result" hx-swap="innerHTML">{{ t }}</button>
+  {% endfor %}
+</div>

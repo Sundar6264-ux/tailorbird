@@ -1,0 +1,35 @@
+{% extends "identity/_shell.html" %}
+{% block page_title %}ATS authorizations{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">ATS authorizations</h1>
+  <p class="fk-lede" style="margin-top: 12px;">Direct submission needs the employer's own API key, given to you by that employer. A key works only for the employer it is stored for.</p>
+  {% if error %}<div class="fk-alert fk-alert--error" role="alert">{{ error }}</div>{% endif %}
+  <section class="fk-card" style="margin-top: 20px;" aria-labelledby="ats-list">
+    <h2 class="fk-h3" id="ats-list">Stored authorizations</h2>
+    {% for c in creds %}
+      <div class="fk-access-head" style="margin-top: 10px;">
+        <div><b>{{ c.provider | capitalize }}</b> , {{ c.employer_key }} <span class="fk-chip fk-chip--{{ 'mint' if c.status == 'active' else 'coral' }}">{{ c.status }}</span>{% if c.attested_form_complete %} <span class="fk-chip fk-chip--plain">Form attested complete</span>{% endif %}</div>
+        <form method="post" action="/admin/ats/{{ c.id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="fk-btn fk-btn--secondary fk-btn--sm" type="submit">Revoke</button></form>
+      </div>
+    {% else %}<p class="fk-hint">None yet. Every application finishes on the employer site.</p>{% endfor %}
+  </section>
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="ats-add">
+    <h2 class="fk-h3" id="ats-add">Add or rotate</h2>
+    <form class="fk-form" method="post" action="/admin/ats/add" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div class="fk-field"><label for="a-p">Provider</label><select class="fk-input" id="a-p" name="provider">{% for p in providers %}<option>{{ p }}</option>{% endfor %}</select></div>
+      <div class="fk-field"><label for="a-e">Employer key <span class="fk-hint">(Greenhouse board token, Lever site, Ashby organization)</span></label><input class="fk-input" id="a-e" name="employer_key" required></div>
+      <div class="fk-field"><label for="a-s">API key</label><input class="fk-input" id="a-s" name="secret" type="password" required></div>
+      <div class="fk-field"><label for="a-w">Webhook signing secret <span class="fk-hint">(optional)</span></label><input class="fk-input" id="a-w" name="webhook_secret" type="password"></div>
+      <label class="fk-choice"><input type="checkbox" name="attested" value="1"> <span>I confirmed with this employer that the application form has no custom questions beyond what Flockara shows (needed for Lever).</span></label>
+      <div><button class="fk-btn fk-btn--primary" type="submit">Save authorization</button></div>
+    </form>
+  </section>
+  <section class="fk-card" style="margin-top: 16px;" aria-labelledby="ats-caps">
+    <h2 class="fk-h3" id="ats-caps">What each adapter can do</h2>
+    {% for c in caps %}<h3 class="fk-h3" style="margin-top: 14px;">{{ c.provider | capitalize }}</h3>
+      <p class="fk-hint">Reads: {{ c.read | join(', ') or 'nothing' }}. Submits: {{ c.submit | join(', ') or 'not enabled' }}.</p>
+      <p class="fk-hint">Needs: {{ c.credential_requirements }}</p>
+      <ul class="fk-list">{% for k in c.known_limitations %}<li>{{ k }}</li>{% endfor %}</ul>{% endfor %}
+  </section>
+{% endblock %}

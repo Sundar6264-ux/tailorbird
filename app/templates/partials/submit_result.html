@@ -1,0 +1,13 @@
+{% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+{% else %}
+  <div class="alert alert-success">
+    {% if already_submitted %}Already sent{% else %}Sent{% endif %} - {{ job_count }} job(s) queued for {{ to_email }}. You don't need to keep this tab
+    open; the PDFs and a fit summary will land in that inbox when the run finishes.
+    {% if instant %}Running in instant mode - expect roughly {{ job_count }} × 30-60s, not a batch queue wait.{% endif %}
+  </div>
+  <div class="alert alert-info">
+    Your request ID: <b>{{ request_id }}</b> - save this if you want to check status later
+    (see "Check the status of a submitted request" on the sign-in screen). It isn't emailed to you.
+  </div>
+{% endif %}

@@ -1,0 +1,26 @@
+{% extends "workspace/_shell.html" %}
+{% block page_title %}Resumes{% endblock %}
+{% block body %}
+  <h1 class="fk-h1">Resumes</h1>
+  {% if not tb_active %}
+    <div class="fk-form-card ws-empty" style="margin-top: 20px;"><p><b>Tailorbird is not active on this account.</b></p><a class="fk-btn fk-btn--secondary" href="{{ url_for('access_page') }}">Product access</a></div>
+  {% elif not options %}
+    <div class="fk-form-card ws-empty" style="margin-top: 20px;"><p><b>No resumes yet.</b></p><p>Add your resume in Tailorbird.</p><a class="fk-btn fk-btn--primary" href="{{ url_for('sso_tailorbird') }}">Open Tailorbird</a></div>
+  {% else %}
+    <h2 class="fk-h3" style="margin-top: 20px;">Tailored for a job</h2>
+    {% if tailored %}
+      <p class="fk-hint">Newest first. Each opens the PDF that was made for that job; share or save it from there.</p>
+      <ul class="ws-list">{% for a in tailored %}<li class="ws-row">
+        <a class="ws-row-main" href="/workspace/applications/{{ a.id }}"><span class="ws-row-title">{{ a.title }}</span><span class="ws-row-sub">{{ a.employer }}</span></a>
+        <a class="fk-btn fk-btn--secondary fk-btn--sm" href="/workspace/applications/{{ a.id }}/resume.pdf" target="_blank" rel="noopener" aria-label="PDF for {{ a.title }} at {{ a.employer }}">PDF</a>
+        <span class="ws-row-meta"><span class="ws-chip ws-chip--{{ state_tone(a.state) }}">{{ state_label(a.state) }}</span></span>
+      </li>{% endfor %}</ul>
+    {% else %}
+      <p class="fk-hint">None yet. Tailored resumes appear here once Tailorbird finishes a job.</p>
+    {% endif %}
+    <h2 class="fk-h3" style="margin-top: 24px;">Base resumes</h2>
+    <p class="fk-hint">Your base resumes live in Tailorbird. Each application tailors a copy for one job.</p>
+    <ul class="ws-list">{% for o in options %}<li class="ws-row"><span class="ws-row-main"><span class="ws-row-title">{{ o.label }}</span></span></li>{% endfor %}</ul>
+    <p><a class="fk-btn fk-btn--secondary" href="{{ url_for('sso_tailorbird') }}">Manage in Tailorbird</a></p>
+  {% endif %}
+{% endblock %}

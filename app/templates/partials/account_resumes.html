@@ -1,0 +1,110 @@
+<div id="account-resumes" x-data="{ editing: null, uploading: false }">
+  <div class="card">
+    <h4 style="margin-top: 0;">Your resumes</h4>
+
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    {% if saved_slug %}<div class="alert alert-success">Saved as "{{ saved_slug }}".</div>{% endif %}
+    {% for w in warnings %}<div class="alert alert-warning">{{ w }}</div>{% endfor %}
+
+    {% if not resume_list %}
+      <p class="muted" style="margin-top: 0;">No resumes yet - upload one below.</p>
+    {% else %}
+      {% for r in resume_list %}
+        <div class="job-row">
+          <p style="margin: 0 0 0.6rem;">
+            <strong>{{ r.label }}</strong> <span class="muted">({{ r.slug }}) - updated {{ r.updated_at }}</span>
+            {% if not r.can_edit and not is_admin %}<span class="badge badge-estimated">view only</span>{% endif %}
+          </p>
+          {% if r.can_edit or is_admin %}
+            <button type="button" class="secondary" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;"
+                    @click="editing = (editing === '{{ r.slug }}') ? null : '{{ r.slug }}'"
+                    x-text="editing === '{{ r.slug }}' ? 'Close' : 'Edit JSON'"></button>
+          {% endif %}
+          <form method="post" action="{{ url_for('account_resume_delete', slug=r.slug) }}" style="display: inline;"
+                onsubmit="return confirm('Remove this resume from your account? This cannot be undone.');">
+            <button type="submit" class="secondary" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;">Remove</button>
+          </form>
+
+          {% if r.can_edit or is_admin %}
+            <div x-show="editing === '{{ r.slug }}'" x-cloak style="margin-top: 0.75rem;">
+              <form method="post" action="{{ url_for('account_resume_save') }}">
+                <input type="hidden" name="target_slug" value="{{ r.slug }}">
+                <label style="margin-top: 0;">Resume JSON (free to edit and save - no parsing call)
+                  <textarea name="resume_json" rows="16" style="font-family: monospace; font-size: 0.85rem;">{{ r.json_pretty }}</textarea>
+                </label>
+                <button type="submit" class="secondary">Save changes</button>
+              </form>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top: 0;">Upload a resume</h4>
+    {% if not has_usable_key and not is_admin %}
+      <div class="alert alert-info">
+        Save your API key in the API Key tab first - parsing an uploaded resume into structured
+        data is billed to your own key.
+      </div>
+    {% else %}
+      <p class="muted" style="margin-top: 0;">
+        Upload a PDF or text resume and Claude extracts it into structured data for you to review
+        before saving - a small API cost per upload, billed to your own key{% if is_admin %} (or the
+        server's key, if you haven't set one){% endif %}.
+      </p>
+      <form method="post" action="{{ url_for('account_resume_autofill') }}" enctype="multipart/form-data"
+            hx-post="{{ url_for('account_resume_autofill') }}" hx-target="#account-resumes" hx-swap="outerHTML"
+            hx-encoding="multipart/form-data">
+        <label for="resume_file">Resume file (PDF or text)
+          <input type="file" id="resume_file" name="resume_file" accept=".pdf,.txt" required>
+        </label>
+        {% if is_admin %}
+          <label for="upload_api_key">Your API key (optional - leave blank to use the server's)
+            <div class="password-field" x-data="{ show: false }">
+              <input :type="show ? 'text' : 'password'" id="upload_api_key" name="api_key" placeholder="sk-ant-…">
+              <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide key' : 'Show key'">
+                <svg x-show="!show" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg x-show="show" x-cloak viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+          </label>
+        {% endif %}
+        <button type="submit" @click="uploading = true">Auto-fill from resume</button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if review_json %}
+    <div class="card">
+      <h4 style="margin-top: 0;">Review before saving</h4>
+      {% if parse_cost is defined and parse_cost is not none %}
+        <p class="muted" style="margin-top: 0;">Parsed for {{ "%.2f"|format(parse_cost * 100) }}c. Review and edit anything below before saving.</p>
+      {% endif %}
+      {% if duplicate %}
+        <div class="alert alert-warning">
+          This looks like the same person as your existing resume "{{ duplicate.label }}" ({{ duplicate.slug }}).
+          Save as a new resume, or replace that one?
+        </div>
+      {% endif %}
+
+      <form id="resume-review-form" method="post" action="{{ url_for('account_resume_save') }}">
+        <label for="review_name">Resume name
+          <input type="text" id="review_name" name="name" value="{{ suggested_name }}">
+        </label>
+        <label for="review_json">Resume JSON
+          <textarea id="review_json" name="resume_json" rows="20" style="font-family: monospace; font-size: 0.85rem;">{{ review_json }}</textarea>
+        </label>
+      </form>
+      {% if duplicate %}
+        <button type="submit" form="resume-review-form" name="target_slug" value="">Save as a new resume</button>
+        <button type="submit" form="resume-review-form" name="target_slug" value="{{ duplicate.slug }}" class="secondary">
+          Replace "{{ duplicate.label }}" instead
+        </button>
+      {% else %}
+        <button type="submit" form="resume-review-form" name="target_slug" value="">Save this resume</button>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

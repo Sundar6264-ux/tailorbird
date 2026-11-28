@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "partials/brand.html" import mark, header, footer, ico with context %}
+{% block title %}Flockara | Focused AI tools that move work forward{% endblock %}
+{% block brand_app %}flockara{% endblock %}
+{% block meta %}
+  <meta name="description" content="Flockara is a growing collection of focused, AI powered tools for faster job searching, resume tailoring, and everyday work.">
+  <link rel="canonical" href="https://flockara.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Flockara">
+  <meta property="og:title" content="Flockara | Focused AI tools that move work forward">
+  <meta property="og:description" content="A growing collection of focused, AI powered apps that remove busywork from job searching, writing, and everyday decisions.">
+  <meta property="og:url" content="https://flockara.com/">
+  <meta property="og:image" content="https://flockara.com/static/og/flockara-og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Flockara | Focused AI tools that move work forward">
+  <meta name="twitter:description" content="A growing collection of focused, AI powered apps that remove busywork from job searching, writing, and everyday decisions.">
+  <meta name="twitter:image" content="https://flockara.com/static/og/flockara-og.png">
+{% endblock %}
+{% block faq_heading %}Ask about Flockara{% endblock %}
+{% block faq_placeholder %}Ask anything about Tailorbird or Job Portal, or browse topics above.{% endblock %}
+{% block pageclass %}page-flush fk-page{% endblock %}
+{% block content %}
+  <a class="fk-skip" href="#main">Skip to content</a>
+  {% call header("flockara", url_for('portal'), [(url_for('login_page'), "Tailorbird"), ("https://jobs.flockara.com", "Job Portal"), (url_for('ideas_page'), "Share an idea")]) %}
+    {% if front_door and who %}<a class="fk-btn fk-btn--primary fk-btn--sm" href="{{ url_for('workspace_home') }}" hx-boost="false"><span>Open<span class="fk-md"> my</span> workspace</span></a>
+    {% elif front_door %}<a class="fk-btn fk-btn--secondary fk-btn--sm" href="{{ url_for('signin_page') }}" hx-boost="false">Sign in</a> <a class="fk-btn fk-btn--primary fk-btn--sm" href="{{ url_for('signup_page') }}" hx-boost="false">Create account</a>
+    {% else %}<a class="fk-btn fk-btn--primary fk-btn--sm" href="#apps"><span>Explore<span class="fk-md"> the</span> apps</span></a>{% endif %}
+  {% endcall %}
+
+  <main id="main">
+    <section class="fk-hero" aria-labelledby="home-title">
+      <div class="fk-wrap">
+        <div class="fk-hero-stack">
+          <p class="fk-eyebrow">Small tools. Outsized momentum.</p>
+          <h1 class="fk-h1" id="home-title">Move from idea to <span class="fk-grad">done, faster.</span></h1>
+          <p class="fk-lede">A growing collection of focused, AI powered apps that remove busywork from job searching, writing, and everyday decisions.</p>
+          <div class="fk-actions">
+            {% if front_door and who %}<a class="fk-btn fk-btn--primary" href="{{ url_for('workspace_home') }}" hx-boost="false">Open my workspace</a>
+            {% elif front_door %}<a class="fk-btn fk-btn--primary" href="{{ url_for('signup_page') }}" hx-boost="false">Create one Flockara account</a><a class="fk-btn fk-btn--secondary" href="{{ url_for('signin_page') }}" hx-boost="false">Sign in</a>
+            {% else %}<a class="fk-btn fk-btn--primary" href="#apps">Explore the apps</a>
+            <a class="fk-btn fk-btn--secondary" href="{{ url_for('ideas_page') }}">Share an idea</a>{% endif %}
+          </div>
+          {% if front_door and not who %}<p class="fk-hint" style="margin-top: 14px;">One sign in for Tailorbird and Job Portal. Find a job, send it to Tailorbird, and track every application in one place.</p>{% endif %}
+          <ul class="fk-points">
+            <li>{{ ico("bolt") }}Fast by design</li>
+            <li>{{ ico("lock") }}Private where it matters</li>
+            <li>{{ ico("spark") }}Practical AI</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="fk-section" id="apps" aria-labelledby="apps-title">
+      <div class="fk-wrap">
+        <div class="fk-head">
+          <h2 class="fk-h2" id="apps-title">Start with an app</h2>
+          <p class="fk-lede">Each app does one job well. Pick the task you want to finish first.</p>
+        </div>
+        <div class="fk-grid fk-grid--3">
+          <a class="fk-tile fk-rise" href="{{ tailorbird_url }}">
+            <span class="fk-ico">{{ ico("doc") }}</span>
+            <span class="fk-chip">AI powered</span>
+            <h3 class="fk-h3">Tailorbird</h3>
+            <p>Turn one resume into the right resume for every role without rewriting it by hand.</p>
+            <span class="fk-link">Tailor my resume <span class="fk-arrow" aria-hidden="true">&rarr;</span></span>
+          </a>
+          <a class="fk-tile fk-rise" href="https://jobs.flockara.com">
+            <span class="fk-ico fk-ico--mint">{{ ico("search") }}</span>
+            <span class="fk-chip fk-chip--mint">Updated daily</span>
+            <h3 class="fk-h3">Job Portal</h3>
+            <p>Search thousands of fresh roles and surface the ones that fit you best.</p>
+            <span class="fk-link">Find matching roles <span class="fk-arrow" aria-hidden="true">&rarr;</span></span>
+          </a>
+          <a class="fk-tile fk-tile--idea fk-rise" href="{{ url_for('ideas_page') }}">
+            <span class="fk-ico fk-ico--violet">{{ ico("bulb") }}</span>
+            <h3 class="fk-h3">Have a sharp idea?</h3>
+            <p>Send it straight to the builder. The next Flockara app might start with you.</p>
+            <span class="fk-link">Share it <span class="fk-arrow" aria-hidden="true">&rarr;</span></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="fk-section fk-section--alt" aria-labelledby="why-title">
+      <div class="fk-wrap">
+        <div class="fk-head">
+          <h2 class="fk-h2" id="why-title">Why Flockara exists</h2>
+        </div>
+        <div class="fk-grid fk-grid--2">
+          <div class="fk-card">
+            <span class="fk-ico">{{ ico("layers") }}</span>
+            <h3 class="fk-h3">Focused tools instead of bloated platforms</h3>
+            <p>Each app does one job well, with nothing in the way.</p>
+          </div>
+          <div class="fk-card">
+            <span class="fk-ico fk-ico--violet">{{ ico("spark") }}</span>
+            <h3 class="fk-h3">AI where it saves meaningful time</h3>
+            <p>Models take the slow, repetitive work. You keep the decisions.</p>
+          </div>
+          <div class="fk-card">
+            <span class="fk-ico fk-ico--mint">{{ ico("shield") }}</span>
+            <h3 class="fk-h3">Privacy aware product decisions</h3>
+            <p>Each app collects what it needs to work, and the policy says exactly what.</p>
+          </div>
+          <div class="fk-card">
+            <span class="fk-ico">{{ ico("target") }}</span>
+            <h3 class="fk-h3">Features built around outcomes</h3>
+            <p>Every feature has to help you finish something, not just look busy.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  {{ footer("flockara") }}
+{% endblock %}
