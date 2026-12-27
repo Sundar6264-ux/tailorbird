@@ -1,4 +1,4 @@
-<img src="assets/banner.svg" alt="Tailorbird: one tailored, fit-scored resume per job" width="100%">
+<picture><source media="(max-width: 767px)" srcset="assets/banner-mobile.svg"><img src="assets/banner.svg" alt="Tailorbird: one tailored, fit-scored resume per job" width="100%"></picture>
 
 **[Live site](https://flockara.com/tailorbird/)** | [How a run works](#how-a-run-works) | [Engineering notes](#engineering-notes) | [Run it](#run-it)
 
@@ -6,17 +6,17 @@ Paste job descriptions, and Tailorbird tailors your resume to each one, scores t
 
 It runs in production on a server I host myself: **850+ tailored resumes** across 150+ runs for 11 accounts, at **under 8 cents each**.
 
-![Tailorbird landing page](assets/landing.png)
+[![Tailorbird landing page](assets/landing.png)](https://flockara.com/tailorbird/)
 
 ## How a run works
 
-<img src="assets/flow.svg" alt="Job descriptions are checked for repeats, matched by Claude Haiku, stopped if the fit is weak, tailored by Claude, checked by code for invented facts, then sent as PDF and email" width="100%">
+<picture><source media="(max-width: 767px)" srcset="assets/flow-mobile.svg"><img src="assets/flow.svg" alt="Job descriptions are checked for repeats, matched by Claude Haiku, stopped if the fit is weak, tailored by Claude, checked by code for invented facts, then sent as PDF and email" width="100%"></picture>
 
 The web app only queues work. A separate Redis worker does the long, paid part.
 
 ## Engineering notes
 
-- **Nothing invented.** Code compares each result with the master resume. An audit of 300+ resumes and 1,500+ experience entries found no made-up employers, titles, dates or certifications.
+- **Checked against the original.** Code compares each result with the master resume. An audit of 300+ resumes and 1,500+ experience entries found no made-up employers, titles, dates or certifications. It covered those four fields, not every sentence.
 - **Spend goes where it helps.** Cost tests showed that stretch matches, not long resumes, drive token cost. Weak fits now stop before the expensive step.
 - **A paid run happens once.** Double submits, worker restarts and timeouts don't bill the same batch twice. [Read how](docs/pipeline.md).
 - **Paid work is kept.** A response that can't be parsed is saved to a file and can be recovered.
