@@ -10,17 +10,7 @@ It runs in production on a server I host myself: **850+ tailored resumes** acros
 
 ## How a run works
 
-```mermaid
-flowchart LR
-    JD[Job descriptions] --> DUP{Seen before?}
-    DUP -- yes --> SKIP[Skip, no charge]
-    DUP -- no --> KW[Claude Haiku<br/>keyword match]
-    KW --> FIT{Good enough fit?}
-    FIT -- no --> REJ[Report why, stop]
-    FIT -- yes --> TAILOR[Claude<br/>tailors the resume]
-    TAILOR --> CHECK[Code checks<br/>for invented facts]
-    CHECK --> PDF[PDF, email<br/>and tracker]
-```
+<img src="assets/flow.svg" alt="Job descriptions are checked for repeats, matched by Claude Haiku, stopped if the fit is weak, tailored by Claude, checked by code for invented facts, then sent as PDF and email" width="100%">
 
 The web app only queues work. A separate Redis worker does the long, paid part.
 
