@@ -792,7 +792,7 @@ CLAIM_TERMS = {
     "Tableau": r"\btableau\b",
     "Power BI": r"\bpower ?bi\b",
     # Run eKsYZphMmTc (2026-11-04): "9-layer distributed C matching engine" (Voleon), "Shipped microservices for
-    # B2Bees" (Cuboid). The master's only "distributed" is the 15-person distributed team.
+    # ExampleERP" (Cuboid). The master's only "distributed" is the 15-person distributed team.
     "distributed systems": r"\bdistributed\b(?!\s+(?:engineering\s+)?teams?\b)",
     "microservices": r"\bmicro-?services?\b",
     # AWS services beyond the master's own list, slipped inside "AWS (...)" in skills (run npLxnnQZ4qM, Re:Build)

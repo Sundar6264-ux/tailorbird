@@ -1,58 +1,64 @@
-# Tailorbird
+<img src="assets/banner.svg" alt="Tailorbird: one tailored, fit-scored resume per job" width="100%">
 
-AI resume tailoring: pick a resume, paste or upload job descriptions, and
-Claude tailors a fit-scored PDF for each one, delivered by email.
+**[Live site](https://flockara.com/tailorbird/)** | [How a run works](#how-a-run-works) | [Engineering notes](#engineering-notes) | [Run it](#run-it)
 
-Every account gets a dashboard: an application tracker (status, real
-outcomes, which resume lands interviews), a billing ledger with spend and
-outcome trends, multiple saved resumes with AI auto-fill, on-demand cover
-letters and interview prep, and bring-your-own-key API billing. A public
-landing page, privacy policy, and terms of service are the only pages
-visible without signing in; everything else requires a login, including on
-a direct URL. Sessions use a sliding 5-hour inactivity timeout.
+Paste job descriptions, and Tailorbird tailors your resume to each one, scores the fit and emails you the PDFs. A dashboard tracks every application and what it cost.
+
+It runs in production on a server I host myself: **850+ tailored resumes** across 150+ runs for 11 accounts, at **under 8 cents each**.
+
+![Tailorbird landing page](assets/landing.png)
+
+## How a run works
+
+```mermaid
+flowchart LR
+    JD[Job descriptions] --> DUP{Seen before?}
+    DUP -- yes --> SKIP[Skip, no charge]
+    DUP -- no --> KW[Claude Haiku<br/>keyword match]
+    KW --> FIT{Good enough fit?}
+    FIT -- no --> REJ[Report why, stop]
+    FIT -- yes --> TAILOR[Claude<br/>tailors the resume]
+    TAILOR --> CHECK[Code checks<br/>for invented facts]
+    CHECK --> PDF[PDF, email<br/>and tracker]
+```
+
+The web app only queues work. A separate Redis worker does the long, paid part.
+
+## Engineering notes
+
+- **Nothing invented.** Code compares each result with the master resume. An audit of 300+ resumes and 1,500+ experience entries found no made-up employers, titles, dates or certifications.
+- **Spend goes where it helps.** Cost tests showed that stretch matches, not long resumes, drive token cost. Weak fits now stop before the expensive step.
+- **A paid run happens once.** Double submits, worker restarts and timeouts don't bill the same batch twice. [Read how](docs/pipeline.md).
+- **Paid work is kept.** A response that can't be parsed is saved to a file and can be recovered.
+- **Costs are visible.** Every run lands in a ledger, marked as estimated or actual.
+
+| Area | Details |
+|---|---|
+| Execution and concurrency | [docs/pipeline.md](docs/pipeline.md) |
+| Cost and model choices | [docs/costs.md](docs/costs.md) |
+| Fit scoring shared with the Job Portal | [docs/fit-intelligence.md](docs/fit-intelligence.md) |
+| Accounts and security | [docs/accounts-auth.md](docs/accounts-auth.md), [docs/identity.md](docs/identity.md) |
+| Chrome extension for application forms | [docs/browser-assist.md](docs/browser-assist.md) |
 
 ## Stack
 
-FastAPI + HTMX + Alpine.js, SQLite, arq/Redis for background runs. No
-frontend build step - vanilla CSS and two CDN scripts (htmx.org, alpinejs).
+Python, FastAPI, HTMX, Alpine.js, SQLite, Redis with arq, WeasyPrint and the Claude API. There is no frontend build step.
 
-## Running it
+## Run it
+
+You need Python 3.12, Redis and an Anthropic API key.
 
 ```bash
-./manage.sh {start|stop|restart|status} [web|worker]
+python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
+cp .env.example .env        # add your API key and mail settings
+./manage.sh start           # web app and worker
+./venv/bin/python -m unittest discover -s tests -t .
 ```
 
-No target affects both the web server and the worker. Requires Redis
-running. Logs land in `logs/web.log` and `logs/worker.log`.
+## About this repository
 
-Copy `.env.example` to `.env` and fill in real values before starting -
-an Anthropic API key at minimum, SMTP credentials for email delivery, and
-optionally Google Drive OAuth credentials for Drive-based result delivery.
+This is a public copy of a private repository, published as snapshots with personal data removed. That is why the commit history is short. Built with Claude Code as an implementation partner. I own the requirements, architecture, evaluation and releases.
 
-## Documentation
+---
 
-**`CLAUDE.md`** is the living reference for how this app actually works -
-architecture, database schema, every feature's own reasoning (including
-the tradeoffs and bugs found along the way), known gaps versus the
-original app, and operational runbooks. Start there for anything beyond
-a quick orientation.
-
-**`MIGRATION_SOP.md`** covers moving this app to a new server, alongside
-`scripts/backup_data.sh` (daily data backups) and
-`scripts/migrate_to_new_server.sh` (one-shot new-server setup).
-
-**`START_HERE.md`** is the original migration brief from when this app was
-ported from a Streamlit predecessor - historical context, not maintained.
-
-## Structure
-
-```
-app/
-  legacy/        vendored code from the original app - never edited
-  templates/     Jinja2 templates
-  static/        the whole design system in one style.css
-  *.py           app-owned routes, business logic, and background worker
-scripts/         operational scripts (backups, migration, Drive OAuth)
-```
-
-See `CLAUDE.md` for the full breakdown of every file.
+Built by [Soma Sundar Mamilla](https://somasundar.dev) | [LinkedIn](https://www.linkedin.com/in/soma-mamilla) | [More projects](https://github.com/Sundar6264-ux)

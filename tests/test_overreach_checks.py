@@ -65,7 +65,7 @@ class WidenedChecks(unittest.TestCase):
     def test_distributed_and_microservices_are_claims(self):
         for b in ("Served as sole full-time developer on a 9-layer distributed C matching engine.",
                   "Comfortable debugging unfamiliar distributed systems under pressure.",
-                  "Shipped microservices for B2Bees, a B2B ERP platform on AWS."):
+                  "Shipped microservices for ExampleERP, a B2B ERP platform on AWS."):
             self.assertTrue(any("claims" in f for f in lp._claim_review_flags(
                 {"summary": "", "experience": [{"company": "KloudC LLC", "bullets": [b]}]}, copy.deepcopy(MASTER))), b)
 
