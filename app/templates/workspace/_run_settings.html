@@ -5,7 +5,7 @@
 <details class="fk-details" style="margin: 12px 0;"{% if settings_open %} open{% endif %}>
   <summary>Run settings <span class="fk-hint">(effort: {{ run_defaults.effort }}, second opinion: {{ 'on' if run_defaults.rescore else 'off' }}, processing: batch)</span></summary>
   <div class="fk-field" style="margin-top: 10px;">
-    <label for="rs-effort">How hard Claude thinks about each resume</label>
+    <label for="rs-effort">How hard the model thinks about each resume</label>
     <select class="fk-input" id="rs-effort" name="effort">
       <option value="low" {% if run_defaults.effort == 'low' %}selected{% endif %}>Low: fastest and cheapest</option>
       <option value="medium" {% if run_defaults.effort == 'medium' %}selected{% endif %}>Medium: about half the cost of high</option>

@@ -78,7 +78,7 @@ async def admin_request_detail(request: Request, request_id: int):
 
 @router.post("/admin/requests/{request_id}/auto-fill")
 async def admin_request_auto_fill(request: Request, request_id: int, api_key: str = Form("")):
-    """Extracts text from the uploaded resume and asks Claude to structure it
+    """Extracts text from the uploaded resume and asks the model to structure it
     into the resume JSON shape - the admin still reviews/edits before
     approving, same as the blank skeleton path. One real API call per click,
     billed to the typed key if given, else the server's key; failures fall

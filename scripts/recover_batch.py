@@ -20,7 +20,7 @@ guarantee, unchanged here). Recovering a finished batch writes real PDFs to
 disk but does NOT create run_jobs tracker rows, send the results email, or
 record a billing line - those are Tailorbird-specific and this script
 predates them. Reconcile the tracker/billing by hand afterward if you use
-this; see CLAUDE.md's "Batch Recovery tab" section.
+this; see docs/DEVELOPMENT.md's "Batch Recovery tab" section.
 """
 
 from __future__ import annotations

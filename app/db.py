@@ -35,7 +35,7 @@ def get_connection() -> sqlite3.Connection:
 # applied in order; each is itself idempotent (checked via PRAGMA table_info).
 _MIGRATIONS = [
     # Shared fit intelligence (2026-09-21, docs/fit-intelligence.md): the
-    # canonical fit Job Portal computed for each job, stored next to the Haiku
+    # canonical fit Job Portal computed for each job, stored next to the fast model
     # fit_verdict it is being compared against; whether guidance from it went
     # into the tailoring call; and the account's automatic AI review setting
     # (NULL = the default in app/intelligence/config.py).

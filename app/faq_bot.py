@@ -12,7 +12,7 @@ as-is).
 Because there's no model generating text, this can never hallucinate a
 plausible-sounding wrong answer - the worst case is an honest "not sure",
 never confident-sounding fiction. That's the whole point of keeping this
-rule-based rather than reaching for Haiku: zero cost AND zero risk of
+rule-based rather than reaching for the fast model: zero cost AND zero risk of
 answering a billing/data question incorrectly.
 
 Keeping the knowledge base a comprehensive, code-maintained list (like
@@ -82,10 +82,10 @@ KNOWLEDGE_BASE = [
             "how do I use this app",
         ],
         "answer": "Pick a resume, then paste or upload one or more job descriptions. "
-                  "Claude scores each job against your resume, tailors a fit-scored "
+                  "The model scores each job against your resume, tailors a fit-scored "
                   "PDF for the ones worth pursuing, and emails you the results with a "
                   "live application tracker on your account dashboard. You sign in "
-                  "and bring your own Anthropic API key to bill your own usage.",
+                  "and bring your own LLM API key to bill your own usage.",
     },
     {
         "category": "Getting started",
@@ -112,7 +112,7 @@ KNOWLEDGE_BASE = [
             "how does the billing work here",
         ],
         "answer": "Tailorbird itself charges no subscription or usage fee, you bring "
-                  "your own Anthropic API key and pay Anthropic directly for what you "
+                  "your own LLM API key and pay the LLM provider directly for what you "
                   "actually use (tailoring, cover letters, interview prep). Every real "
                   "cost is shown up front as an estimate and tracked afterward on your "
                   "Billing tab.",
@@ -151,7 +151,7 @@ KNOWLEDGE_BASE = [
         ],
         "answer": "Yes, editing the JSON directly on the Resumes tab is completely "
                   "free, only uploading a new file for auto-fill (which reads and "
-                  "parses it with Claude) costs anything.",
+                  "parses it with the model) costs anything.",
     },
     {
         "category": "Uploads",
@@ -277,7 +277,7 @@ KNOWLEDGE_BASE = [
         ],
         "answer": "They measure genuinely different things. Tailoring success rate "
                   "(renamed from Resume success rate, since the old name read like a "
-                  "real-world conversion rate) is about whether Claude could produce a "
+                  "real-world conversion rate) is about whether the model could produce a "
                   "tailored resume at all, a job below your fit floor counts against "
                   "it even though nothing broke. Job success rate is about real-world "
                   "outcomes: an Interview or Offer, divided by every job you've "
@@ -288,11 +288,11 @@ KNOWLEDGE_BASE = [
         "category": "Billing",
         "phrases": [
             "why do I need my own api key",
-            "do I need an anthropic api key",
+            "do I need an LLM api key",
             "where do I get an api key",
             "can I use the shared key",
         ],
-        "answer": "Your account bills to your own Anthropic API key, set from the API "
+        "answer": "Your account bills to your own LLM API key, set from the API "
                   "Key tab (encrypted at rest under a passphrase only you know), get "
                   "one at console.anthropic.com if you don't have one. Non-admin "
                   "accounts have no fallback to any shared key.",
@@ -307,7 +307,7 @@ KNOWLEDGE_BASE = [
         "answer": "Estimated means a pre-run cost projection that hasn't been confirmed "
                   "yet; actual means the real, measured cost. Batch-mode runs upgrade "
                   "from estimated to actual once the batch finishes and real usage is "
-                  "fetched back from Anthropic; instant-mode runs stay estimated, "
+                  "fetched back from the LLM provider; instant-mode runs stay estimated, "
                   "honestly labeled, since there's no batch to pull real numbers from.",
     },
     {
@@ -366,7 +366,7 @@ KNOWLEDGE_BASE = [
             "what's the difference between batch and instant",
             "why is instant more expensive",
         ],
-        "answer": "Batch mode queues jobs through Anthropic's Batches API at roughly "
+        "answer": "Batch mode queues jobs through the LLM provider's Batches API at roughly "
                   "half price, with unpredictable queue timing. Instant mode runs "
                   "immediately at full price, with no queue wait. Batch is the "
                   "recommended default unless you genuinely can't wait.",
@@ -379,7 +379,7 @@ KNOWLEDGE_BASE = [
             "what effort level should I use",
             "low medium high effort",
         ],
-        "answer": "Effort controls how much reasoning Claude spends per resume, and "
+        "answer": "Effort controls how much reasoning the model spends per resume, and "
                   "it's the single biggest cost lever, thinking tokens can be over "
                   "80% of a run's total cost at high effort. Medium effort cuts real "
                   "cost substantially with a smaller quality tradeoff than it sounds "
@@ -436,7 +436,7 @@ KNOWLEDGE_BASE = [
         "category": "This chatbot",
         "phrases": [
             "does this chatbot use ai",
-            "is this bot powered by claude",
+            "is this bot powered by an llm",
             "does asking you a question cost money",
             "is this chatbot free",
             "are you an ai",
@@ -444,7 +444,7 @@ KNOWLEDGE_BASE = [
             "does it cost money to talk to you",
             "will I be charged for using this chat",
         ],
-        "answer": "No, this chatbot never calls Claude or any paid API. It matches "
+        "answer": "No, this chatbot never calls the model or any paid API. It matches "
                   "your question against a fixed set of real answers about how "
                   "Tailorbird works, entirely on this server, at zero cost. That "
                   "also means it can only answer questions about the app itself, "

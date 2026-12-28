@@ -192,7 +192,7 @@ def update_job_outcome(request_id: str, stem: str, outcome: str, company: str, r
 
 def record_canonical_fit(request_id: str, stem: str, fit: dict, guidance_used: bool) -> None:
     """The canonical fit Job Portal computed for one job (with any AI review
-    merged in), stored next to the Haiku fit_verdict so the two can be compared
+    merged in), stored next to the fast-model fit_verdict so the two can be compared
     (scripts/fit_parity.py) before either is retired. See docs/fit-intelligence.md."""
     import json
     conn = get_connection()
@@ -206,8 +206,8 @@ def record_canonical_fit(request_id: str, stem: str, fit: dict, guidance_used: b
 
 
 def fit_parity(account_slug: str | None = None) -> dict:
-    """How the canonical verdict lines up with the Haiku fit_verdict on every job
-    that has both: {"pairs": {(canonical, haiku): n}, "total": n}. Read only."""
+    """How the canonical verdict lines up with the fast-model fit_verdict on every job
+    that has both: {"pairs": {(canonical, fast): n}, "total": n}. Read only."""
     conn = get_connection()
     try:
         q = ("SELECT j.canonical_fit_verdict c, LOWER(TRIM(j.fit_verdict)) h, COUNT(*) n FROM run_jobs j "
@@ -786,7 +786,7 @@ def job_success_rate_by_resume(account_slug: str, min_applied: int = 5) -> list[
 def job_application_success_rate(account_slug: str) -> int | None:
     """Job success rate for the dashboard's Overview KPIs - a genuinely
     different measure from stats_for_account's "resume success rate" (which
-    is about whether Claude could tailor a resume at all, JDs in vs PDFs
+    is about whether the model could tailor a resume at all, JDs in vs PDFs
     out). This one is about real-world outcomes on jobs actually applied to:
     an Interview or Offer counts as a success, out of every job whose
     application_status is no longer "not_applied" (Applied, Interview,
@@ -1039,7 +1039,7 @@ def stuck_runs(stale_hours: int = 2) -> list[dict]:
     same reasoning as needs_attention's cutoffs above.
 
     Deliberately read-only: this never touches queue/, never calls the
-    Anthropic API, and never writes anything - see admin_batch_recovery.html
+    LLM API, and never writes anything - see admin_batch_recovery.html
     for the manual recovery command this surfaces instead of a "Recover"
     button (recover_batch.py fetches real, already-billed batch results and
     writes PDFs, but knows nothing about this app's run_jobs/email/billing

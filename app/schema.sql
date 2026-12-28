@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     email TEXT,
     -- Replaces the old shared-PUBLIC_FORM_PASSWORD tier now that every login
     -- requires a named account: an admin account sees every resume (not just
-    -- its own granted ones) and can bill the server's Anthropic key behind
+    -- its own granted ones) and can bill the server's LLM key behind
     -- the PUBLIC_SUBMIT_PASSWORD checkpoint, same privilege the shared
     -- password used to grant, just tied to an identified person instead of
     -- an anonymous secret.
@@ -229,7 +229,7 @@ CREATE TABLE IF NOT EXISTS legacy_runs (
 -- stored anywhere, not even transiently for the admin to see at review time.
 -- The uploaded resume is raw (PDF or text). At review time the admin can
 -- either build the structured JSON by hand or use app/resume_parser.py's
--- "Auto-fill from resume" action to have Claude extract it - either way the
+-- "Auto-fill from resume" action to have the model extract it - either way the
 -- admin reviews/edits before approving, same as any other saved resume.
 CREATE TABLE IF NOT EXISTS account_requests (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -293,7 +293,7 @@ CREATE TABLE IF NOT EXISTS account_api_keys (
 -- run, or a dashboard resume auto-fill call. See app/usage.py. cost_usd is
 -- always a real number computed from cost_model.py's published rates,
 -- never fabricated - cost_basis says whether it rests on the actual token
--- usage Anthropic billed (a resume_parse call, or a batch run once
+-- usage the LLM provider billed (a resume_parse call, or a batch run once
 -- app/worker.py's usage_report.fetch_actual_usage() comes back) or a
 -- pre-run estimate (an instant-mode run, or a batch run before it finishes).
 CREATE TABLE IF NOT EXISTS usage_events (

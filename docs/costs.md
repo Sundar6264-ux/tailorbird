@@ -13,7 +13,7 @@ the default pre-selected scoring option on Run Settings instead of "Before
 and after" - `config.SCORE_AFTER_TAILORING` (vendored, read from this env
 var) feeds `panel.defaults()`'s `scoring` field. Real per-job cost impact is
 small (~0.3c/job at a 12-job batch, verified against `cost_model.estimate`)
-since the after-score is one extra uncached Haiku call, not a Sonnet one -
+since the after-score is one extra uncached fast-model call, not a main-model one -
 worth doing because it's free money either way (the tailored PDF itself is
 identical regardless of this setting, only the after-score number is
 missing), not because it's a big lever. Still overridable per-run on the
@@ -37,8 +37,8 @@ entries and 5 projects.
 
 Why: the resume's *input* tokens are mostly absorbed by prompt caching
 (the resume+prompt prefix is cache-written once per batch at 2x, then read
-at 0.1x - `cost_model.py`'s `TAILOR_PREFIX_TOKENS`), but Claude regenerates
-the *entire tailored resume as output* on every job, uncached, at Sonnet's
+at 0.1x - `cost_model.py`'s `TAILOR_PREFIX_TOKENS`), but the model regenerates
+the *entire tailored resume as output* on every job, uncached, at the main model's
 $10/M output rate (5x input). More experience entries and bullets ->
 bigger output document + more "which bullets matter" thinking (billed as
 output too) + more likely a 2-page render (`page_mode: auto`), which
@@ -53,9 +53,9 @@ detection keys on the resume owner's name).
 
 ### Smart effort (Run Settings checkbox, added 2026-09-02)
 
-Per-job effort branching, off by default. `claude_service.match_keywords`
-(the same Haiku call `PRE_TAILOR_FLOOR` already runs against every job's
-master-resume-vs-JD match, see `haiku_keyword_match.md`) already returns a
+Per-job effort branching, off by default. `llm_service.match_keywords`
+(the same fast-model call `PRE_TAILOR_FLOOR` already runs against every job's
+master-resume-vs-JD match, see `keyword_match_prompt.md`) already returns a
 `fit_verdict` - "strong fit" / "good fit" / "stretch" / "poor fit", a real
 person-vs-role judgement, not just the keyword ratio. With the checkbox on,
 `app/worker.py` calls that same function once per job up front to read the
@@ -69,7 +69,7 @@ downgrade to): byte-identical to the original single-queue path, nothing
 about `process_queue`'s own floor/duplicate/cache handling is touched
 either way - it just runs twice instead of once when smart effort is live.
 
-**This is not free** - the up-front verdict call is a second Haiku scoring
+**This is not free** - the up-front verdict call is a second fast-model scoring
 pass on top of the one `process_queue` already runs internally per job
 (~$0.01/job extra), so it only nets a saving once enough of a batch turns
 out to be a real match. Breakeven fraction (share of the batch that needs
@@ -82,7 +82,7 @@ to score strong/good fit before the checkbox pays for itself) is roughly
 splitting into two `process_queue` calls cache-WRITES the shared prefix twice,
 for both models. Measured against the real `soma-master` prefix on a 10-job
 run: the up-front verdict pass costs $0.0640 (interactive, no batch discount),
-the extra Sonnet prefix write $0.0288 and the extra Haiku prefix write
+the extra main-model prefix write $0.0288 and the extra fast-model prefix write
 $0.0104, so $0.1033 added against $0.0455 saved per downgraded job - a real
 breakeven of 2.3 of 10 jobs (23%). The up-front pass is also now shared with
 the "Skip poor-fit jobs" checkbox rather than being computed separately. Deliberately not

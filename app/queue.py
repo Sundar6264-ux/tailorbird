@@ -12,7 +12,7 @@ class Secret:
 
     arq logs every job's arguments on both enqueue and run, via
     arq.utils.args_to_string, which calls repr() on each argument. The
-    Anthropic API key is passed as a job argument, so roughly the first 46
+    LLM API key is passed as a job argument, so roughly the first 46
     characters of a live key were being written into logs/worker.log on every
     run (arq truncates the line at about 60 characters), in a file that was
     also world readable.

@@ -18,7 +18,7 @@
     <span class="help-flow-arrow">→</span>
     <div class="help-flow-step">
       <span class="help-flow-icon">🧵</span>
-      <span class="help-flow-label">Claude tailors it</span>
+      <span class="help-flow-label">the model tailors it</span>
     </div>
     <span class="help-flow-arrow">→</span>
     <div class="help-flow-step">
@@ -83,7 +83,7 @@
     <p>
       If you have more than one resume saved (see the <b>Resumes</b> tab), nothing about which one
       gets tailored is automatic or hidden - every submission on the main app shows a
-      <b>"Whose resume"</b> dropdown, and whichever one is selected there is the one Claude tailors.
+      <b>"Whose resume"</b> dropdown, and whichever one is selected there is the one the model tailors.
       Nothing gets guessed on your behalf.
     </p>
     <p>
@@ -187,13 +187,13 @@
     </p>
     <p>
       <b>Cover letter</b>: a "Generate" button appears once a job has been successfully tailored.
-      Uses Claude Haiku, working only from the resume actually used for that job - it won't invent
+      Uses the fast model, working only from the resume actually used for that job - it won't invent
       experience the resume doesn't have, and if the resume is a genuinely weak match, it writes an
       honest letter emphasizing real transferable strengths rather than overstating fit.
     </p>
     <p>
       <b>Interview prep</b>: shows up once you mark a job's status as <b>Interview</b>. Pick between
-      <b>Quick</b> (Haiku - cheap, a reasonable first pass) or <b>Thorough</b> (Sonnet at high effort
+      <b>Quick</b> (the fast model - cheap, a reasonable first pass) or <b>Thorough</b> (the main model at high effort
       - more expensive, but more insight into where your resume and the job's requirements don't
       quite line up) before generating; both estimated costs are shown side by side so it's an
       informed choice, not a guess.
@@ -211,7 +211,7 @@
   <div id="help-billing" class="help-section">
     <h4>🔑 API key &amp; billing</h4>
     <p>
-      Your account bills to your own Anthropic API key, set from the <b>API Key</b> tab - it's
+      Your account bills to your own LLM API key, set from the <b>API Key</b> tab - it's
       encrypted at rest under a passphrase you choose, and that passphrase is never stored anywhere
       (lose it and you'll need to paste the key again, not recover it). Get a key at
       <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a>
@@ -269,7 +269,7 @@
        nothing you were billed for is ever hidden from you.</p>
     <p><b>Can I edit a resume without paying to re-parse it?</b><br>
        Yes - the Resumes tab's "Edit JSON" on any saved resume is free; only uploading a new file for
-       auto-fill calls Claude.</p>
+       auto-fill calls the model.</p>
     <p><b>Does generating a cover letter or interview prep cost extra?</b><br>
        Yes, a small real charge to your own API key each time - the exact estimate is shown next to
        the Generate button before you click, and the real amount lands in your Billing tab

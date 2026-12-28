@@ -380,7 +380,7 @@ manual verification review, since `drive.file` is a non-sensitive scope.
 `login.html`'s footer links both pages side by side, after the "Check a
 request's status" link. Content in each: what's collected/used (accounts,
 resumes, JD text, saved API keys, usage records), who else sees it
-(Anthropic, the email provider, Google Drive - `drive.file` narrowly, only
+(the LLM provider, the email provider, Google Drive - `drive.file` narrowly, only
 files Tailorbird itself creates), no-warranty/AI-output-review language, and
 a deletion-request contact. Keep both in sync if the actual data collected or
 third parties involved ever changes - they're the real, load-bearing answer

@@ -1,6 +1,6 @@
 """somasundar.dev's live features (app/portfolio_api.py): the role-fit checker,
 the ask-about-Soma assistant and the contact form, through the real app on a
-temporary database. The Claude call and the mailer are stubbed; nothing is
+temporary database. The LLM call and the mailer are stubbed; nothing is
 sent and no API is called.
 
     ./venv/bin/python -m unittest tests.test_portfolio_api
@@ -17,16 +17,16 @@ MASTER = {
     "contact": {"name": "Soma", "email": "x@example.com", "phone": "555", "location": "Sunnyvale"},
     "summary": "Software engineer.",
     "skills": {"languages": ["Python", "SQL", "C"], "tools": ["AWS (Lambda, S3)", "Docker"],
-               "frameworks": ["FastAPI", "Anthropic Claude API"]},
+               "frameworks": ["FastAPI", "LLM API"]},
     "experience": [{"company": "KloudC LLC", "title": "Software Engineer", "bullets": [
         "Built Python middleware syncing Clover POS and Toast inventory across 6,000+ SKUs.",
         "Built an invoice-reading pipeline (LangChain, Google OCR) for 40+ suppliers.",
         "Shipped FastAPI services on AWS Lambda with Docker builds.",
-        "Added a Claude API assistant answering staff questions through read-only reports."]}],
-    "projects": [{"name": "Tailorbird", "bullets": ["Runs a FastAPI platform on the Claude API with Redis workers."]}],
+        "Added an LLM API assistant answering staff questions through read-only reports."]}],
+    "projects": [{"name": "Tailorbird", "bullets": ["Runs a FastAPI platform on the LLM API with Redis workers."]}],
 }
 JD = ("We are hiring a backend engineer to build Python services on AWS Lambda with FastAPI and Docker. "
-      "You will integrate POS systems, sync inventory data, and build tools on the Claude API. "
+      "You will integrate POS systems, sync inventory data, and build tools on the LLM API. "
       "Experience with Kubernetes and Terraform is a plus. 3+ years of experience required. ") * 2
 
 

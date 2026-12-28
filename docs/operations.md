@@ -2,9 +2,9 @@
 
 Box-level infrastructure shared with the other apps on this server
 (domain, Cloudflare Tunnel, SSH, email, reboot autostart) lives in
-`/home/sundar/flockara-infra/CLAUDE.md`.
+the private infrastructure notes.
 
-The `./manage.sh` invocations themselves are in `../CLAUDE.md`, and the
+The `./manage.sh` invocations themselves are in `DEVELOPMENT.md`, and the
 reboot-autostart behaviour behind `manage.sh boot` is in the shared infra file
 above.
 
@@ -19,7 +19,7 @@ fell back to a zip attachment - `email_service.py` swallows that failure -
 and it went unnoticed until checked by hand):
 
 - `scripts/check_drive_auth.py` - makes one real Drive API call. Installed
-  as a real system cron job (`crontab -l`, not a Claude-session cron, which
+  as a real system cron job (`crontab -l`, not a session cron, which
   doesn't persist), daily at 9:13am, absolute paths throughout so it doesn't
   depend on any particular working directory. On failure it emails
   owner@example.com via `app/mailer.py` with the exact fix command, so

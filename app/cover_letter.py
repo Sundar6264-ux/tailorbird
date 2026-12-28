@@ -1,5 +1,5 @@
 """Optional, on-demand cover letter generation for one tracked application -
-a separate, opt-in Haiku call, not part of the main tailoring pipeline.
+a separate, opt-in the fast model call, not part of the main tailoring pipeline.
 Triggered per job from the Applications tab, not per run.
 
 Always billed to the account's OWN API key, with no server-key fallback,
@@ -10,8 +10,8 @@ point is a small, disclosed, account-owned charge for a feature the account
 explicitly opted into for one specific job, not something that should ever
 quietly land on the server's own bill.
 
-Uses Haiku, not Sonnet - a cover letter is a lighter, more mechanical
-writing task than tailoring a resume against a fit floor, and Haiku is
+Uses the fast model, not the main model - a cover letter is a lighter, more mechanical
+writing task than tailoring a resume against a fit floor, and the fast model is
 already what this app uses for the (structurally similar) keyword-match
 scoring step. No prompt caching: unlike the batch tailoring pipeline, this
 is a one-off, ad-hoc call, not one of many jobs sharing a prefix in the same
@@ -22,11 +22,11 @@ from __future__ import annotations
 
 import json
 
-import claude_service
+import llm_service
 import cost_model
 
 from app import untrusted
-from config import HAIKU_MODEL
+from config import FAST_MODEL
 
 # Rough token-shape estimate for what to show the user BEFORE they click -
 # not a batch-amortized formula like cost_model.estimate() (there is no
@@ -40,8 +40,8 @@ _ESTIMATED_OUTPUT_TOKENS = 500  # a ~350-word cover letter
 
 def estimated_cost() -> float:
     return (
-        _ESTIMATED_INPUT_TOKENS * cost_model.HAIKU_INPUT
-        + _ESTIMATED_OUTPUT_TOKENS * cost_model.HAIKU_OUTPUT
+        _ESTIMATED_INPUT_TOKENS * cost_model.FAST_INPUT
+        + _ESTIMATED_OUTPUT_TOKENS * cost_model.FAST_OUTPUT
     ) / 1e6
 
 
@@ -70,9 +70,9 @@ Candidate's resume (JSON):
 
 def _extract_text(response) -> str:
     if response.stop_reason == "max_tokens":
-        raise RuntimeError("Claude's response was truncated (hit max_tokens).")
+        raise RuntimeError("The model's response was truncated (hit max_tokens).")
     if response.stop_reason == "refusal":
-        raise RuntimeError("Claude declined the request (stop_reason: refusal).")
+        raise RuntimeError("The model declined the request (stop_reason: refusal).")
     # Real bug fixed 2026-08-30 (found by ultrareview): next() with no
     # default raises a bare StopIteration if a succeeded response somehow
     # has no text block at all - the exact bug legacy_patches.py's
@@ -82,7 +82,7 @@ def _extract_text(response) -> str:
     # here, just a confusing blank error message instead of a clear one.
     text = next((b.text for b in response.content if b.type == "text"), None)
     if text is None:
-        raise RuntimeError(f"Claude's response had no text block (stop_reason: {response.stop_reason}).")
+        raise RuntimeError(f"The model's response had no text block (stop_reason: {response.stop_reason}).")
     return text.strip()
 
 
@@ -97,7 +97,7 @@ def generate(resume_json: dict, jd_text: str, company: str, role: str, api_key: 
     if not api_key:
         raise ValueError("cover_letter.generate() requires a real api_key - no server-key fallback here.")
 
-    client = claude_service.build_client(api_key)
+    client = llm_service.build_client(api_key)
     prompt = _PROMPT_TEMPLATE.format(
         company=company or "the company",
         role=role or "this role",
@@ -105,14 +105,14 @@ def generate(resume_json: dict, jd_text: str, company: str, role: str, api_key: 
         resume_json=json.dumps(resume_json, indent=2),
     )
     response = client.messages.create(
-        model=HAIKU_MODEL,
+        model=FAST_MODEL,
         max_tokens=1024,
         messages=[{"role": "user", "content": prompt}],
     )
     text = _extract_text(response)
     usage = response.usage
     cost = (
-        usage.input_tokens * cost_model.HAIKU_INPUT
-        + usage.output_tokens * cost_model.HAIKU_OUTPUT
+        usage.input_tokens * cost_model.FAST_INPUT
+        + usage.output_tokens * cost_model.FAST_OUTPUT
     ) / 1e6
     return text, cost

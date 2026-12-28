@@ -146,7 +146,7 @@ FIT_TERMS = [
      "line of work rather than in it."),
     ("Not a fit", "A hard conflict, such as a required clearance, citizenship or level of experience your resume "
      "does not show."),
-    ("Verified", "Claude checked the fit against your resume. Preliminary means only the free, local check ran."),
+    ("Verified", "The model checked the fit against your resume. Preliminary means only the free, local check ran."),
 ]
 templates.env.globals["fit_terms"] = FIT_TERMS
 templates.env.globals["fit_term"] = lambda label: next((d for t, d in FIT_TERMS if t == label), "")

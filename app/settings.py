@@ -41,7 +41,7 @@ SESSION_COOKIE_NAME = "tb_session"
 # Was effectively 1 before 2026-09-02, not by policy but because
 # batch_runner.process_queue blocked the event loop; it now runs off the loop
 # (app/worker.py's _process) so real concurrency is possible. A run is almost
-# entirely network wait on Anthropic's batch queue rather than local work -
+# entirely network wait on the LLM provider's batch queue rather than local work -
 # measured at ~119MB RSS and thousands of poll lines per run - so the ceiling
 # here is about shared state, not about CPU or memory.
 #
@@ -52,7 +52,7 @@ SESSION_COOKIE_NAME = "tb_session"
 # of the same resume cannot collide.
 #
 # Override with TAILORBIRD_MAX_CONCURRENT_RUNS in .env. Keep it modest: every
-# concurrent run holds an Anthropic batch open, and they all share whatever
+# concurrent run holds an LLM batch open, and they all share whatever
 # rate limit the API key they bill to has.
 try:
     MAX_CONCURRENT_RUNS = max(1, int(os.environ.get("TAILORBIRD_MAX_CONCURRENT_RUNS", "5")))

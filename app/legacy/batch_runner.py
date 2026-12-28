@@ -2,15 +2,15 @@
 (dropped as .txt files under queue/) and write tailored resumes + PDFs.
 
 Three batch phases, because each depends on the previous one's output:
-  1. Haiku scores the master resume against each job (one request per queue file).
-  2. Sonnet tailors the resume for every job that cleared PRE_TAILOR_FLOOR.
+  1. The fast model scores the master resume against each job (one request per queue file).
+  2. The main model tailors the resume for every job that cleared PRE_TAILOR_FLOOR.
      Each result is then validated, repaired, and fitted to one page locally
      (free — no API call) before anything else happens to it.
-  3. Haiku re-scores the FITTED resume, so the reported score describes the
+  3. The fast model re-scores the FITTED resume, so the reported score describes the
      document that actually got rendered rather than a longer draft of it.
 
 Only one gate can stop a job from producing a PDF: PRE_TAILOR_FLOOR, checked
-before any Sonnet call is paid for. Past that point every job yields a tailored
+before any main-model call is paid for. Past that point every job yields a tailored
 JSON and a PDF on disk. MATCH_SCORE_THRESHOLD only marks a result for review —
 a paid tailoring call is never thrown away for scoring below a number.
 
@@ -33,7 +33,7 @@ from types import SimpleNamespace
 from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
 from anthropic.types.messages.batch_create_params import Request
 
-import claude_service
+import llm_service
 import config
 import jd_index
 import cost_model
@@ -70,10 +70,10 @@ def _run_batch(requests: list[Request], label: str, status_cb=None, api_client=N
     status change instead of (in addition to) printing to stdout — lets
     callers like the Streamlit batch tab show live progress in the UI.
 
-    api_client overrides which Anthropic client (and API key) the batch bills
-    to — defaults to claude_service.client (the server's .env key).
+    api_client overrides which LLM client (and API key) the batch bills
+    to — defaults to llm_service.client (the server's .env key).
     """
-    api_client = api_client or claude_service.client
+    api_client = api_client or llm_service.client
 
     # flush=True because stdout is block-buffered when it is redirected to a file
     # (nohup, cron, start_app.sh's streamlit.log). Without it the progress lines
@@ -141,7 +141,7 @@ def _run_cached_batch(
     controlled by whether the caller built them with use_cache in the first
     place, not by this flag), but which requests end up as the Aug-4-style
     lucky reads versus the Aug-5-style unlucky duplicate writes is left to
-    Anthropic's own scheduling, exactly as it was before this split existed.
+    the LLM provider's own scheduling, exactly as it was before this split existed.
     Trades a predictable, usually-cheaper outcome for starting the real work
     immediately instead of waiting on a 1-request batch to fully finish first —
     see bulk_form.render_cache_choice's "Fast (single batch)" option.
@@ -173,11 +173,11 @@ def _run_instant(
 
     Built for process_queue(..., instant=True) — see its docstring. Each
     request becomes a synchronous, STREAMED messages.create call. Streamed,
-    not .create(), for the same reason claude_service.tailor_resume already
+    not .create(), for the same reason llm_service.tailor_resume already
     streams: tailor_params' max_tokens=24,000 sits above the SDK's
     non-streaming long-request cliff (it refuses a plain create() whose
     max_tokens implies over 10 minutes of generation). Streaming has no such
-    limit and works identically for the much smaller Haiku requests too, so
+    limit and works identically for the much smaller fast-model requests too, so
     every request here — whichever phase it's from — takes the same code path.
 
     Sequential, not concurrent, on purpose: nothing in this pipeline backs off
@@ -192,7 +192,7 @@ def _run_instant(
     consumer (_result_json, _salvage_result, the truncation-retry check)
     accepts either source with no changes at all.
     """
-    api_client = api_client or claude_service.client
+    api_client = api_client or llm_service.client
 
     def emit(message: str) -> None:
         print(message, flush=True)
@@ -264,7 +264,7 @@ def _salvage_result(message, salvage_dir: Path | None, custom_id: str,
                     phase: str, error: str) -> str:
     """Write an unparseable-but-billed response to <custom_id>.<phase>.failed.json.
 
-    A result that succeeded on Anthropic's side but can't be parsed here was
+    A result that succeeded on the LLM provider's side but can't be parsed here was
     paid for in full. Truncation is the usual reason: on 2026-08-17 two jobs
     spent 21k of their 24k output budget on thinking, leaving too little for the
     resume body, and the partial JSON was discarded with only an error string
@@ -308,7 +308,7 @@ def _result_json(result, failures: dict[str, str], custom_id: str,
 
     salvage_dir, when given, is where an unparseable response is archived — see
     _salvage_result. Nothing is written for a request that errored on
-    Anthropic's side, since there is no response to keep.
+    the LLM provider's side, since there is no response to keep.
     """
     if result.type != "succeeded":
         if result.type == "errored":
@@ -317,7 +317,7 @@ def _result_json(result, failures: dict[str, str], custom_id: str,
             failures[custom_id] = f"batch request {result.type}"
         return None
     try:
-        return claude_service._response_json(result.message)
+        return llm_service._response_json(result.message)
     except (RuntimeError, json.JSONDecodeError) as e:
         note = _salvage_result(result.message, salvage_dir, custom_id, phase, str(e))
         failures[custom_id] = f"{e}{note}"
@@ -360,13 +360,13 @@ def process_queue(
     own history are byte-identical — and collapsing those means one employer
     never gets a resume, under a PDF named for the other.
 
-    floor overrides claude_service.PRE_TAILOR_FLOOR for this run only, so the
+    floor overrides llm_service.PRE_TAILOR_FLOOR for this run only, so the
     sidebar can tune it without editing code. score_after=False skips phase 3
     entirely: the PDFs are identical, only the after-score is missing. The
     pre-tailoring score has no such switch — it gates spending and feeds the
     rewrite's keyword gaps, so removing it would change the resume itself.
 
-    The one exception: resume_json carrying claude_service.c2c_gate_optional
+    The one exception: resume_json carrying llm_service.c2c_gate_optional
     (C2C only) skips the floor REJECTION below — every job still gets scored
     and that score still feeds the rewrite, but none gets rejected for it, and
     the score is left out of match_results' report fields (before_hidden).
@@ -374,7 +374,7 @@ def process_queue(
     instant=True runs every request through _run_instant (sequential,
     interactive, streamed) instead of the Batches API — full price (no
     BATCH_DISCOUNT), but no queue wait, so an N-job run takes roughly N times
-    one interactive tailoring call instead of an unpredictable Anthropic-side
+    one interactive tailoring call instead of an unpredictable LLM provider-side
     queue delay. Every other guarantee of this function (dedup, floor
     gating, validation, truncation retry, salvage, reporting) is completely
     unaffected — only how the underlying requests get executed changes;
@@ -390,8 +390,8 @@ def process_queue(
     82% of output tokens on the 2026-08-16 batch. See cost_model.py.
 
     resume_json overrides the master resume (defaults to RESUME_JSON_PATH on
-    disk); api_client overrides which Anthropic client/API key the batch
-    bills to (defaults to claude_service.client) — both let a session-scoped
+    disk); api_client overrides which LLM client/API key the batch
+    bills to (defaults to llm_service.client) — both let a session-scoped
     caller (e.g. a friend using their own resume/key) run independently of
     the server's defaults.
 
@@ -399,8 +399,8 @@ def process_queue(
     rendered PDF path; failures maps job_id -> error reason; match_results maps
     job_id -> a per-job record:
 
-        {"before": <haiku result>,          # master resume vs JD
-         "after":  <haiku result or None>,  # fitted tailored resume vs JD
+        {"before": <fast result>,          # master resume vs JD
+         "after":  <fast result or None>,  # fitted tailored resume vs JD
          "pages":  <int or None>,           # measured page count of the PDF
          "needs_review": <bool>,            # after-score below the advisory bar
          "warnings": [str, ...],            # repairs and advisories
@@ -428,7 +428,7 @@ def process_queue(
     False submits every request as a single batch immediately instead —
     caching is still attempted on each one, but whether a given request
     lands as a cheap read or an expensive duplicate write is left to
-    Anthropic's own scheduling, same as it was before the split existed (see
+    the LLM provider's own scheduling, same as it was before the split existed (see
     _run_cached_batch's docstring for real before/after numbers). Faster to
     start, unpredictable savings.
     """
@@ -454,7 +454,7 @@ def process_queue(
 
     # Drop duplicate job descriptions BEFORE the first paid call. Two queue
     # files holding the same text are the same job however they are named, and
-    # each one costs a full Haiku score plus a full Sonnet tailoring call — on
+    # each one costs a full fast-model score plus a full main-model tailoring call — on
     # 2026-08-17 Bluelight_DE.txt and Snowflake_SWE_BE.txt were byte-identical
     # and both were billed, for one usable resume.
     #
@@ -517,16 +517,16 @@ def process_queue(
     # the tailoring prompt's bullet budget and the page fitter. They must agree:
     # a prompt writing to two pages against a fitter enforcing one produces a
     # resume trimmed from the end rather than selected.
-    target_pages = claude_service.target_pages_for(resume_json)
+    target_pages = llm_service.target_pages_for(resume_json)
     # From the master resume, same as target_pages above — c2c_mode never
     # appears on resume_json AFTER tailoring (it's a pipeline key, stripped
-    # before the model sees it — see claude_service._for_model), so this is
+    # before the model sees it — see llm_service._for_model), so this is
     # the only point that can still read it.
-    is_c2c = claude_service.is_c2c(resume_json)
-    # C2C-only, see claude_service.c2c_gate_optional: skips floor rejection
-    # below and hides the fit score from this run's report. The Haiku call
+    is_c2c = llm_service.is_c2c(resume_json)
+    # C2C-only, see llm_service.c2c_gate_optional: skips floor rejection
+    # below and hides the fit score from this run's report. The fast-model call
     # itself and its missing_keywords feed into tailoring are unaffected.
-    c2c_skip_gate = claude_service.c2c_gate_optional(resume_json)
+    c2c_skip_gate = llm_service.c2c_gate_optional(resume_json)
 
     # Prompt caching only pays off if the cached prefix is actually READ BACK.
     # Two things decide that:
@@ -553,12 +553,12 @@ def process_queue(
     use_cache = (len(jobs) >= CACHE_MIN_BATCH_JOBS) if cache is None else cache
     ttl = "1h" if use_cache else None
 
-    # Phase 1: Haiku keyword matching for every queued job.
+    # Phase 1: the fast model keyword matching for every queued job.
     match_requests = [
         Request(
             custom_id=job_id,
             params=MessageCreateParamsNonStreaming(
-                **claude_service.keyword_match_params(resume_json, jd, ttl, use_cache)
+                **llm_service.keyword_match_params(resume_json, jd, ttl, use_cache)
             ),
         )
         for job_id, jd in jobs.items()
@@ -588,7 +588,7 @@ def process_queue(
                 "trimmed": [],
                 # Report surfaces (score_summary, job_report_fields) blank the
                 # fit score/verdict/rationale when this is set — see
-                # claude_service.c2c_gate_optional.
+                # llm_service.c2c_gate_optional.
                 "before_hidden": c2c_skip_gate,
             }
 
@@ -600,7 +600,7 @@ def process_queue(
         rejected_dir.mkdir(exist_ok=True)
         files_by_id[job_id].rename(rejected_dir / files_by_id[job_id].name)
 
-    active_floor = claude_service.PRE_TAILOR_FLOOR if floor is None else floor
+    active_floor = llm_service.PRE_TAILOR_FLOOR if floor is None else floor
     matches: dict[str, dict] = {}
     for job_id, scores in match_results_by_job.items():
         before = scores["before"]
@@ -620,12 +620,12 @@ def process_queue(
     if not matches:
         return {}, failures, match_results_by_job
 
-    # Phase 2: Sonnet tailoring for every job that cleared the floor.
+    # Phase 2: the main model tailoring for every job that cleared the floor.
     tailor_requests = [
         Request(
             custom_id=job_id,
             params=MessageCreateParamsNonStreaming(
-                **claude_service.tailor_params(
+                **llm_service.tailor_params(
                     resume_json, jobs[job_id], matches[job_id], ttl, use_cache, effort
                 )
             ),
@@ -664,7 +664,7 @@ def process_queue(
             Request(
                 custom_id=job_id,
                 params=MessageCreateParamsNonStreaming(
-                    **claude_service.tailor_params(
+                    **llm_service.tailor_params(
                         resume_json, jobs[job_id], matches[job_id], ttl, use_cache, retry_effort
                     )
                 ),
@@ -692,7 +692,7 @@ def process_queue(
         if tailored is None:
             continue
         try:
-            warnings = claude_service.validate_tailored(
+            warnings = llm_service.validate_tailored(
                 tailored, resume_json, matches.get(job_id)
             )
         except RuntimeError as e:
@@ -710,7 +710,7 @@ def process_queue(
             )
         except Exception as e:  # noqa: BLE001 - any render failure is per-job, not fatal
             # The tailored JSON still has value even with no PDF - archive it so
-            # the Sonnet call isn't a total loss.
+            # the main-model call isn't a total loss.
             fallback = pdf_path.with_suffix(".failed.json")
             fallback.write_text(json.dumps(tailored, indent=2))
             failures[job_id] = (
@@ -766,8 +766,8 @@ def process_queue(
         Request(
             custom_id=job_id,
             params=MessageCreateParamsNonStreaming(
-                **claude_service.keyword_match_params(
-                    claude_service.scoreable_resume(fitted), jobs[job_id], cache=False
+                **llm_service.keyword_match_params(
+                    llm_service.scoreable_resume(fitted), jobs[job_id], cache=False
                 )
             ),
         )
@@ -795,11 +795,11 @@ def process_queue(
             continue
 
         record["after"] = after
-        if after["match_score"] < claude_service.MATCH_SCORE_THRESHOLD:
+        if after["match_score"] < llm_service.MATCH_SCORE_THRESHOLD:
             record["needs_review"] = True
             record["warnings"].append(
                 f"ATS score {after['match_score']} is below the advisory "
-                f"{claude_service.MATCH_SCORE_THRESHOLD} bar — review before sending."
+                f"{llm_service.MATCH_SCORE_THRESHOLD} bar — review before sending."
             )
         # The actionable part of a low score: requirements nothing in the master
         # resume can support. No amount of rewording adds these.
@@ -823,7 +823,7 @@ def main():
         type=int,
         default=None,
         help=f"reject jobs scoring below this before tailoring "
-             f"(default {claude_service.PRE_TAILOR_FLOOR})",
+             f"(default {llm_service.PRE_TAILOR_FLOOR})",
     )
     parser.add_argument(
         "--no-rescore",
@@ -852,7 +852,7 @@ def main():
              "to make it worth it — the safe default. 'always' forces "
              "caching on with a guaranteed-cheap warm-up wait, even for a "
              "small run. 'fast' forces caching on with no wait — savings "
-             "depend on Anthropic's own timing, not guaranteed. 'never' "
+             "depend on the LLM provider's own timing, not guaranteed. 'never' "
              "skips caching entirely — full price every time, but nothing "
              "to wait for.",
     )
@@ -871,7 +871,7 @@ def main():
 
     # Same pre-flight the Streamlit sidebar and interactive_batch run. Without
     # it this path used to submit the batch first and only discover a malformed
-    # master resume after every Haiku AND Sonnet call had already been paid for.
+    # master resume after every fast model AND the main model call had already been paid for.
     with open(RESUME_JSON_PATH) as f:
         resume_json = json.load(f)
     errors, warnings = resume_store.check_master_resume(resume_json)
@@ -894,8 +894,8 @@ def main():
             cache=cache,
             cache_split=cache_split,
         )
-    except claude_service.CREDENTIAL_ERRORS as e:
-        print(claude_service.credential_error_message(e))
+    except llm_service.CREDENTIAL_ERRORS as e:
+        print(llm_service.credential_error_message(e))
         print("Queued job files are untouched — rerun once the key/account issue is fixed.")
         return
     print_summary(succeeded, failures, match_results)
@@ -911,7 +911,7 @@ def score_summary(scores: dict) -> str:
     neither. The ATS number leads because it is the only one describing what a
     recruiter's system will actually receive.
 
-    before_hidden (C2C-only, see claude_service.c2c_gate_optional) means the
+    before_hidden (C2C-only, see llm_service.c2c_gate_optional) means the
     job was tailored regardless of its fit score, so that score is left out
     here — it never gated anything and would misleadingly read as a filter
     result. The after-score, when there is one, is unaffected: it's a
@@ -954,7 +954,7 @@ def job_report_fields(job_id: str, scores: dict) -> dict:
         "pages": scores.get("pages"),
         "needs_review": bool(scores.get("needs_review")),
         # Blanked when before_hidden (C2C "tailor every job" mode, see
-        # claude_service.c2c_gate_optional) — the fit verdict/rationale/gap
+        # llm_service.c2c_gate_optional) — the fit verdict/rationale/gap
         # describe a score that never gated this job, so surfacing them here
         # would read as a filter result that didn't happen.
         "fit_verdict": "" if hidden else (before.get("fit_verdict") or ""),

@@ -62,7 +62,7 @@ shell running the pgrep, which reports a phantom worker every time.
 
 `job_timeout` cancels `run_batch`'s coroutine, but `process_queue` polls on
 the `asyncio.to_thread` worker thread, which Python cannot interrupt. During
-an Anthropic Batch API backlog that thread can keep going and genuinely
+an LLM Batch API backlog that thread can keep going and genuinely
 finish, writing every tailored PDF into the session dir, well after the run
 was marked `error` and with nothing left to send the results email or record
 the cost. Request `zlmevahFd4Q` (2026-09-09) did exactly this: its third of
@@ -75,7 +75,7 @@ tracker, `usage_events`, and the email still needed a human.
 
 Two changes close the gap:
 
-- **`job_timeout` raised 12h -> 26h.** Anthropic's batch SLA is "within 24h"
+- **`job_timeout` raised 12h -> 26h.** The LLM provider's batch SLA is "within 24h"
   *per batch*, and a cache-split run fires up to four sequential batches, so
   a run still making normal progress can pass 12h in a backlog. 26h lets one
   batch sit at its full SLA while the other three run normally, without
@@ -88,7 +88,7 @@ Two changes close the gap:
   minutes, `unique=True`, `max_tries=1`). It finds a batch run stuck at
   `error`, or at `running` with no activity for 27h, whose tailored PDFs are
   on disk and whose output dir has been idle for 20+ minutes (the orphaned
-  thread has stopped writing). It confirms every Anthropic batch reports
+  thread has stopped writing). It confirms every LLM batch reports
   `ended` when the server key can see them; an own-key run, whose batches the
   server key cannot retrieve, instead has to be 27h+ old. It then runs the
   same reconciliation the normal finish tail does: rename each PDF to its
@@ -105,7 +105,7 @@ Two changes close the gap:
 
 ### `max_tokens` was set inside the working range (the expensive one)
 
-`claude_service.tailor_params` hardcodes `max_tokens=24000`, while
+`llm_service.tailor_params` hardcodes `max_tokens=24000`, while
 `cost_model.MEASURED_THINKING` puts high-effort two-page thinking at 18,204
 tokens. That is a ceiling roughly 30% above the measured average, which is a
 cap inside the working range rather than a guard against runaway thinking.
@@ -128,7 +128,7 @@ and never for the ceiling:
             and the resume is the HIGH one that was asked for
 
 `app/legacy_patches.py` now wraps `tailor_params` to set
-`TAILOR_MAX_TOKENS = 48_000`. Claude Sonnet 5 supports up to 128,000 output
+`TAILOR_MAX_TOKENS = 48_000`. The main model supports up to 128,000 output
 tokens; both execution paths already stream and the Batches API has no
 long-request restriction, so this is safe on both. The truncation retry is
 left in place as a backstop and should simply stop firing. **If it does not,
@@ -136,7 +136,7 @@ the thinking genuinely is runaway and the master resume is the problem, not
 this number.**
 
 The same defect existed in `app/interview_prep.py` (`max_tokens=12000` at
-`effort="high"` on Sonnet 5, under its own measured thinking range); raised to
+`effort="high"` on the main model, under its own measured thinking range); raised to
 32,000.
 
 ### Per-job scores are persisted instead of discarded
@@ -184,15 +184,15 @@ which the vendored pipeline cannot do for itself:
 
 ### Skip poor-fit jobs (Run Settings checkbox)
 
-`claude_service.match_keywords` already returns `fit_verdict`, and
-`prompts/haiku_keyword_match.md` is explicit that it is a judgement about the
+`llm_service.match_keywords` already returns `fit_verdict`, and
+`prompts/keyword_match_prompt.md` is explicit that it is a judgement about the
 PERSON versus the ROLE rather than a restatement of the keyword score ("a
 resume can score 90 on keywords and still be a stretch"). Until now it gated
 nothing: `process_queue` rejects only on `score < floor`.
 
-With the box ticked, `worker.py` runs one up-front Haiku fit read per job
+With the box ticked, `worker.py` runs one up-front fast-model fit read per job
 (`_fit_verdicts`) and drops anything the model calls a poor fit before any
-Sonnet call. Costs about 1c per job and saves a full 11-17c tailoring call on
+the main model call. Costs about 1c per job and saves a full 11-17c tailoring call on
 every rejection. The verdict pass is computed **once** and shared with Smart
 effort, so ticking both boxes costs the same as ticking one - previously
 `_smart_effort_bucket` made its own call per job.
@@ -221,7 +221,7 @@ in this app; now it does.
 
 ### Security fixes
 
-- **The Anthropic API key was written to `logs/worker.log` in cleartext.** arq
+- **The LLM API key was written to `logs/worker.log` in cleartext.** arq
   logs every job argument through `arq.utils.args_to_string`, which calls
   `repr()`, and the key was passed as a positional job argument - so roughly
   the first 46 characters of a live key landed on disk on every run, in a
@@ -268,7 +268,7 @@ is now refused with a clear message instead of failing mid-batch.
   the after-score off. This reverses the 2026-08-29 default; the reasoning
   there was that the saving was free money, which is true, but it was buying
   the saving with the only quality signal the pipeline produces.
-- `resume_parser.parse_resume` ran Sonnet 5 at the default (high) effort to
+- `resume_parser.parse_resume` ran the main model at the default (high) effort to
   transcribe a page, costing about 4.8c per parse. Now `effort="low"` with
   `max_tokens` raised 8192 -> 16000 (that budget covers thinking AND output on
   an adaptive-thinking model).
@@ -280,7 +280,7 @@ is now refused with a clear message instead of failing mid-batch.
 - `_keyword_coverage_warnings` counted must-haves twice
   (`missing_must_haves` is a documented SUBSET of `missing_keywords`), so the
   "gap analysis listed N missing keyword(s)" figure was overstated. The same
-  double-listing is asked for by `prompts/sonnet_tailor.md` itself, which is
+  double-listing is asked for by `prompts/tailor_prompt.md` itself, which is
   vendored and was left alone.
 - `jd_sync` upserted but never deleted, so the SQL mirror only ever grew and
   could disagree with the file it mirrors. It now prunes.
@@ -343,19 +343,19 @@ in parallel.
   10 concurrent renders across 5 real master resumes **segfaulted the
   interpreter** (SIGSEGV, core dumped). That is not catchable - it kills the
   worker outright and takes every in-flight run with it, mid-batch, after
-  their Sonnet calls are paid for. `legacy_patches` now serialises it with a
+  their main-model calls are paid for. `legacy_patches` now serialises it with a
   reentrant lock around BOTH `_render_document` (which covers `page_count` and
   the `fit_to_pages` trim loop) and `render_resume_to_pdf` (which additionally
   covers `Document.write_pdf`, cairo work happening outside
   `_render_document`). Reentrant because the second calls the first. The cost
   is negligible: a resume renders in under a second while its batch waits
-  minutes to hours on Anthropic, so the network wait stays fully parallel.
+  minutes to hours on the LLM provider, so the network wait stays fully parallel.
   Re-tested after the fix: 10 concurrent renders, no crash, extracted text
   identical across threads (raw bytes differ only by the embedded PDF
   timestamp).
 
 Billing is never shared across concurrent runs: each run builds its own
-Anthropic client from the key it was submitted with, and `jd_index` is keyed
+LLM client from the key it was submitted with, and `jd_index` is keyed
 per resume owner. "Double billing" in this file always means ONE submission
 charged twice to its own key, never one account paying for another.
 
@@ -396,7 +396,7 @@ one is a trap the next person can fall into the same way:
   minutes of generation (3600 * max_tokens / 128000, cliff at 21,333).
   `interview_prep` was raised to 32,000 while still using
   `client.messages.create`, which would have failed the entire Thorough tier
-  before sending. It streams now. `claude_service.tailor_resume`'s own
+  before sending. It streams now. `llm_service.tailor_resume`'s own
   docstring documents this wall; it is easy to raise a ceiling elsewhere and
   not re-read it.
 - **A "mirror" that prunes must distinguish "empty" from "failed to load".**
@@ -466,12 +466,12 @@ rather than a fabricated 0% when there is nothing to measure.
 ### Surviving a network drop mid-run (2026-09-02)
 
 `batch_runner._run_batch` polls `messages.batches.retrieve()` every 30 seconds
-for the whole life of a batch, which is minutes to hours. The Anthropic SDK
+for the whole life of a batch, which is minutes to hours. The LLM SDK
 retries a connection error twice and then raises; the exception unwound out of
 `process_queue` and `worker._fail_run` marked the run errored. With
 `max_tries=1` nothing picked it up again.
 
-What that abandoned is the point: **the batch is still running on Anthropic's
+What that abandoned is the point: **the batch is still running on the LLM provider's
 side and will be billed**. So a few seconds of lost connectivity during an
 hours-long run threw away a paid batch and delivered nothing - no PDFs, no
 email, no tracker rows. Observed for real on 2026-09-02, a run died with
@@ -516,7 +516,7 @@ The other drop vectors were already safe and were re-checked:
 real protection: a tailoring batch runs for hours, so 120s never covers a
 real one, and `max_tries=1` means a killed run is never retried - it stays
 `running` forever with no PDFs, no email and no billing row, after its
-Sonnet calls are already paid for.
+the main model calls are already paid for.
 
 `stop_one` now checks `runs.status = 'running'` in the database *before*
 sending any signal, for the worker target only (the FastAPI process never
@@ -597,7 +597,7 @@ directly by `app/worker.py`'s `run_batch()` at
 `(queue_dir / f"{job['stem']}.txt").write_text(job["jd"])`. `pathlib` reads
 the `/` as a directory separator, so this tried to write into a `queue_dir`
 subdirectory that was never created, raising `FileNotFoundError` 0.03
-seconds after the task started - before a single Haiku or Sonnet call, so
+seconds after the task started - before a single fast-model or main-model call, so
 nothing was billed.
 
 The bigger problem was what happened *after* the crash: nothing. The

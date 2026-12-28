@@ -1,6 +1,6 @@
 """Rescue a batch whose run died before it could collect its own results.
 
-The Batch API runs on Anthropic's servers; the code that COLLECTS the results
+The Batch API runs on the LLM provider's servers; the code that COLLECTS the results
 runs in whatever process submitted them. Those two facts come apart whenever the
 process dies mid-run — a closed browser tab, a dropped websocket, a laptop that
 slept, an ssh session that timed out. The batch finishes anyway and bills in
@@ -48,7 +48,7 @@ from typing import NamedTuple
 import anthropic
 
 import batch_runner
-import claude_service
+import llm_service
 import jd_index
 import pdf_renderer
 from config import (
@@ -353,8 +353,8 @@ def recover(
     Streamlit recover panel passes a callback that draws them in the page.
     """
     output_dir.mkdir(parents=True, exist_ok=True)
-    target_pages = claude_service.target_pages_for(resume_json)
-    is_c2c = claude_service.is_c2c(resume_json)
+    target_pages = llm_service.target_pages_for(resume_json)
+    is_c2c = llm_service.is_c2c(resume_json)
 
     succeeded: dict[str, Path] = {}
     failures: dict[str, str] = {}
@@ -375,7 +375,7 @@ def recover(
                 continue
 
             try:
-                parsed = claude_service._response_json(result.message)
+                parsed = llm_service._response_json(result.message)
             except (RuntimeError, json.JSONDecodeError) as e:
                 failures[job_id] = str(e)
                 emit(f"  {job_id}: unusable response — {e}")
@@ -396,7 +396,7 @@ def recover(
                 continue
 
             try:
-                warnings = claude_service.validate_tailored(parsed, resume_json)
+                warnings = llm_service.validate_tailored(parsed, resume_json)
             except RuntimeError as e:
                 failures[job_id] = str(e)
                 emit(f"  {job_id}: failed validation — {e}")

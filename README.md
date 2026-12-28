@@ -10,7 +10,7 @@ It runs in production on a server I host myself: **850+ tailored resumes** acros
 
 ## How a run works
 
-<picture><source media="(max-width: 767px)" srcset="assets/flow-mobile.svg"><img src="assets/flow.svg" alt="Job descriptions are checked for repeats, matched by Claude Haiku, stopped if the fit is weak, tailored by Claude, checked by code for invented facts, then sent as PDF and email" width="100%"></picture>
+<picture><source media="(max-width: 767px)" srcset="assets/flow-mobile.svg"><img src="assets/flow.svg" alt="Job descriptions are checked for repeats, matched by a fast LLM, stopped if the fit is weak, tailored by a stronger LLM, checked by code for invented facts, then sent as PDF and email" width="100%"></picture>
 
 The web app only queues work. A separate Redis worker does the long, paid part.
 
@@ -32,11 +32,11 @@ The web app only queues work. A separate Redis worker does the long, paid part.
 
 ## Stack
 
-Python, FastAPI, HTMX, Alpine.js, SQLite, Redis with arq, WeasyPrint and the Claude API. There is no frontend build step.
+Python, FastAPI, HTMX, Alpine.js, SQLite, Redis with arq, WeasyPrint and an LLM API. There is no frontend build step.
 
 ## Run it
 
-You need Python 3.12, Redis and an Anthropic API key.
+You need Python 3.12, Redis and an LLM API key.
 
 ```bash
 python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
@@ -47,7 +47,7 @@ cp .env.example .env        # add your API key and mail settings
 
 ## About this repository
 
-This is a public copy of a private repository, published as snapshots with personal data removed. That is why the commit history is short. Built with Claude Code as an implementation partner. I own the requirements, architecture, evaluation and releases.
+This is a public copy of a private repository, published as snapshots with personal data and vendor names removed. That is why the commit history is short. I own the requirements, architecture, evaluation and releases.
 
 ---
 

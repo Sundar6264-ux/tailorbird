@@ -25,7 +25,7 @@
 {% endif %}
 
 <p style="margin: 0 0 1.25rem; padding: 0.75rem 0.9rem; background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: 0.9rem;">
-  📘 <strong>New to API keys?</strong> A full step-by-step: creating a key at Anthropic,
+  📘 <strong>New to API keys?</strong> A full step-by-step: creating a key at the LLM provider,
   adding billing, saving it here, and how charges work.
   <a href="{{ url_for('account_api_key_guide') }}" target="_blank" rel="noopener">Open the guide</a>
   or <a href="{{ url_for('account_api_key_guide') }}?download=1" target="_blank" rel="noopener">download a copy</a>.
@@ -39,12 +39,12 @@
     <p class="muted">No key saved yet. Save one here so you never have to paste it on the intake page.</p>
   {% else %}
     <p style="color: var(--color-error); font-weight: 600;">
-      No key saved yet. You cannot tailor a resume or parse an upload until you save an Anthropic
+      No key saved yet. You cannot tailor a resume or parse an upload until you save an LLM provider
       API key here - every action on your account bills to it, there is no shared key to fall back on.
     </p>
   {% endif %}
   <form hx-post="{{ url_for('account_key_save') }}" hx-target="#apikey-panel" hx-swap="innerHTML">
-    <label for="api_key">Your Anthropic API key
+    <label for="api_key">Your LLM API key
       <div class="password-field" x-data="{ show: false }">
         <input :type="show ? 'text' : 'password'" id="api_key" name="api_key" placeholder="sk-ant-…">
         <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide key' : 'Show key'">
@@ -96,7 +96,7 @@
   <details style="margin-top: 1.25rem;">
     <summary>Replace this key</summary>
     <form hx-post="{{ url_for('account_key_save') }}" hx-target="#apikey-panel" hx-swap="innerHTML" style="margin-top: 0.75rem;">
-      <label for="api_key">New Anthropic API key
+      <label for="api_key">New LLM API key
         <div class="password-field" x-data="{ show: false }">
           <input :type="show ? 'text' : 'password'" id="api_key" name="api_key" placeholder="sk-ant-…">
           <button type="button" class="password-toggle" @click="show = !show" :aria-label="show ? 'Hide key' : 'Show key'">

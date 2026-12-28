@@ -19,14 +19,14 @@ the figure this needs.
 
 from __future__ import annotations
 
-# Sonnet 5 prices, dollars per million tokens. These began as a promotional rate
+# the main model prices, dollars per million tokens. These began as a promotional rate
 # with a 2026-08-31 end date; that rate was made permanent, so there is no expiry
 # to track here any more.
-SONNET_INPUT = 2.00
-SONNET_OUTPUT = 10.00
-# Haiku 4.5, used for the keyword scoring and the optional re-score.
-HAIKU_INPUT = 1.00
-HAIKU_OUTPUT = 5.00
+MAIN_INPUT = 2.00
+MAIN_OUTPUT = 10.00
+# the fast model, used for the keyword scoring and the optional re-score.
+FAST_INPUT = 1.00
+FAST_OUTPUT = 5.00
 
 BATCH_DISCOUNT = 0.50  # Batches API is half price
 CACHE_WRITE_MULTIPLIER = 2.0  # 1h TTL write costs 2x base input
@@ -40,7 +40,7 @@ TAILOR_FRESH_INPUT = 2_600  # the JD, fresh per request
 # results pulled back on 2026-08-16: the two-page figure from the 4-resume
 # Aug 16 run, the one-page figure averaged over 16 resumes across the Aug 11
 # and Aug 14 runs (which predate the two-page change, so every one of them is
-# a real one-pager). 3 and 4 (C2C mode only — see claude_service.is_c2c) are
+# a real one-pager). 3 and 4 (C2C mode only — see llm_service.is_c2c) are
 # UNMEASURED: linearly extrapolated from the 1->2 delta (775 tokens/page),
 # which is likely an undercount since a C2C entry also carries a technology
 # line neither measured tier has. Re-measure once real C2C runs exist.
@@ -71,7 +71,7 @@ RESCORE_OUTPUT = 430
 # keyword is reasoning work, and it is the reason coverage improved - but it also
 # means the earlier "one page is 27% cheaper" claim did not survive the prompt
 # change, and any figure here is only valid for the prompt it was measured under.
-# Re-measure after changing prompts/sonnet_tailor.md or prompts/length/*.md.
+# Re-measure after changing prompts/tailor_prompt.md or prompts/length/*.md.
 #
 # The 2-page entry has NOT been re-measured under the new prompt. It is the old
 # 12,523 plus the +5,681 the checklist cost at one page, on the assumption that
@@ -111,7 +111,7 @@ EFFORT_NOTES = {
 
 
 def _tailor_cost(effort: str, jobs: int, batched: bool, pages: int) -> float:
-    """Cost of the Sonnet tailoring calls for `jobs` resumes."""
+    """Cost of the main-model tailoring calls for `jobs` resumes."""
     rate = BATCH_DISCOUNT if batched else 1.0
     output_per_job = (
         thinking_tokens(effort, pages)
@@ -121,25 +121,25 @@ def _tailor_cost(effort: str, jobs: int, batched: bool, pages: int) -> float:
 
     # Request one writes the shared prefix; the rest read it. That warm-up is
     # why the per-resume cost falls as the queue grows.
-    prefix = TAILOR_PREFIX_TOKENS * SONNET_INPUT / 1e6
+    prefix = TAILOR_PREFIX_TOKENS * MAIN_INPUT / 1e6
     cost = prefix * CACHE_WRITE_MULTIPLIER
     cost += prefix * CACHE_READ_MULTIPLIER * max(0, jobs - 1)
-    cost += jobs * TAILOR_FRESH_INPUT * SONNET_INPUT / 1e6
-    cost += jobs * output_per_job * SONNET_OUTPUT / 1e6
+    cost += jobs * TAILOR_FRESH_INPUT * MAIN_INPUT / 1e6
+    cost += jobs * output_per_job * MAIN_OUTPUT / 1e6
     return cost * rate
 
 
 def _scoring_cost(jobs: int, batched: bool, rescore: bool) -> float:
-    """Haiku keyword-match, plus the optional post-tailor re-score."""
+    """the fast model keyword-match, plus the optional post-tailor re-score."""
     rate = BATCH_DISCOUNT if batched else 1.0
-    prefix = KEYWORD_PREFIX_TOKENS * HAIKU_INPUT / 1e6
+    prefix = KEYWORD_PREFIX_TOKENS * FAST_INPUT / 1e6
     cost = prefix * CACHE_WRITE_MULTIPLIER
     cost += prefix * CACHE_READ_MULTIPLIER * max(0, jobs - 1)
-    cost += jobs * KEYWORD_FRESH_INPUT * HAIKU_INPUT / 1e6
-    cost += jobs * KEYWORD_OUTPUT * HAIKU_OUTPUT / 1e6
+    cost += jobs * KEYWORD_FRESH_INPUT * FAST_INPUT / 1e6
+    cost += jobs * KEYWORD_OUTPUT * FAST_OUTPUT / 1e6
     if rescore:
-        cost += jobs * RESCORE_INPUT * HAIKU_INPUT / 1e6
-        cost += jobs * RESCORE_OUTPUT * HAIKU_OUTPUT / 1e6
+        cost += jobs * RESCORE_INPUT * FAST_INPUT / 1e6
+        cost += jobs * RESCORE_OUTPUT * FAST_OUTPUT / 1e6
     return cost * rate
 
 

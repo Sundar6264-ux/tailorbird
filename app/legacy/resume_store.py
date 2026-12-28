@@ -1,7 +1,7 @@
 """Save/load named master resumes (and, optionally, an API key per identity)
 under RESUMES_DIR, one file per person.
 
-Resumes: the prompt itself tolerates any shape (claude_service dumps the JSON in
+Resumes: the prompt itself tolerates any shape (llm_service dumps the JSON in
 as context), but two downstream checks read specific keys, so check_master_resume()
 validates those before a run starts rather than letting it fail mid-batch. See
 resume.json for the reference shape.

@@ -6,7 +6,7 @@ I'm building a Chrome extension (Manifest V3) and I want an independent review b
 
 ## Product context
 
-- Flockara (flockara.com) is a small web platform with two apps: Tailorbird (AI resume tailoring; Claude tailors a resume PDF for each job) and Job Portal (a job search engine that aggregates about 75,000 open postings from Greenhouse, Lever, Ashby, Workable, SmartRecruiters, iCIMS and Workday public job boards).
+- Flockara (flockara.com) is a small web platform with two apps: Tailorbird (AI resume tailoring; the model tailors a resume PDF for each job) and Job Portal (a job search engine that aggregates about 75,000 open postings from Greenhouse, Lever, Ashby, Workable, SmartRecruiters, iCIMS and Workday public job boards).
 - The flow: the user finds a job in Job Portal, sends it to Tailorbird, gets a tailored resume, and stores screening answers (name, email, phone, city, country, LinkedIn, portfolio, work authorization, visa sponsorship, relocation, remote preference, salary, start date, notice period, "why this company/role" essays). Answers are categorized: stable (safe to reuse), review required (salary, dates), role specific (essays), and sensitive (gender, race, disability, veteran status; never sent to the extension). All are stored encrypted on the server.
 - The extension, "Flockara Apply Assistant", fills the employer's application form with those reviewed answers and attaches the tailored resume. The user always checks the page and presses the employer's own Submit button. The extension never submits.
 - Users: a small group (under 10 people now), mostly US job seekers, some on F-1 OPT/STEM OPT visas.

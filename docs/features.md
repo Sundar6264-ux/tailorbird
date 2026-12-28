@@ -7,9 +7,9 @@ tailoring pipeline (`pipeline.md`).
 
 Optional, on-demand, per-job - a "Generate" button in the Applications
 tracker's own Cover letter column (only shown for `outcome == 'succeeded'`
-rows), not part of the main tailoring pipeline. Uses Haiku, not Sonnet - a
+rows), not part of the main tailoring pipeline. Uses the fast model, not the main model - a
 cover letter is a lighter, more mechanical task than tailoring against a fit
-floor, and Haiku is already what this app uses for the (structurally
+floor, and the fast model is already what this app uses for the (structurally
 similar) keyword-match scoring step. No prompt caching: this is a one-off
 ad-hoc call, not one of many jobs sharing a prefix in the same run.
 
@@ -21,7 +21,7 @@ elsewhere in the dashboard (`account_resume_autofill` and other
 outright with an inline error if it comes back empty, never passing `None`
 into `cover_letter.generate()` - which itself also raises immediately if
 `api_key` is falsy, a second, independent guard against ever reaching
-`claude_service.build_client(None)` (which defaults to the server's key).
+`llm_service.build_client(None)` (which defaults to the server's key).
 Verified directly: confirmed the refusal fires even for an `is_admin=1`
 account, and confirmed (via a monkeypatched `build_client`) that a real key
 is threaded through byte-for-byte, never substituted or dropped.
@@ -30,7 +30,7 @@ The cost shown before generating (`cover_letter_cost_fmt`, a Jinja global
 set once in `account_routes.py` from `cover_letter.estimated_cost()`) is a
 rough estimate from fixed token-shape constants - there's no batch to
 amortize a shared prefix across here, so it isn't `cost_model.estimate()`'s
-formula, just input/output token guesses at Haiku's real published rates.
+formula, just input/output token guesses at the fast model's real published rates.
 The actual charge recorded afterward (`usage.record_cover_letter`, always
 `cost_basis='actual'`) always comes from that specific response's own real
 usage tokens, same as `resume_parser.py`'s `_cost()` - never the estimate.
@@ -73,13 +73,13 @@ cover letter stays visible regardless of outcome after being generated).
 Two tiers, picked via a `<select>` shown alongside the Generate button so
 the choice is informed by both estimates at once, not just one number:
 
-- **Quick** (Haiku, no extended thinking) - cheap, fast, a reasonable first pass.
-- **Thorough** (Sonnet 5, `output_config={"effort": "high"}`) - the SAME
-  mechanism `claude_service.py` uses for tailoring itself, confirmed by a
-  real test call rather than assumed (Sonnet 5 only supports capping
+- **Quick** (the fast model, no extended thinking) - cheap, fast, a reasonable first pass.
+- **Thorough** (the main model, `output_config={"effort": "high"}`) - the SAME
+  mechanism `llm_service.py` uses for tailoring itself, confirmed by a
+  real test call rather than assumed (the main model only supports capping
   thinking via this `effort` field, not the older `thinking`/`budget_tokens`
-  shape - see `claude_service._output_config`'s own docstring). Real
-  thinking tokens get billed as Sonnet output tokens, so this costs
+  shape - see `llm_service._output_config`'s own docstring). Real
+  thinking tokens get billed as main-model output tokens, so this costs
   noticeably more than Quick - verified for real: a small test resume cost
   0.58c on Quick vs 2.7c on Thorough, roughly the ratio the two tiers'
   estimates predict. The Thorough estimate itself is a rougher guess than

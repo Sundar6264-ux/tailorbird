@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Weekly "here's what happened" digest email, one per account, meant to run
 from a real system cron job (see check_drive_auth.py's docstring for why
-cron and not a Claude-session job, which doesn't persist).
+cron and not an LLM-session job, which doesn't persist).
 
 Skips an account entirely when there's nothing to report, rather than
 sending an empty "you did nothing this week" email - and skips the

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Daily health check for the shared Google Drive OAuth token, meant to run
-from a real system cron job (not a Claude session, which doesn't persist) so
+from a real system cron job (not an LLM session, which doesn't persist) so
 the ~7-day Testing-status expiry (see scripts/refresh_drive_auth.py's
 docstring) gets caught within a day instead of silently, the way the
 2026-08-27 outage was discovered - a batch finished, delivery quietly fell
@@ -58,7 +58,7 @@ def _send_alert(error_text: str) -> None:
             (
                 "The Drive results-delivery token has expired or been revoked "
                 "(expected roughly every 7 days while the OAuth app is stuck in "
-                "Testing status - see CLAUDE.md's Public legal pages section for why).\n\n"
+                "Testing status - see docs/DEVELOPMENT.md's Public legal pages section for why).\n\n"
                 "Delivery still works by email/zip, but Drive links will silently stop "
                 "showing up until this is fixed.\n\n"
                 "To fix: on the server, run\n"

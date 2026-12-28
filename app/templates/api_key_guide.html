@@ -101,17 +101,17 @@
 <div class="wrap">
 
   <h1>Getting and using your API key</h1>
-  <p class="lede">A full walk-through: what an API key is, how to create one at Anthropic, how to add it to Tailorbird, and how billing works. Save or print this page for later.</p>
+  <p class="lede">A full walk-through: what an API key is, how to create one at the LLM provider, how to add it to Tailorbird, and how billing works. Save or print this page for later.</p>
 
   <h2>What an API key is, and why Tailorbird asks for yours</h2>
   <p>
-    Tailorbird runs on Claude, Anthropic's AI. Every real action costs a small amount:
+    Tailorbird runs on a large language model. Every real action costs a small amount:
     tailoring a resume, scoring the fit, auto-filling a resume from an upload, and generating
-    a cover letter or interview prep are all paid calls to Anthropic.
+    a cover letter or interview prep are all paid calls to the LLM provider.
   </p>
   <p>
-    Your API key is a private credential that tells Anthropic "bill these calls to my account".
-    You add it once, and from then on your runs are billed to you directly at Anthropic's own
+    Your API key is a private credential that tells the LLM provider "bill these calls to my account".
+    You add it once, and from then on your runs are billed to you directly at the LLM provider's own
     rates. Tailorbird adds no markup and takes no subscription fee.
   </p>
   <div class="note">
@@ -119,17 +119,17 @@
     you can submit a run, auto-fill a resume, or generate a cover letter or interview prep.
   </div>
 
-  <h2>Step 1: Create an Anthropic account</h2>
+  <h2>Step 1: Create an LLM provider account</h2>
   <ol>
     <li>Go to <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>.</li>
     <li>Sign up with your email address (or a Google account) and verify your email.</li>
-    <li>You will land in the Anthropic Console. This is separate from Tailorbird and from the Claude chat app.</li>
+    <li>You will land in the LLM provider Console. This is separate from Tailorbird and from the provider's chat app.</li>
   </ol>
 
   <h2>Step 2: Add billing or buy credits</h2>
   <p>
-    A brand-new key will not work until your Anthropic account has a payment method or a prepaid
-    credit balance. This is an Anthropic requirement, not a Tailorbird one.
+    A brand-new key will not work until your LLM provider account has a payment method or a prepaid
+    credit balance. This is an LLM provider requirement, not a Tailorbird one.
   </p>
   <ol>
     <li>In the Console, open <strong>Billing</strong> (sometimes shown as "Plans &amp; Billing").</li>
@@ -149,7 +149,7 @@
     <li>Copy the key straight away. It starts with <code>sk-ant-</code> and is a long string.</li>
   </ol>
   <div class="note">
-    Anthropic shows the full key only once. If you close the dialog without copying it, you
+    The LLM provider shows the full key only once. If you close the dialog without copying it, you
     cannot see it again: delete that key and create a new one. Treat the key like a password.
     Never paste it into a chat, an email, a screenshot, or source code.
   </div>
@@ -157,7 +157,7 @@
   <h2>Step 4: Save the key in Tailorbird</h2>
   <ol>
     <li>In Tailorbird, open the <strong>API Key</strong> tab on your dashboard.</li>
-    <li>Paste the key into <strong>Your Anthropic API key</strong>.</li>
+    <li>Paste the key into <strong>Your LLM API key</strong>.</li>
     <li>
       Choose a <strong>passphrase</strong> in <strong>Passphrase to encrypt it under</strong>.
       This is <em>not</em> your Tailorbird account password. It can be any phrase you will
@@ -167,7 +167,7 @@
   </ol>
   <div class="note">
     Write the passphrase down somewhere safe. If you forget it there is no recovery: you would
-    need to save the key again with a new passphrase, or create a fresh key at Anthropic.
+    need to save the key again with a new passphrase, or create a fresh key at the LLM provider.
   </div>
 
   <h2>Step 5: Unlock the key for your session</h2>
@@ -215,8 +215,8 @@
   <ul>
     <li>The raw key is never written to disk and is never shown again after you save it. Only an encrypted blob and the last 4 characters are kept.</li>
     <li>The unlocked key lives only inside your signed session for the length of that session.</li>
-    <li>Use a key dedicated to Tailorbird. If you ever need to, you can then revoke just that one key at Anthropic without affecting anything else.</li>
-    <li>Set a spend limit on your Anthropic account if you want a guaranteed ceiling on cost.</li>
+    <li>Use a key dedicated to Tailorbird. If you ever need to, you can then revoke just that one key at the LLM provider without affecting anything else.</li>
+    <li>Set a spend limit on your LLM provider account if you want a guaranteed ceiling on cost.</li>
   </ul>
 
   <h2>Troubleshooting</h2>
@@ -228,7 +228,7 @@
     </tr>
     <tr>
       <td>Runs fail with an authentication or credit error</td>
-      <td>Check the key is still active at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com/settings/keys</a>, and that your Anthropic account has a payment method or a positive credit balance.</td>
+      <td>Check the key is still active at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com/settings/keys</a>, and that your LLM provider account has a payment method or a positive credit balance.</td>
     </tr>
     <tr>
       <td>"The saved key is unprotected"</td>
@@ -240,7 +240,7 @@
     </tr>
     <tr>
       <td>You lost the key string itself</td>
-      <td>Anthropic only shows a key once. Delete it in the Console and create a new one, then save the new one in Tailorbird.</td>
+      <td>the LLM provider only shows a key once. Delete it in the Console and create a new one, then save the new one in Tailorbird.</td>
     </tr>
   </table>
 

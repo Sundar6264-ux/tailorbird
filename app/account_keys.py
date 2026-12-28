@@ -102,15 +102,15 @@ def save(account_slug: str, api_key: str, passphrase: str) -> None:
 
 
 def verify(api_key: str) -> str | None:
-    """Best-effort check that Anthropic accepts this key, run at save time so a
+    """Best-effort check that the LLM provider accepts this key, run at save time so a
     bad key is caught the moment it is pasted rather than hours later inside a
     batch (every own-key run one account submitted over a week failed with
     401 'invalid x-api-key' and there was no earlier signal). Returns an error
     string to show the user, or None when the key works - or when the check
-    could not be completed, since a transient Anthropic problem must not stop
+    could not be completed, since a transient LLM provider problem must not stop
     someone from managing their own key.
 
-    The probe is one Haiku call with max_tokens=1: a few input tokens and a
+    The probe is one fast-model call with max_tokens=1: a few input tokens and a
     single output token, a fraction of a cent, billed to the key being tested.
     """
     key = (api_key or "").strip()
@@ -119,31 +119,31 @@ def verify(api_key: str) -> str | None:
 
     try:
         import anthropic
-        import claude_service
-        from config import HAIKU_MODEL
+        import llm_service
+        from config import FAST_MODEL
     except Exception:
         return None  # library/config not importable here - skip rather than block
 
     try:
-        client = claude_service.build_client(key).with_options(timeout=10.0, max_retries=0)
+        client = llm_service.build_client(key).with_options(timeout=10.0, max_retries=0)
         client.messages.create(
-            model=HAIKU_MODEL,
+            model=FAST_MODEL,
             max_tokens=1,
             messages=[{"role": "user", "content": "ping"}],
         )
     except anthropic.AuthenticationError:
-        return ("Anthropic rejected this key (invalid, revoked, or copied "
+        return ("The LLM provider rejected this key (invalid, revoked, or copied "
                 "incompletely). Create a fresh key at console.anthropic.com, "
                 "copy it with the Copy button shown when it is created, and "
                 "paste that here.")
     except anthropic.PermissionDeniedError:
-        return ("Anthropic recognised the key but this account cannot use the "
+        return ("The LLM provider recognised the key but this account cannot use the "
                 "API, usually because it has no active billing. Add a payment "
                 "method or credits at console.anthropic.com, then save again.")
     except anthropic.BadRequestError as exc:
         text = str(exc).lower()
         if "credit balance" in text or "billing" in text:
-            return ("Anthropic recognised the key but the account has no credit "
+            return ("The LLM provider recognised the key but the account has no credit "
                     "balance. Add credits at console.anthropic.com, then save "
                     "again.")
         return None  # some other 400 not about the key itself - let the save proceed

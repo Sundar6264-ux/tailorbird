@@ -206,7 +206,7 @@ stop_one() {
     # 120s grace period was never actually protection, just a warning right
     # before the kill. WorkerSettings sets max_tries=1, so a killed batch is
     # never retried: it stays 'running' forever with no PDFs, no email and no
-    # billing row, after its Sonnet calls are already paid for.
+    # billing row, after its main-model calls are already paid for.
     if [ "$name" = "worker" ] && [ "${FORCE_STOP:-0}" != "1" ]; then
         local active; active="$(_active_runs)"
         if [ -n "$active" ]; then

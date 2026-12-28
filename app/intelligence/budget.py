@@ -28,10 +28,10 @@ class CapReached(RuntimeError):
 def rates(model: str) -> tuple[float, float]:
     import cost_model                 # vendored, flat import
     if "haiku" in model:
-        return cost_model.HAIKU_INPUT, cost_model.HAIKU_OUTPUT
+        return cost_model.FAST_INPUT, cost_model.FAST_OUTPUT
     if "opus" in model:
-        return getattr(cost_model, "OPUS_INPUT", cost_model.SONNET_INPUT * 2.5), getattr(cost_model, "OPUS_OUTPUT", cost_model.SONNET_OUTPUT * 2.5)
-    return cost_model.SONNET_INPUT, cost_model.SONNET_OUTPUT
+        return getattr(cost_model, "OPUS_INPUT", cost_model.MAIN_INPUT * 2.5), getattr(cost_model, "OPUS_OUTPUT", cost_model.MAIN_OUTPUT * 2.5)
+    return cost_model.MAIN_INPUT, cost_model.MAIN_OUTPUT
 
 
 def estimate_tokens(text: str) -> int:

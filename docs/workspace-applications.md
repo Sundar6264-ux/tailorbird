@@ -147,7 +147,7 @@ makes saved answers unreadable). Versions and edit history (metadata only), dele
 ## Settings (Workspace)
 
 `/workspace/settings` (`app/workspace/settings_routes.py`) is where account wide settings
-live: the linked Tailorbird account's Anthropic API key (save with a passphrase, unlock for
+live: the linked Tailorbird account's LLM API key (save with a passphrase, unlock for
 this session, remove) and automatic job fit checks, plus links to Screening Q&A, Resumes,
 the extension and `/access`. It is the same key, the same `account_keys` store and the same
 rules as Tailorbird's dashboard card; before this the key could only be managed there, so a

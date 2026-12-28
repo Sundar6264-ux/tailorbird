@@ -46,9 +46,9 @@ class _FakeClient:
             batches=SimpleNamespace(results=lambda bid: setattr(self, "batches_called", True) or []))
 
 
-BATCH = {"haiku": {"input": 10, "output": 0, "cache_write": 0, "cache_read": 0},
-         "sonnet": {"input": 0, "output": 5, "cache_write": 0, "cache_read": 0},
-         "haiku_cost": 0.10, "sonnet_cost": 0.50, "total_cost": 0.60, "per_resume_cost": 0.60, "skipped_results": 0}
+BATCH = {"fast": {"input": 10, "output": 0, "cache_write": 0, "cache_read": 0},
+         "main": {"input": 0, "output": 5, "cache_write": 0, "cache_read": 0},
+         "fast_cost": 0.10, "main_cost": 0.50, "total_cost": 0.60, "per_resume_cost": 0.60, "skipped_results": 0}
 
 
 class Meter(unittest.TestCase):
@@ -59,11 +59,11 @@ class Meter(unittest.TestCase):
         five = _msg("claude-haiku-4-5", i=1_000, o=500, cw=2_000)
         five.usage.cache_creation = SimpleNamespace(ephemeral_5m_input_tokens=2_000, ephemeral_1h_input_tokens=0)
         m.add(five)
-        # Haiku $1 in / $5 out per million: 1,000 + 2,500 + 2,000 x 1.25 = 6,000 -> $0.006
-        self.assertAlmostEqual(m.cost("haiku"), 0.006, places=9)
+        # the fast model $1 in / $5 out per million: 1,000 + 2,500 + 2,000 x 1.25 = 6,000 -> $0.006
+        self.assertAlmostEqual(m.cost("fast"), 0.006, places=9)
         m = run_cost.Meter()
         m.add(_msg("claude-haiku-4-5", i=1_000, o=500, cw=2_000))       # no split reported: 1-hour price
-        self.assertAlmostEqual(m.cost("haiku"), 0.0075, places=9)      # 1,000 + 2,500 + 2,000 x 2
+        self.assertAlmostEqual(m.cost("fast"), 0.0075, places=9)      # 1,000 + 2,500 + 2,000 x 2
 
     def test_direct_calls_are_counted_at_full_price_and_batches_pass_through(self):
         meter = run_cost.Meter()
@@ -74,8 +74,8 @@ class Meter(unittest.TestCase):
         client.messages.batches.results("b1")
         self.assertTrue(client._inner.batches_called)
         self.assertEqual(meter.calls, 2)
-        self.assertAlmostEqual(meter.cost("haiku"), 1.00)       # 1M input at $1, no batch discount
-        self.assertAlmostEqual(meter.cost("sonnet"), 1.00)      # 100k output at $10
+        self.assertAlmostEqual(meter.cost("fast"), 1.00)       # 1M input at $1, no batch discount
+        self.assertAlmostEqual(meter.cost("main"), 1.00)      # 100k output at $10
 
     def test_combine_adds_direct_calls_and_fit_verification(self):
         meter = run_cost.Meter()
@@ -84,7 +84,7 @@ class Meter(unittest.TestCase):
         self.assertAlmostEqual(u["tailoring_cost"], 0.70)
         self.assertAlmostEqual(u["total_cost"], 0.75)
         self.assertAlmostEqual(u["per_resume_cost"], 0.375)
-        self.assertEqual(u["haiku"]["input"], 100_010)
+        self.assertEqual(u["fast"]["input"], 100_010)
 
     def test_instant_run_has_a_cost_and_unreadable_batches_keep_the_old_fallback(self):
         meter = run_cost.Meter()
@@ -99,7 +99,7 @@ class Meter(unittest.TestCase):
         u = run_cost.combine(dict(BATCH), meter, 0.05, succeeded=1, instant=False, had_batches=True)
         text = email_service._build_report("Owner", "rid", "now", {}, {}, {}, [], u)
         self.assertIn("whole run", text)
-        self.assertIn("Fit verification (Haiku, full price):", text)
+        self.assertIn("Fit verification (the fast model, full price):", text)
         self.assertIn("-> $0.0500", text)
         self.assertIn("Total: $0.6500", text)
         self.assertNotIn("\u2014 batch pricing", text)

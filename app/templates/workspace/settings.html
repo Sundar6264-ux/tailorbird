@@ -16,7 +16,7 @@
   {% else %}
   <section class="fk-card" style="margin-top: 16px;" aria-labelledby="s-key">
     <h2 class="fk-h3" id="s-key">Your API key</h2>
-    <p class="fk-hint">Every paid action bills to this Anthropic key: tailoring a resume, reading an uploaded resume,
+    <p class="fk-hint">Every paid action bills to this LLM key: tailoring a resume, reading an uploaded resume,
       and fit checks. There is no shared key to fall back on. Get one at
       <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>,
       and see the <a href="{{ url_for('account_api_key_guide') }}" target="_blank" rel="noopener">step by step guide</a>.</p>
@@ -41,7 +41,7 @@
       <summary>{{ 'Replace the saved key' if key_status != 'none' else 'Save your key' }}</summary>
       <form class="fk-form" method="post" action="/workspace/settings/key">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <div class="fk-field"><label for="api-key">Anthropic API key</label>
+        <div class="fk-field"><label for="api-key">LLM API key</label>
           <input class="fk-input" id="api-key" name="api_key" type="password" autocomplete="off" placeholder="sk-ant-..." required></div>
         <div class="fk-field"><label for="api-pass">Passphrase to lock it with</label>
           <input class="fk-input" id="api-pass" name="passphrase" type="password" autocomplete="new-password" minlength="8" required>
@@ -62,7 +62,7 @@
   {% if fit_available %}
   <section class="fk-card" style="margin-top: 16px;" aria-labelledby="s-fit">
     <h2 class="fk-h3" id="s-fit">Automatic job fit checks</h2>
-    <p class="fk-hint">With this on, the top five results of a search and any job you open are checked in depth by Claude,
+    <p class="fk-hint">With this on, the top five results of a search and any job you open are checked in depth by the model,
       billed to your key: about {{ "%.1f"|format(fit_per_job * 100) }} cents a job, at most
       ${{ "%.2f"|format(fit_cap) }} a day (${{ "%.3f"|format(fit_spent) }} used today). Jobs you send to tailoring are
       always checked first, whatever this setting says.</p>

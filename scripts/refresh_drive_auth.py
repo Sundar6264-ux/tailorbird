@@ -5,7 +5,7 @@ Why this exists: both Tailorbird and the old resume-pipeline app share one
 Google Cloud OAuth client, and that client's consent screen is stuck in
 "Testing" publishing status (moving to "In production" needs a Google-
 verified homepage, which a Tailscale Funnel *.ts.net URL cannot satisfy -
-see CLAUDE.md's "Public legal pages" section and the 2026-08-27 investigation
+see docs/DEVELOPMENT.md's "Public legal pages" section and the 2026-08-27 investigation
 in project history). Testing status hard-caps every refresh token at 7 days
 regardless of use, so DRIVE_REFRESH_TOKEN in both apps' .env dies on a fixed
 schedule and needs re-minting by hand. This script is the whole manual dance

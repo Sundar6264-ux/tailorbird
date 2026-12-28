@@ -7,7 +7,7 @@ Every signed-in account's own page (admins included) - distinct from
 to right: **Overview** (KPIs, spend and tailored-resume trend charts with
 Daily/Weekly/Monthly toggles), **Profile**, **API Key** (account-scoped BYOK -
 everything the dashboard does bills to this key; non-admins have no
-server-key fallback), **Resumes** (multiple named resumes, upload + Claude
+server-key fallback), **Resumes** (multiple named resumes, upload + the model
 auto-fill with same-person duplicate detection, or free hand-edit of the JSON),
 **Applications** (the tracker - see below), **Billing** (the usage ledger),
 **Help** (in-app usage guide, `partials/account_help.html`).
@@ -27,7 +27,7 @@ not one that's simply taking hours, which tailoring batches routinely do.
 
 **Deliberately view-only, not a "Recover" button** - `app/legacy/recover_batch.py`
 (vendored, see its own docstring) fetches real, already-billed batch results
-from Anthropic and writes PDFs to disk, but it was built for the OLD app's
+from the LLM provider and writes PDFs to disk, but it was built for the OLD app's
 session/JSON layout: it knows nothing about `run_jobs` tracker rows, the
 results email, or `usage_events` billing rows, all of which are Tailorbird-
 specific and postdate it. A one-click button here would either need a real
@@ -41,7 +41,7 @@ can't be invoked directly: it's a flat-import CLI that only resolves once
 `app/__init__.py`'s sys.path bridge has run, which importing `app` triggers
 as a side effect), pre-filled with that run's real `session_dir` and any
 batch ids already recorded for it. The page itself never calls the
-Anthropic API, never touches `queue/`, and never writes anything - `runs.stuck_runs()`
+LLM API, never touches `queue/`, and never writes anything - `runs.stuck_runs()`
 is a plain read query. Verified end to end: empty state renders correctly
 with zero stuck runs, and a real synthetic stuck run (created 5 hours ago,
 one stale `run_batches` row) rendered with the correct command, then both
@@ -247,9 +247,9 @@ page.
 was not registering. Two causes, both fixed:
 
 1. **The handlers blocked the whole web process.** `interview_prep.generate()`
-   and `cover_letter.generate()` are synchronous Anthropic calls, and were
+   and `cover_letter.generate()` are synchronous LLM calls, and were
    called directly inside `async def` routes. The thorough interview prep tier
-   is Sonnet at high effort and takes a minute or more; for that whole time the
+   is the main model at high effort and takes a minute or more; for that whole time the
    single event loop served nothing else, so every other click and page load
    queued behind it. Both calls now run in `asyncio.to_thread`. Measured on a
    real uvicorn server with a 4 second stubbed generate: an unrelated request
@@ -334,7 +334,7 @@ Only the display label changed; `stats_for_account`'s function name and the
   counted from `run_jobs.outcome` directly (fixed 2026-09-02 - see "Dashboard
   numbers must come from run_jobs.outcome" in `pipeline.md` for why the denormalized
   `runs.jobs_succeeded`/`jobs_failed` columns used to give the wrong answer).
-  About whether Claude could produce a tailored resume at all - a job landing
+  About whether the model could produce a tailored resume at all - a job landing
   below the fit-score floor counts against it here even though nothing
   actually broke, and a real example on record is exactly that: soma's own
   84% is 43 succeeded against 8 fit-floor rejections, zero real failures.

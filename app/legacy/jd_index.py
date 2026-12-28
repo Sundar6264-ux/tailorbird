@@ -5,7 +5,7 @@ queued files. That catches the common mistake — the same posting saved twice
 under two names — but it cannot see last week. This module is the other half:
 a small on-disk index of every JD that has actually produced a PDF, so a
 posting queued again next month is recognised and skipped before it costs
-another Haiku score and another Sonnet tailoring call.
+another fast-model score and another main-model tailoring call.
 
 Two design choices matter more than the code:
 

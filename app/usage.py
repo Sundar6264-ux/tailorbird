@@ -71,7 +71,7 @@ def record_resume_parse(account_slug: str, cost_usd: float, detail: str = "") ->
 
 
 def record_cover_letter(account_slug: str, cost_usd: float, detail: str = "") -> None:
-    """Always 'actual' - a synchronous Haiku call with real usage tokens
+    """Always 'actual' - a synchronous fast-model call with real usage tokens
     available immediately, same as record_resume_parse. Always billed to
     the account's own key - see app/cover_letter.py's module docstring for
     why this feature has no server-key fallback at all, unlike some other
@@ -91,7 +91,7 @@ def record_cover_letter(account_slug: str, cost_usd: float, detail: str = "") ->
 
 def record_portfolio_ask(account_slug: str, cost_usd: float, detail: str = "") -> None:
     """One answer from the somasundar.dev assistant (app/portfolio_api.py), a
-    synchronous Haiku call billed to the account's own key; 'actual' like the
+    synchronous fast-model call billed to the account's own key; 'actual' like the
     cover letter, since the response's usage tokens are known immediately."""
     conn = get_connection()
     try:

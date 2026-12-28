@@ -4,9 +4,9 @@ account-request review page's "Auto-fill from resume" action.
 This is extraction, not tailoring - the prompt is instructed to copy what's
 actually on the page, never invent or infer. The result is always handed
 back to the admin to review and edit before anything is saved; nothing here
-writes to the database directly. Uses claude_service.build_client() and
-claude_service._response_json() from the vendored module as-is, but defines
-its own JSON schema rather than reusing claude_service.RESUME_SCHEMA - that
+writes to the database directly. Uses llm_service.build_client() and
+llm_service._response_json() from the vendored module as-is, but defines
+its own JSON schema rather than reusing llm_service.RESUME_SCHEMA - that
 one is shaped for tailored OUTPUT (relevance_rank, keyword_coverage,
 bullet_budget_check, and friends), none of which makes sense for a plain
 master resume with no job description in play.
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import io
 
-import claude_service
+import llm_service
 import config
 import cost_model
 
@@ -130,29 +130,29 @@ def extract_text(content: bytes, filename: str | None, mimetype: str | None) -> 
 def _cost(response) -> float:
     """Real dollar cost of one parse call, from the response's actual token
     usage - this is a synchronous call, not a batch, so no BATCH_DISCOUNT
-    applies (see cost_model.py's own SONNET_INPUT/SONNET_OUTPUT rates)."""
+    applies (see cost_model.py's own MAIN_INPUT/MAIN_OUTPUT rates)."""
     usage = getattr(response, "usage", None)
     if usage is None:
         return 0.0
     input_tokens = getattr(usage, "input_tokens", 0) or 0
     output_tokens = getattr(usage, "output_tokens", 0) or 0
-    return (input_tokens * cost_model.SONNET_INPUT + output_tokens * cost_model.SONNET_OUTPUT) / 1e6
+    return (input_tokens * cost_model.MAIN_INPUT + output_tokens * cost_model.MAIN_OUTPUT) / 1e6
 
 
 def parse_resume(text: str, api_key: str | None = None) -> tuple[dict, float]:
-    """Structures raw resume text into the app's resume JSON shape via Claude.
+    """Structures raw resume text into the app's resume JSON shape via the model.
     Returns (parsed_dict, cost_usd) - the real cost of this call, for callers
     that bill it to an account's usage ledger (app/usage.py). Raises on
     failure - callers should show the error and fall back to the blank
     skeleton rather than save a half-filled result silently."""
     if not text.strip():
         raise ValueError("No text could be extracted from that file.")
-    client = claude_service.build_client(api_key)
+    client = llm_service.build_client(api_key)
     response = client.messages.create(
-        model=config.SONNET_MODEL,
-        # No temperature here: SONNET_MODEL is an adaptive-thinking model and
-        # the API rejects a fixed temperature for it (see claude_service.py's
-        # sonnet call, which omits it for the same reason).
+        model=config.MAIN_MODEL,
+        # No temperature here: MAIN_MODEL is an adaptive-thinking model and
+        # the API rejects a fixed temperature for it (see llm_service.py's
+        # main call, which omits it for the same reason).
         # Raised from 8192: this budget covers thinking AND the output JSON on
         # an adaptive-thinking model, and a dense multi-page resume could
         # exhaust it, raising "response was truncated" after being billed in
@@ -168,4 +168,4 @@ def parse_resume(text: str, api_key: str | None = None) -> tuple[dict, float]:
         output_config={"format": {"type": "json_schema", "schema": _SCHEMA},
                        "effort": "low"},
     )
-    return claude_service._response_json(response), _cost(response)
+    return llm_service._response_json(response), _cost(response)

@@ -1,12 +1,12 @@
 # Vendored legacy code and its runtime patches
 
 Detail for `app/legacy/*` and `app/legacy_patches.py`. The one-paragraph
-rule that always applies is in `../CLAUDE.md`; this file is the full record.
+rule that always applies is in `DEVELOPMENT.md`; this file is the full record.
 
 ## Fixing vendored bugs without touching vendored files (`app/legacy_patches.py`, added 2026-08-30)
 
 A real ultrareview pass against a scratch branch of just the tailoring/
-rescore/cost/duplicate-detection pipeline (`claude_service.py`,
+rescore/cost/duplicate-detection pipeline (`llm_service.py`,
 `batch_runner.py`, `cost_model.py`, `jd_index.py`, `config.py`, both prompt
 templates, plus the app-owned code wrapping them) found seven real bugs.
 One was app-owned (`worker.py`'s duplicate-saved cost calculation, fixed
@@ -44,16 +44,16 @@ The seven vendored fixes:
   an operator sets `TAILOR_EFFORT=low` or `=medium` in `.env`, a truncation
   retry silently stepped effort UP instead of down (low retrying at
   medium) - the opposite of what the retry exists to do. Now resolves
-  through `config.TAILOR_EFFORT` first, same as `claude_service._output_config`
+  through `config.TAILOR_EFFORT` first, same as `llm_service._output_config`
   itself already does.
-- **`claude_service._response_json`** raised an uncaught `StopIteration`
+- **`llm_service._response_json`** raised an uncaught `StopIteration`
   (not a `RuntimeError`, so `batch_runner._result_json`'s own except clause
   never caught it) if a succeeded response had no text block at all -
   aborting the entire remaining batch instead of failing just that one
   job. Now raises a real `RuntimeError` that flows through the existing
   per-job salvage path, matching the shape `_salvage_result` already
   defends against a few lines away in the original.
-- **`claude_service._keyword_coverage_warnings`** was defeated for short
+- **`llm_service._keyword_coverage_warnings`** was defeated for short
   symbolic keywords (C, C++, C#, Go, R, .NET, F#) - normalizing punctuation
   away collapses them to bare 1-2 character fragments that substring-match
   almost any resume ("c" inside "created", "net" inside "kubernetes"), so
@@ -61,7 +61,7 @@ The seven vendored fixes:
   flagged. Now refuses to run the substring check on a keyword whose
   normalized form is 2 characters or fewer, reporting it as unverifiable
   instead of always covered.
-- **`claude_service._timeline_gap_warnings`** paired kept experience
+- **`llm_service._timeline_gap_warnings`** paired kept experience
   entries by start-date order and could report a false gap when a THIRD
   kept entry (a long main role, a concurrent side gig) already covered the
   interval on the rendered page. Now merges overlapping/adjacent kept
@@ -78,27 +78,27 @@ The seven vendored fixes:
   delivered job would look new again and get re-tailored (re-billed) on
   its next encounter. Now checks both `batch/` and `bulk/` paths.
 - **`usage_report._model_for_label`** defaulted a missing/empty batch
-  label to `"haiku"` - the docstring itself notes this happens for "runs
-  recorded before labels existed." A real Sonnet tailoring batch with no
-  label got priced at Haiku's much cheaper rate, understating the real
+  label to `"fast"` - the docstring itself notes this happens for "runs
+  recorded before labels existed." A real main-model tailoring batch with no
+  label got priced at the fast model's much cheaper rate, understating the real
   spend shown on the Billing tab and the emailed cost report. An unlabeled
   batch is genuinely ambiguous, not known-cheap, so the fixed version
-  defaults to `"sonnet"` (the more expensive model) instead - the safer
+  defaults to `"main"` (the more expensive model) instead - the safer
   direction for a real cost figure, matching this app's standing rule that
   overstating a cost is far less harmful than silently understating one.
 
 **One entry in `app/legacy_patches.py` is NOT a bug fix**, added
 2026-09-01 after the account owner noticed every tailored resume carried
 the same low-level languages (C, C++, C#) regardless of the role, reading
-as an un-tailored, padded list. `sonnet_tailor.md` already says the
+as an un-tailored, padded list. `tailor_prompt.md` already says the
 `languages` line is "only skills relevant to this job", but the model
 keeps that systems core on every resume anyway. The patch wraps
-`claude_service.validate_tailored` (the shared interactive + batch repair
+`llm_service.validate_tailored` (the shared interactive + batch repair
 pass) with one extra step: drop a `languages[]` entry ONLY IF all of (1)
 its base name is in a fixed systems/low-level family set (`c`, `c++`,
 `c#`, `embedded c`, `assembly`, `verilog`, `fortran`, ... - Python, SQL,
 Bash, Go, JavaScript, R are never touched), (2) it is not in the job's own
-keyword set (`matched_keywords` + `missing_keywords` from the Haiku gap
+keyword set (`matched_keywords` + `missing_keywords` from the fast-model gap
 analysis), AND (3) it is not used anywhere in the tailored resume's own
 summary / experience bullets / project text / other skill groups. A
 language the JD asks for, or the resume itself demonstrates, is always
@@ -124,10 +124,10 @@ runs: the 6 with "5+ years" were corrected and no other text changed. Same
 `try/except` rule as the languages prune.
 
 **Adjacent skills policy, `TAILOR_ADJACENT_SKILLS` (added 2026-10-07).**
-`sonnet_tailor.md` lets the model add up to 5 skills the master never names,
+`tailor_prompt.md` lets the model add up to 5 skills the master never names,
 and its own examples approve C# from C++ and PostgreSQL from SQL. In run
 8u188xg5Blw, 5 of 6 resumes listed the posting's own core stack this way
-(C#, TypeScript, MQTT, PostgreSQL, Express, Railway, "OpenAI and Gemini
+(C#, TypeScript, MQTT, PostgreSQL, Express, Railway, "several LLM
 APIs"), looking exactly like real skills, and applyapply also got
 "JavaScript" in Languages without declaring it. The 2026-09-30 decision to
 accept unlabelled adjacent skills is reversed. `_apply_adjacent_policy`
@@ -219,7 +219,7 @@ enterprise 10, percent 3. A fourth check, FinTech clients written as his own, wa
 removed the same day: Soma confirmed some of the clients he was embedded with are
 FinTech, so those sentences are true.
 Widened 2026-11-04 after run eKsYZphMmTc's review, where the years check caught 3 of 8: the skill list now has
-"distributed (systems)" and "Claude (Code/API)", "production-grade" and "high-availability" count as filler,
+"distributed (systems)" and "LLM (API)", "production-grade" and "high-availability" count as filler,
 "of software engineering experience building ..." is read through (experience counts only when a verb follows, so
 "4.5+ years of experience in Python backend services and low-latency C systems", a true mix, passes), and
 `_TITLE_YEARS` catches the skill before the number ("Full-stack engineer with 4.5+ years"). CLAIM_TERMS gained

@@ -3,7 +3,7 @@ vendored files themselves (that rule has no exception), instead replaces
 specific module-level functions on the already-imported vendored modules
 with corrected versions, applied once at startup via apply() (called from
 app/__init__.py, right after the sys.path bridge that makes `import
-batch_runner`/`import claude_service`/`import jd_index`/`import config`
+batch_runner`/`import llm_service`/`import jd_index`/`import config`
 resolve at all).
 
 This is the same pattern already used for app/worker.py's monkeypatch of
@@ -40,7 +40,7 @@ from pathlib import Path
 import anthropic
 
 import batch_runner
-import claude_service
+import llm_service
 import config
 import cost_model
 import jd_index
@@ -56,7 +56,7 @@ def _fixed_score_summary(scores: dict) -> str:
     ever reached for jobs that DID get tailored and DO have a PDF (this
     function is only called from print_summary/job_report_lines, which only
     ever iterate `succeeded`). --no-rescore (or SCORE_AFTER_TAILORING=0,
-    this app's own default - see CLAUDE.md's "Cost-saving defaults") leaves
+    this app's own default - see docs/DEVELOPMENT.md's "Cost-saving defaults") leaves
     every succeeded job's after-score empty, so a normal, working, tailored
     resume gets reported as "not tailored" in both the CLI summary and the
     emailed batch report - self-contradicting the PDF path and page count
@@ -80,13 +80,13 @@ def _fixed_retry_effort(active_effort: str | None) -> str | None:
     The original resolves an unrecognized/None active_effort to "high"
     unconditionally - correct only when TAILOR_EFFORT is genuinely unset.
     When an operator sets TAILOR_EFFORT=low or =medium in .env (a real,
-    documented cost lever - see CLAUDE.md's "Cost-saving defaults"),
+    documented cost lever - see docs/DEVELOPMENT.md's "Cost-saving defaults"),
     process_queue still passes the raw, unresolved effort=None into this
     function, so a truncation retry silently steps UP in effort (low ->
     medium) instead of down, burning MORE thinking tokens on the same
     max_tokens ceiling that just truncated - the opposite of what a
     truncation retry exists to do. Resolves through config.TAILOR_EFFORT
-    first, the same fallback claude_service._output_config itself already
+    first, the same fallback llm_service._output_config itself already
     uses, so the step-down reflects the effort actually sent to the API.
     """
     levels = cost_model.EFFORT_LEVELS  # ("low", "medium", "high", "xhigh", "max")
@@ -97,7 +97,7 @@ def _fixed_retry_effort(active_effort: str | None) -> str | None:
 
 
 def _fixed_response_json(response) -> dict:
-    """Fixes claude_service._response_json's uncaught StopIteration.
+    """Fixes llm_service._response_json's uncaught StopIteration.
 
     `next(b.text for b in response.content if b.type == "text")` with no
     default raises StopIteration (not caught by batch_runner._result_json's
@@ -114,18 +114,18 @@ def _fixed_response_json(response) -> dict:
     """
     if response.stop_reason == "max_tokens":
         raise RuntimeError(
-            "Claude response was truncated (hit max_tokens), raise the limit."
+            "The model response was truncated (hit max_tokens), raise the limit."
         )
     if response.stop_reason == "refusal":
-        raise RuntimeError("Claude declined the request (stop_reason: refusal).")
+        raise RuntimeError("The model declined the request (stop_reason: refusal).")
     text = next((b.text for b in response.content if b.type == "text"), None)
     if text is None:
-        raise RuntimeError(f"Claude response had no text block (stop_reason: {response.stop_reason}).")
+        raise RuntimeError(f"The model response had no text block (stop_reason: {response.stop_reason}).")
     return json.loads(text)
 
 
 def _fixed_keyword_coverage_warnings(tailored: dict, keyword_match_result: dict | None) -> list[str]:
-    """Fixes claude_service._keyword_coverage_warnings being defeated for
+    """Fixes llm_service._keyword_coverage_warnings being defeated for
     short symbolic keywords (C, C++, C#, Go, R, .NET, F#, ...).
 
     _normalize_for_search collapses every non-alphanumeric character to a
@@ -144,10 +144,10 @@ def _fixed_keyword_coverage_warnings(tailored: dict, keyword_match_result: dict 
     can contain regex metacharacters).
     """
     warnings: list[str] = []
-    entries = claude_service.coverage_entries(tailored)
+    entries = llm_service.coverage_entries(tailored)
     expected = []
     if keyword_match_result:
-        # De-duplicated (added 2026-09-02). prompts/haiku_keyword_match.md
+        # De-duplicated (added 2026-09-02). prompts/keyword_match_prompt.md
         # defines missing_must_haves as "the subset of missing_keywords you
         # classified as must-have", so concatenating the two lists counted
         # every must-have twice and overstated the "gap analysis listed N
@@ -170,7 +170,7 @@ def _fixed_keyword_coverage_warnings(tailored: dict, keyword_match_result: dict 
     for entry in entries:
         placement = (entry.get("placement") or "").strip().lower()
         keyword = (entry.get("keyword") or "?").strip()
-        if placement not in claude_service._COVERAGE_PLACEMENTS:
+        if placement not in llm_service._COVERAGE_PLACEMENTS:
             warnings.append(
                 f"Keyword '{keyword}' reported an unrecognized placement "
                 f"'{entry.get('placement')}', verify where it actually landed."
@@ -181,13 +181,13 @@ def _fixed_keyword_coverage_warnings(tailored: dict, keyword_match_result: dict 
                 "cites no master-resume evidence, verify it before sending."
             )
 
-    body = claude_service._searchable_text(tailored)
+    body = llm_service._searchable_text(tailored)
     for entry in entries:
         placement = (entry.get("placement") or "").strip().lower()
         keyword = (entry.get("keyword") or "").strip()
         if not keyword or placement in ("", "not_covered"):
             continue
-        normalized = claude_service._normalize_for_search(keyword)
+        normalized = llm_service._normalize_for_search(keyword)
         if len(normalized) <= 2:
             warnings.append(
                 f"Keyword '{keyword}' is too short/symbolic to verify automatically "
@@ -203,7 +203,7 @@ def _fixed_keyword_coverage_warnings(tailored: dict, keyword_match_result: dict 
 
 
 def _fixed_timeline_gap_warnings(master: dict, tailored: dict) -> list[str]:
-    """Fixes claude_service._timeline_gap_warnings' false positives when a
+    """Fixes llm_service._timeline_gap_warnings' false positives when a
     kept role overlaps the interval between two other kept roles.
 
     The original pairs kept entries by start-date order (zip(kept,
@@ -213,42 +213,42 @@ def _fixed_timeline_gap_warnings(master: dict, tailored: dict) -> list[str]:
     interval on the rendered page, even though the pairwise loop still
     computes a large gap between the two shorter entries. Fixed by merging
     overlapping/adjacent kept intervals first - the same union-sweep
-    claude_service.experience_months already uses for total-career-length -
+    llm_service.experience_months already uses for total-career-length -
     before scanning for real gaps between the merged spans, so a genuinely
     continuous timeline never gets flagged just because it happens to be
     covered by more than one kept entry.
     """
     kept = [
-        (claude_service._date_key(j.get("start_date")), claude_service._date_key(j.get("end_date")), j)
+        (llm_service._date_key(j.get("start_date")), llm_service._date_key(j.get("end_date")), j)
         for j in tailored.get("experience") or []
-        if claude_service._date_key(j.get("start_date")) != (0, 0)
+        if llm_service._date_key(j.get("start_date")) != (0, 0)
     ]
     if len(kept) < 2:
         return []
 
     kept_names = {
-        (claude_service._normalize_name(j.get("company")), claude_service._normalize_name(j.get("title")))
+        (llm_service._normalize_name(j.get("company")), llm_service._normalize_name(j.get("title")))
         for _, _, j in kept
     }
     dropped = [
         j for j in master.get("experience") or []
         if isinstance(j, dict)
-        and (claude_service._normalize_name(j.get("company")), claude_service._normalize_name(j.get("title"))) not in kept_names
-        and claude_service._date_key(j.get("start_date")) != (0, 0)
+        and (llm_service._normalize_name(j.get("company")), llm_service._normalize_name(j.get("title"))) not in kept_names
+        and llm_service._date_key(j.get("start_date")) != (0, 0)
     ]
     if not dropped:
         return []
 
-    kept.sort(key=lambda item: claude_service._month_index(item[0]))
+    kept.sort(key=lambda item: llm_service._month_index(item[0]))
 
     # Merge overlapping/adjacent kept spans (same sweep as experience_months)
     # so a role covered by more than one kept entry is treated as one
     # continuous block, not scanned for gaps against itself.
     merged: list[tuple[int, int, dict, dict]] = []  # (start, end, earliest_entry, latest_entry)
-    cur_start, cur_end = claude_service._month_index(kept[0][0]), claude_service._month_index(kept[0][1])
+    cur_start, cur_end = llm_service._month_index(kept[0][0]), llm_service._month_index(kept[0][1])
     cur_first_job, cur_last_job = kept[0][2], kept[0][2]
     for start_key, end_key, job in kept[1:]:
-        s, e = claude_service._month_index(start_key), claude_service._month_index(end_key)
+        s, e = llm_service._month_index(start_key), llm_service._month_index(end_key)
         if s <= cur_end + 1:
             if e > cur_end:
                 cur_end = e
@@ -262,20 +262,20 @@ def _fixed_timeline_gap_warnings(master: dict, tailored: dict) -> list[str]:
     for (_, earlier_end, _, earlier), (later_start, _, later, _) in zip(merged, merged[1:]):
         gap_start, gap_end = earlier_end, later_start
         gap = gap_end - gap_start
-        if gap <= claude_service.GAP_MONTHS_THRESHOLD:
+        if gap <= llm_service.GAP_MONTHS_THRESHOLD:
             continue
 
         best, best_remaining = None, gap
         for role in dropped:
-            start = claude_service._month_index(claude_service._date_key(role.get("start_date")))
-            end = claude_service._month_index(claude_service._date_key(role.get("end_date")))
+            start = llm_service._month_index(llm_service._date_key(role.get("start_date")))
+            end = llm_service._month_index(llm_service._date_key(role.get("end_date")))
             if end <= gap_start or start >= gap_end:
                 continue
             remaining = max(max(start, gap_start) - gap_start, gap_end - min(end, gap_end))
             if remaining < best_remaining:
                 best, best_remaining = role, remaining
 
-        if best is None or (gap - best_remaining) < claude_service.GAP_MATERIAL_MONTHS:
+        if best is None or (gap - best_remaining) < llm_service.GAP_MATERIAL_MONTHS:
             continue
 
         warnings.append(
@@ -368,43 +368,43 @@ def _fixed_backfill(dry_run: bool = False) -> dict:
 
 def _fixed_model_for_label(label: str) -> str:
     """Fixes usage_report._model_for_label defaulting a missing/empty label
-    to Haiku instead of Sonnet.
+    to the fast model instead of the main model.
 
     The real label vocabulary batch_runner.py actually uses is "tailor"
-    (and its variants like "tailor retry (lower effort)") for Sonnet calls,
-    "keyword-match" and "rescore" for Haiku ones - the original's `"tailor"
+    (and its variants like "tailor retry (lower effort)") for the main model calls,
+    "keyword-match" and "rescore" for the fast model ones - the original's `"tailor"
     in label.lower()` check is correct for all of those. The bug is what
     happens when label is missing or empty entirely (usage_report.py's own
     docstring notes this happens for "runs recorded before labels
-    existed"): the original falls through to "haiku", silently pricing a
-    real Sonnet tailoring batch's (much larger) token counts at Haiku
+    existed"): the original falls through to "fast", silently pricing a
+    real main-model tailoring batch's (much larger) token counts at the fast model
     rates and understating the actual spend shown in the Billing tab and
     the emailed cost report. An unlabeled batch is genuinely ambiguous, not
     known-cheap - defaulting to the MORE expensive model when we can't
     tell is the safer direction for a real cost figure (this app's
     standing anti-fabrication rule already treats overstating a cost as
-    far less harmful than silently understating one - see CLAUDE.md's
+    far less harmful than silently understating one - see docs/DEVELOPMENT.md's
     Billing section).
     """
-    return "haiku" if ("keyword" in label.lower() or "rescore" in label.lower()) else "sonnet"
+    return "fast" if ("keyword" in label.lower() or "rescore" in label.lower()) else "main"
 
 
 # --- Not a bug fix: a deliberate, narrow output-quality tweak (2026-09-01) ---
 #
-# sonnet_tailor.md already tells the model the `languages` line is "only
+# tailor_prompt.md already tells the model the `languages` line is "only
 # skills relevant to this job (not the full master list)", but in practice
 # the model keeps a low-level/systems core (C, C++, C#, ...) on every resume
 # regardless of the role - so a data or pure-Python posting still shows C and
 # C++, which reads as an un-tailored, keyword-padded list.
 #
-# This wraps claude_service.validate_tailored (the shared interactive+batch
+# This wraps llm_service.validate_tailored (the shared interactive+batch
 # repair pass) with one extra step: after all the vendored checks, drop a
 # languages[] entry ONLY IF ALL of:
 #   1. its base name is in _PRUNABLE_LANGUAGE_BASES (the systems / low-level /
 #      legacy family - the ones that look like padding on a non-systems role).
 #      Python, SQL, Bash, Go, JavaScript, R, etc. are NEVER touched.
 #   2. it is not named in the job's own keyword set (matched_keywords +
-#      missing_keywords from the Haiku gap analysis), AND
+#      missing_keywords from the fast-model gap analysis), AND
 #   3. it is not used anywhere in the tailored resume's own summary /
 #      experience bullets / project text / other skill groups.
 # A language the JD asks for, or the resume itself demonstrates, is always
@@ -412,13 +412,13 @@ def _fixed_model_for_label(label: str) -> str:
 #
 # Measured on a real 19-job run: 98 language entries -> 82, ~1 fewer per
 # resume, mostly a redundant "C++" next to a kept "C"; 6 of 19 resumes
-# unchanged; nothing else about any resume touched. Residual risk: the Haiku
+# unchanged; nothing else about any resume touched. Residual risk: the fast model
 # extractor is weak on short symbolic names - if a JD centres on C++ but that
 # term was missed AND no kept bullet mentions it, the prune drops it; the
 # warning is the backstop. Boundary matching keeps "C" out of "created" and
 # "C++" distinct from "C" and "C#".
 
-_ORIG_VALIDATE_TAILORED = claude_service.validate_tailored
+_ORIG_VALIDATE_TAILORED = llm_service.validate_tailored
 
 # Base names (lowercased, parenthetical qualifiers stripped) eligible for the
 # prune. Everything not in here is always kept.
@@ -601,11 +601,11 @@ def _fix_invented_scale(tailored: dict, master: dict) -> list[str]:
 
 # --- Adjacent skills policy (added 2026-10-07) -----------------------------
 #
-# sonnet_tailor.md lets the model add up to 5 "adjacent" skills the master
+# tailor_prompt.md lets the model add up to 5 "adjacent" skills the master
 # resume never names, and its own examples approve C# from C++ and PostgreSQL
 # from SQL. Run 8u188xg5Blw shows what that does in practice: 5 of 6 resumes
 # listed the posting's own core stack as plain skills (C#, TypeScript, MQTT,
-# PostgreSQL, Express, Railway, "OpenAI and Gemini APIs"), indistinguishable
+# PostgreSQL, Express, Railway, "several LLM APIs"), indistinguishable
 # from real ones, and applyapply also got "JavaScript" in Languages without
 # declaring it at all. An interviewer asks about exactly those first.
 #
@@ -642,7 +642,7 @@ def _apply_adjacent_policy(tailored: dict, master: dict) -> list[str]:
     skills = tailored.get("skills")
     if policy == "keep" or not isinstance(skills, dict):
         return []
-    master_text = json.dumps(claude_service._for_model(master), ensure_ascii=False).lower()
+    master_text = json.dumps(llm_service._for_model(master), ensure_ascii=False).lower()
     declared = [a for a in (tailored.get("adjacent_skills_added") or []) if isinstance(a, dict)]
 
     targets: dict[str, str] = {}             # skill key -> reason
@@ -850,7 +850,7 @@ def _led_objects(text: str) -> list[set[str]]:
 
 
 def _claim_review_flags(tailored: dict, master: dict) -> list[str]:
-    master_text = json.dumps(claude_service._for_model(master), ensure_ascii=False)
+    master_text = json.dumps(llm_service._for_model(master), ensure_ascii=False)
     items = [(i, _words(i)) for i in _master_items(master)]
     # What the master itself says was led. A tailored sentence often joins two master
     # bullets ("Wrote 50+ pages of specs ... and led 40-50 disaster-recovery drills"),
@@ -888,7 +888,7 @@ def _num_key(value: str) -> str:
 
 
 def _number_review_flags(tailored: dict, master: dict) -> list[str]:
-    have = {_num_key(n) for n in _NUM.findall(json.dumps(claude_service._for_model(master), ensure_ascii=False))}
+    have = {_num_key(n) for n in _NUM.findall(json.dumps(llm_service._for_model(master), ensure_ascii=False))}
     flags = []
     for where, text in _prose(tailored):
         new = sorted({n for n in _NUM.findall(text) if _num_key(n) not in have})
@@ -910,7 +910,7 @@ def _number_review_flags(tailored: dict, master: dict) -> list[str]:
 # All three are prose, so they are flagged for review, never rewritten.
 # Widened 2026-11-04 (run eKsYZphMmTc), forms the first version missed: "4.5+ years building production-grade
 # Python services" (Cuboid), "4.5+ years designing distributed, high-availability systems" (Voleon), "4.5+ years of
-# software engineering experience building Claude Code-driven systems" (VDart), and the skill before the number,
+# software engineering experience building AI coding assistant-driven systems" (VDart), and the skill before the number,
 # "Full-stack engineer with 4.5+ years" (Stacksync). "Experience" counts as filler only when a verb follows, so
 # "4.5+ years of experience in Python backend services and low-latency C systems" (a mix, which is true) passes.
 _NARROW = (r"python|java|typescript|javascript|golang|c\+\+|ai|ml|machine learning|llms?|genai|generative ai|"
@@ -960,7 +960,7 @@ def _broken_percent(text: str) -> str | None:
 
 
 def _overreach_review_flags(tailored: dict, master: dict) -> list[str]:
-    master_text = json.dumps(claude_service._for_model(master), ensure_ascii=False)
+    master_text = json.dumps(llm_service._for_model(master), ensure_ascii=False)
     claim = _MASTER_YEARS.search(str((master or {}).get("summary") or ""))
     flags = []
     for where, text in _prose(tailored):
@@ -985,7 +985,7 @@ def _trim_skill_subitems(tailored: dict, master: dict) -> list[str]:
     skills = tailored.get("skills")
     if policy == "keep" or not isinstance(skills, dict):
         return []
-    master_text = json.dumps(claude_service._for_model(master), ensure_ascii=False).lower()
+    master_text = json.dumps(llm_service._for_model(master), ensure_ascii=False).lower()
     moved: list[str] = []
 
     def trim(entries):
@@ -1088,7 +1088,7 @@ def _fixed_validate_tailored(tailored: dict, master: dict, keyword_match_result:
 
 # --- Tailoring output ceiling (added 2026-09-02) --------------------------
 #
-# claude_service.tailor_params hardcodes max_tokens=24000. Claude Sonnet 5
+# llm_service.tailor_params hardcodes max_tokens=24000. The main model
 # supports up to 128,000 output tokens, and cost_model.MEASURED_THINKING puts
 # high-effort two-page thinking at 18,204 tokens - so 24,000 sits only ~30%
 # above the measured average, which is a ceiling set inside the working range
@@ -1111,7 +1111,7 @@ def _fixed_validate_tailored(tailored: dict, master: dict, keyword_match_result:
 #             completes at 32,000 output           $0.1600   12% cheaper
 #             and the delivered resume is the HIGH one that was asked for
 #
-# Safe on both execution paths: claude_service.tailor_resume and
+# Safe on both execution paths: llm_service.tailor_resume and
 # batch_runner._run_instant both stream (so the SDK's non-streaming
 # long-request cliff does not apply), and the Batches API has no such check
 # at all - the vendored comment in tailor_params already says so.
@@ -1121,7 +1121,7 @@ def _fixed_validate_tailored(tailored: dict, master: dict, keyword_match_result:
 # the master resume is the problem, not this number.
 TAILOR_MAX_TOKENS = 48_000
 
-_ORIG_TAILOR_PARAMS = claude_service.tailor_params
+_ORIG_TAILOR_PARAMS = llm_service.tailor_params
 
 
 def _fixed_tailor_params(*args, **kwargs) -> dict:
@@ -1158,7 +1158,7 @@ def _fence_job_description(params: dict, job_description) -> None:
         pass
 
 
-_ORIG_KEYWORD_MATCH_PARAMS = claude_service.keyword_match_params
+_ORIG_KEYWORD_MATCH_PARAMS = llm_service.keyword_match_params
 
 
 def _fixed_keyword_match_params(*args, **kwargs) -> dict:
@@ -1268,7 +1268,7 @@ def _record_retried(requests, label) -> None:
 # max_tries=1 (correctly - a paid batch must never auto-retry) nothing picks
 # it up again.
 #
-# The problem is what that abandons: the batch is still running on Anthropic's
+# The problem is what that abandons: the batch is still running on the LLM provider's
 # side and WILL be billed. So a few seconds of lost connectivity during an
 # hours-long run threw away a paid batch and delivered nothing - no PDFs, no
 # email, no tracker rows. Observed for real on 2026-09-02: a run died with
@@ -1330,7 +1330,7 @@ def _with_retry(call, what: str, emit, deadline_seconds: int | None = None):
             if first_failure is None:
                 first_failure = now
                 emit(f"    !! {what} failed ({type(exc).__name__}: {exc}). The batch is "
-                     f"still running on Anthropic's side and will be billed, so this keeps "
+                     f"still running on the LLM provider's side and will be billed, so this keeps "
                      f"retrying for up to {deadline_seconds // 60} minutes rather than "
                      f"abandoning it.")
             elif now - first_failure > deadline_seconds:
@@ -1347,7 +1347,7 @@ def _resilient_run_batch(requests, label, status_cb=None, api_client=None):
     Byte-for-byte the same submission, the same emitted lines and the same
     return shape; only the retrieve/results calls gained tolerance.
     """
-    api_client = api_client or claude_service.client
+    api_client = api_client or llm_service.client
 
     def emit(message: str) -> None:
         print(message, flush=True)
@@ -1463,13 +1463,13 @@ def _fixed_jd_record(owner, jd_text, job_id, pdf_path) -> None:
 # Measured, not assumed: 10 concurrent renders across 5 real master resumes
 # **segfaulted the interpreter** (SIGSEGV, core dumped). That is not an
 # exception a caller can catch - it kills the whole worker process and takes
-# every in-flight run down with it, mid-batch, after their Sonnet calls have
+# every in-flight run down with it, mid-batch, after their main-model calls have
 # already been paid for.
 #
 # The fix is a plain global lock rather than anything clever, because
 # rendering is nowhere near the bottleneck: a resume renders in well under a
 # second, while the batch it belongs to spends minutes to hours waiting on
-# Anthropic's queue. Serialising the render step costs approximately nothing
+# the LLM provider's queue. Serialising the render step costs approximately nothing
 # and leaves the part that actually benefits from concurrency (the network
 # wait) fully parallel.
 #
@@ -1498,15 +1498,15 @@ def apply() -> None:
     the sys.path bridge that makes the vendored flat imports resolve."""
     batch_runner.score_summary = _fixed_score_summary
     batch_runner._retry_effort = _fixed_retry_effort
-    claude_service._response_json = _fixed_response_json
-    claude_service._keyword_coverage_warnings = _fixed_keyword_coverage_warnings
-    claude_service._timeline_gap_warnings = _fixed_timeline_gap_warnings
-    claude_service.validate_tailored = _fixed_validate_tailored
+    llm_service._response_json = _fixed_response_json
+    llm_service._keyword_coverage_warnings = _fixed_keyword_coverage_warnings
+    llm_service._timeline_gap_warnings = _fixed_timeline_gap_warnings
+    llm_service.validate_tailored = _fixed_validate_tailored
     jd_index._jd_dirs = _fixed_jd_dirs
     jd_index.backfill = _fixed_backfill
     usage_report._model_for_label = _fixed_model_for_label
-    claude_service.tailor_params = _fixed_tailor_params
-    claude_service.keyword_match_params = _fixed_keyword_match_params
+    llm_service.tailor_params = _fixed_tailor_params
+    llm_service.keyword_match_params = _fixed_keyword_match_params
     batch_runner._run_batch = _fixed_run_batch
     batch_runner._run_instant = _fixed_run_instant
     jd_index.record = _fixed_jd_record

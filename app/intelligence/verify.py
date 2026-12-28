@@ -1,4 +1,4 @@
-"""Stage 2 fit verification (engine v2): a bounded, batched, budgeted Claude check.
+"""Stage 2 fit verification (engine v2): a bounded, batched, budgeted LLM check.
 
 For up to FIT_ENRICH_BATCH_SIZE uncached jobs of one candidate, ONE request:
 
@@ -213,7 +213,7 @@ def run_batch(rows: list[dict], api_key: str, *, client=None) -> dict[str, str]:
 
 
 def _run_one_batch(rows: list[dict], api_key: str, *, client=None) -> dict[str, str]:
-    import claude_service                  # vendored, flat import
+    import llm_service                  # vendored, flat import
     first = rows[0]
     inputs = {r["cache_key"]: json.loads(r["input_json"] or "{}") for r in rows}
     ctx = inputs[first["cache_key"]]
@@ -250,7 +250,7 @@ def _run_one_batch(rows: list[dict], api_key: str, *, client=None) -> dict[str, 
     # every further paid call counts too, so re-offers can never exceed the limit.
     calls_left = config.max_attempts() - max(int(r.get("attempts") or 1) for r in pending) + 1
     attempt = 0
-    client = client or claude_service.build_client(api_key)
+    client = client or llm_service.build_client(api_key)
     corrections: dict[str, dict] = {}
     raw_text = None
     while pending and attempt < calls_left:

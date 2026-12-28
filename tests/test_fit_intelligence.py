@@ -10,7 +10,7 @@ queue isolation, the Workspace estimate, and the guidance and floor behaviour.
 
     ./venv/bin/python -m unittest discover -s tests -t .
 
-Nothing here calls Anthropic. Job Portal is the REAL engine (job_portal.matching
+Nothing here calls the LLM provider. Job Portal is the REAL engine (job_portal.matching
 from the sibling repository) on an in-memory database behind the signed call,
 so these tests exercise the actual v2 rules and merge. The model is a scripted
 fake that reads the real prompt.
@@ -159,7 +159,7 @@ def upgrade_gaps(parsed, params):
                   for j, reqs in parsed["jobs"].items()])
 
 
-def _anthropic_error(kind):
+def _api_error(kind):
     import anthropic
     import httpx
     req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -366,13 +366,13 @@ class Verification(FitCase):
 
     def test_a_timeout_then_success_bills_both_honestly(self):
         keys, rows = self.queue_rows([("Backend Engineer", JD_BACKEND)])
-        client = FakeClient([_anthropic_error("timeout"), confirm_all])
+        client = FakeClient([_api_error("timeout"), confirm_all])
         self.assertEqual(verify.run_batch(rows, "sk", client=client)[keys[0]], "completed")
         self.assertEqual([r["cost_basis"] for r in self.ledger()], ["unknown_reserved", "actual"])
 
     def test_a_permanent_error_is_not_retried(self):
         keys, rows = self.queue_rows([("Backend Engineer", JD_BACKEND)])
-        client = FakeClient([_anthropic_error("auth"), confirm_all])
+        client = FakeClient([_api_error("auth"), confirm_all])
         self.assertEqual(verify.run_batch(rows, "sk", client=client)[keys[0]], "failed")
         self.assertEqual(len(client.calls), 1)
         self.assertEqual(self.ledger(), [])                                   # rejected: nothing billed
@@ -594,10 +594,10 @@ class Tailoring(FitCase):
             conn.close()
 
     def test_every_job_is_verified_before_tailoring_and_reused_after(self):
-        import claude_service
+        import llm_service
         client = FakeClient([upgrade_gaps])
-        orig = claude_service.build_client
-        claude_service.build_client = lambda key: client
+        orig = llm_service.build_client
+        llm_service.build_client = lambda key: client
         jobs = [{"stem": "Payco Backend Engineer", "jd": JD_BACKEND}, {"stem": "Clinic Registered Nurse", "jd": JD_NURSE}]
         try:
             self.make_run("r1", [(j["stem"], j["jd"]) for j in jobs])
@@ -611,18 +611,18 @@ class Tailoring(FitCase):
             self.assertEqual(len(client.calls), 1)                            # cached: no second paid call
             self.assertEqual(self.recorded("r2")[jobs[0]["stem"]]["verification"]["status"], "verified")
         finally:
-            claude_service.build_client = orig
+            llm_service.build_client = orig
 
     def test_a_provider_outage_tailors_on_the_preliminary_fit(self):
-        import claude_service
-        client = FakeClient([_anthropic_error("timeout"), _anthropic_error("timeout")])
-        orig = claude_service.build_client
-        claude_service.build_client = lambda key: client
+        import llm_service
+        client = FakeClient([_api_error("timeout"), _api_error("timeout")])
+        orig = llm_service.build_client
+        llm_service.build_client = lambda key: client
         try:
             self.make_run("r4", [("A", JD_BACKEND)])
             guidance.clear(tailor.prepare_run("r4", self.acct, BACKEND, [{"stem": "A", "jd": JD_BACKEND}], "k"))
         finally:
-            claude_service.build_client = orig
+            llm_service.build_client = orig
         self.assertEqual(len(client.calls), 2)
         self.assertEqual(self.recorded("r4")["A"]["verification"]["status"], "none")
 
@@ -648,18 +648,18 @@ class GuidanceReachesTheTailoringCall(unittest.TestCase):
 
     def test_registered_guidance_is_appended_after_the_cached_prefix_only(self):
         import app  # noqa: F401 - applies legacy_patches
-        import claude_service
+        import llm_service
         kw = {"match_score": 70, "matched_keywords": [], "missing_keywords": [], "missing_must_haves": [], "notes": "",
               "fit_verdict": "stretch", "fit_rationale": ""}
-        plain = claude_service.tailor_params(RESUME, JD_BACKEND, kw, "1h", True)
+        plain = llm_service.tailor_params(RESUME, JD_BACKEND, kw, "1h", True)
         key = guidance.register(RESUME, JD_BACKEND, "GUIDANCE-BLOCK")
         try:
-            guided = claude_service.tailor_params(RESUME, JD_BACKEND, kw, "1h", True)
+            guided = llm_service.tailor_params(RESUME, JD_BACKEND, kw, "1h", True)
         finally:
             guidance.clear([key])
         self.assertEqual(guided["messages"][0]["content"][0], plain["messages"][0]["content"][0])
         self.assertTrue(guided["messages"][0]["content"][-1]["text"].endswith("\nGUIDANCE-BLOCK"))
-        self.assertEqual(claude_service.tailor_params(RESUME, JD_BACKEND, kw, "1h", True), plain)
+        self.assertEqual(llm_service.tailor_params(RESUME, JD_BACKEND, kw, "1h", True), plain)
 
 
 class SettingsAndEstimates(FitCase):
@@ -756,7 +756,7 @@ class FitFloorRejection(WorkspaceCase):
 
 
 class TheTailoringGate(FitCase):
-    """Engine v2 decides what is worth tailoring; the vendored Haiku floor no longer does."""
+    """Engine v2 decides what is worth tailoring; the vendored fast-model floor no longer does."""
 
     def fit(self, verdict, conflicts=(), verified=True):
         return {"final": {"verdict": verdict, "score": 50, "conflicts": list(conflicts)},

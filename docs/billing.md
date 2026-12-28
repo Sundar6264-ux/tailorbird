@@ -105,14 +105,14 @@ the same safety margin - not just a lower number - if this is ever revisited.
 
 ## Cache write prices by TTL (checked 2026-10-01)
 
-Anthropic bills a 5-minute cache write at 1.25x base input and a 1-hour write at
-2x; reads at 0.1x for Sonnet 5 and Haiku 4.5; the Batches API halves every token
+The LLM provider bills a 5-minute cache write at 1.25x base input and a 1-hour write at
+2x; reads at 0.1x for the main model and the fast model; the Batches API halves every token
 type. The batches price every write at `cost_model.CACHE_WRITE_MULTIPLIER` (2x),
 which is right: keyword match and tailoring always write with `ttl="1h"`, and the
-rescore batch does not cache. The direct fit read (`claude_service.match_keywords`,
+rescore batch does not cache. The direct fit read (`llm_service.match_keywords`,
 used only with skip poor fit or smart effort) writes with the 5-minute default, so
 `run_cost.Meter` now prices writes by the `usage.cache_creation` TTL split (a
 response without the split keeps the 1-hour price). Fit verification sends no
 cache markers and is priced on input and output at full price. Base rates in
-`cost_model.py` (Sonnet 5 $2/$10, Haiku 4.5 $1/$5 per million) match the
+`cost_model.py` (the main model $2/$10, the fast model $1/$5 per million) match the
 published list.

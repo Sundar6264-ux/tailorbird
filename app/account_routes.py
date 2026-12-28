@@ -386,7 +386,7 @@ async def account_key_save(request: Request, api_key: str = Form(""), new_passph
     elif not new_passphrase:
         error = "A passphrase is required to save a key."
     else:
-        # Probe the key against Anthropic before storing it, so a bad key is
+        # Probe the key against the LLM provider before storing it, so a bad key is
         # rejected here instead of failing every run submitted with it later.
         error = account_keys.verify(typed_key)
 
@@ -757,7 +757,7 @@ async def account_application_cover_letter(request: Request, job_id: int):
 
     try:
         resume_json = json.loads(context["resume_snapshot_json"])
-        # Off the event loop: this is a blocking Anthropic call that can run
+        # Off the event loop: this is a blocking LLM call that can run
         # for many seconds, and called directly it froze every other request
         # to the web process (including the page's own clicks) until it
         # returned - see the interview-prep route below.
@@ -807,7 +807,7 @@ async def account_application_interview_prep(request: Request, job_id: int, tier
 
     try:
         resume_json = json.loads(context["resume_snapshot_json"])
-        # Off the event loop. The thorough tier is Sonnet at high effort
+        # Off the event loop. The thorough tier is the main model at high effort
         # (up to 32k output tokens) and takes a minute or more; called
         # directly from this async handler it blocked the whole web process
         # for that long, so every other click on the page, this button's own

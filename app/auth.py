@@ -4,7 +4,7 @@ public_intake.py's _gate(), minus its shared-PUBLIC_FORM_PASSWORD path.
 That path is retired here (every login now needs a real username + password,
 by request) - it stays fully intact in the old app, untouched. What the
 shared password used to grant (full resume access, billing the server's
-Anthropic key behind the PUBLIC_SUBMIT_PASSWORD checkpoint) now lives on
+LLM key behind the PUBLIC_SUBMIT_PASSWORD checkpoint) now lives on
 app/accounts.py's is_admin flag instead, tied to a real identified account
 rather than an anonymous secret. See app/view_helpers.py for where is_admin
 changes resume visibility, and app/routes.py's submit() for where it changes
@@ -109,7 +109,7 @@ def set_session_cookie(response: Response, payload: dict) -> None:
         # over a plain http:// request too. This app is only ever reached
         # over HTTPS in real use (Tailscale Funnel terminates TLS for both
         # the tailnet-only and public routes - see "Deployment" in
-        # CLAUDE.md), so there's no legitimate real-user path this blocks;
+        # docs/DEVELOPMENT.md), so there's no legitimate real-user path this blocks;
         # it only stops the cookie from ever going out in cleartext.
         #
         # Until 2026-09-11 this payload also carried unlocked API keys

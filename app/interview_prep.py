@@ -6,16 +6,16 @@ Two tiers, both billed to the account's OWN API key with no server-key
 fallback regardless of admin status - same hard rule as app/cover_letter.py
 (see its module docstring for the full reasoning):
 
-- "quick": Haiku, no extended thinking - cheap, fast, a reasonable first
+- "quick": the fast model, no extended thinking - cheap, fast, a reasonable first
   pass at likely questions.
-- "thorough": Sonnet 5 at "high" effort - the SAME mechanism
-  app/legacy/claude_service.py uses for tailoring itself. Confirmed by a
+- "thorough": the main model at "high" effort - the SAME mechanism
+  app/legacy/llm_service.py uses for tailoring itself. Confirmed by a
   real test call rather than assumed: `output_config={"effort": "high"}`
   works standalone, with no "format"/json_schema key required alongside it
-  - Sonnet 5 only supports capping thinking via this "effort" field, not
-  the older thinking/budget_tokens shape (see claude_service._output_config's
+  - the main model only supports capping thinking via this "effort" field, not
+  the older thinking/budget_tokens shape (see llm_service._output_config's
   own docstring). More expensive than "quick", since real thinking tokens
-  get billed as Sonnet output tokens - presumably more insightful, since
+  get billed as main-model output tokens - presumably more insightful, since
   more reasoning goes into connecting the JD's likely concerns to the
   resume's specific real experience.
 
@@ -30,11 +30,11 @@ from __future__ import annotations
 
 import json
 
-import claude_service
+import llm_service
 import cost_model
 
 from app import untrusted
-from config import HAIKU_MODEL, SONNET_MODEL
+from config import FAST_MODEL, MAIN_MODEL
 
 # Rough token-shape estimates for what to show BEFORE the user picks a tier -
 # not cost_model.estimate()'s batch-amortized formula (there's no batch to
@@ -46,17 +46,17 @@ _ESTIMATED_INPUT_TOKENS = 17_000  # full resume snapshot + JD text, roughly
 
 _TIERS = {
     "quick": {
-        "label": "Quick (Haiku)",
-        "model": HAIKU_MODEL,
+        "label": "Quick (the fast model)",
+        "model": FAST_MODEL,
         "max_tokens": 2000,
         "estimated_output_tokens": 700,
-        "input_rate": cost_model.HAIKU_INPUT,
-        "output_rate": cost_model.HAIKU_OUTPUT,
+        "input_rate": cost_model.FAST_INPUT,
+        "output_rate": cost_model.FAST_OUTPUT,
         "effort": None,
     },
     "thorough": {
-        "label": "Thorough (Sonnet, high effort)",
-        "model": SONNET_MODEL,
+        "label": "Thorough (the main model, high effort)",
+        "model": MAIN_MODEL,
         "max_tokens": 32000,
         # Real thinking tokens are billed as output - this is a guess, not a
         # measured figure (see module docstring), scaled well below the
@@ -65,8 +65,8 @@ _TIERS = {
         # lighter reasoning task than rewriting an entire resume against a
         # keyword-coverage checklist.
         "estimated_output_tokens": 5000,
-        "input_rate": cost_model.SONNET_INPUT,
-        "output_rate": cost_model.SONNET_OUTPUT,
+        "input_rate": cost_model.MAIN_INPUT,
+        "output_rate": cost_model.MAIN_OUTPUT,
         "effort": "high",
     },
 }
@@ -115,14 +115,14 @@ Candidate's resume (JSON):
 
 def _extract_text(response) -> str:
     if response.stop_reason == "max_tokens":
-        raise RuntimeError("Claude's response was truncated (hit max_tokens).")
+        raise RuntimeError("The model's response was truncated (hit max_tokens).")
     if response.stop_reason == "refusal":
-        raise RuntimeError("Claude declined the request (stop_reason: refusal).")
+        raise RuntimeError("The model declined the request (stop_reason: refusal).")
     # Real bug fixed 2026-08-30 (found by ultrareview): same fix as
     # cover_letter.py's _extract_text - see its own comment for the detail.
     text = next((b.text for b in response.content if b.type == "text"), None)
     if text is None:
-        raise RuntimeError(f"Claude's response had no text block (stop_reason: {response.stop_reason}).")
+        raise RuntimeError(f"The model's response had no text block (stop_reason: {response.stop_reason}).")
     return text.strip()
 
 
@@ -140,7 +140,7 @@ def generate(
         raise ValueError("interview_prep.generate() requires a real api_key - no server-key fallback here.")
     t = _TIERS.get(tier, _TIERS[DEFAULT_TIER])
 
-    client = claude_service.build_client(api_key)
+    client = llm_service.build_client(api_key)
     prompt = _PROMPT_TEMPLATE.format(
         company=company or "the company",
         role=role or "this role",
@@ -159,7 +159,7 @@ def generate(
     # whose max_tokens implies over 10 minutes of generation (3600 *
     # max_tokens / 128000, so the cliff is 21,333 tokens) - it raises before
     # sending anything, which would fail the whole Thorough tier. That is the
-    # same wall claude_service.tailor_resume documents for its own 24,000, and
+    # same wall llm_service.tailor_resume documents for its own 24,000, and
     # it is why raising this ceiling required moving to the streamed call.
     # get_final_message() blocks for the complete response, so nothing else
     # about this function changes.

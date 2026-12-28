@@ -1,5 +1,5 @@
 """What a tailoring run takes from fit intelligence, once per run inside the
-worker before any Sonnet call:
+worker before any main-model call:
 
 1. the canonical fit (engine v2) of the run's resume against every job, from Job
    Portal, with the candidate's Screening Profile preferences;

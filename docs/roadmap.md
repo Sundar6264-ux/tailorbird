@@ -33,8 +33,8 @@ in `operations.md` for how this server is kept resilient in the meantime.
 
 ## Planned: pre-tailoring fit analysis (scoped 2026-09-02, not built)
 
-**Update, same day**: the "one Haiku call per job" this section calls for
-already exists - `claude_service.match_keywords`'s `fit_verdict`/
+**Update, same day**: the "one fast-model call per job" this section calls for
+already exists - `llm_service.match_keywords`'s `fit_verdict`/
 `fit_rationale` fields (see "Smart effort" in `costs.md`) are exactly the band +
 reasons described below, just never persisted or shown before a run
 starts. The "Do NOT auto-select effort silently" decision right below was
@@ -57,12 +57,12 @@ is ~$0.13-0.17, so skipping the weak matches is real money and also stops
 weak applications going out.
 
 Intended shape (mirrors `cover_letter.py` / `interview_prep.py`): new
-app-owned `job_fit.py`, one Haiku call per job (~$0.01/job, so ~$0.15 for a
+app-owned `job_fit.py`, one fast-model call per job (~$0.01/job, so ~$0.15 for a
 15-job batch - cheap enough to always run), own-key billing with no
 server-key fallback, results persisted (a new `job_fit_analyses` table,
 since an analysis can exist before any run row). Output per job: keyword
 coverage split into must-have vs nice-to-have (reuse the vendored
-`claude_service` keyword-coverage function for this half so the number
+`llm_service` keyword-coverage function for this half so the number
 doesn't disagree with what a real run reports), a fit **band** (Strong /
 Moderate / Weak / Skip) with 2-3 concrete reasons, and a suggested action
 (skip / tailor-medium / tailor-high). Deliberately a band + reasons, not a
@@ -81,15 +81,15 @@ Decisions already made in that discussion:
   medium/low output quality is untested, and `TAILOR_EFFORT` was
   deliberately left unset so effort stays a conscious choice. Start as a
   *recommendation* shown next to the effort picker, keep the pick manual.
-- **Stay single-provider (Anthropic only).** Bringing in OpenAI/Gemini for
+- **Stay single-provider (the LLM provider only).** Bringing in other providers for
   the fit read was considered and rejected: resume-JD fit judgment is not a
   task where another model clearly wins, ensembling buys marginal
   noise-reduction for 2-3x cost and integration, and this app's entire
-  stack (vendored pipeline, BYOK = one Anthropic key, `cost_model.py`,
+  stack (vendored pipeline, BYOK = one LLM key, `cost_model.py`,
   `usage_report.fetch_actual_usage`, the "never fabricate a cost" rule)
   assumes one provider - a second one is a project, not a feature. If a
-  confidence signal is ever wanted, run the same Claude prompt twice with
-  different framings (or Haiku + Sonnet) and flag divergence. The real
+  confidence signal is ever wanted, run the same model prompt twice with
+  different framings (or the fast model + the main model) and flag divergence. The real
   improvements are prompt/method: feed the structured resume JSON not raw
   text, separate must-have from nice-to-have, and calibrate the bands
   against real interview/offer outcomes from the tracker over time.

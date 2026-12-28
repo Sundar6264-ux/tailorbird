@@ -102,7 +102,7 @@ def guidance_on() -> bool:
 
 def model() -> str:
     import config as legacy_config            # vendored, flat import (app/__init__.py)
-    return os.environ.get("FIT_ENRICH_MODEL", "").strip() or legacy_config.HAIKU_MODEL
+    return os.environ.get("FIT_ENRICH_MODEL", "").strip() or legacy_config.FAST_MODEL
 
 
 def max_tokens() -> int:
@@ -166,7 +166,7 @@ def max_input_tokens() -> int:
 
 def max_output_tokens() -> int:
     """Output ceiling per verification request (compact JSON only). Measured: about
-    90 tokens a job with Haiku, so a batch of five needs about 450."""
+    90 tokens a job with the fast model, so a batch of five needs about 450."""
     return _int("FIT_ENRICH_MAX_OUTPUT_TOKENS", 1200, 300, 16000)
 
 

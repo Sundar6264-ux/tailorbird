@@ -98,7 +98,7 @@ def bold_keywords(text: str, terms: list[str]) -> Markup:
 def _bullet_keyword_terms(resume_data: dict) -> list[str]:
     """Keywords worth bolding: the ones keyword_coverage says actually landed
     in a bullet (placement == "bullet"), parsed from its "keyword | placement
-    | evidence" wire format (see claude_service.py's RESUME_SCHEMA comment
+    | evidence" wire format (see llm_service.py's RESUME_SCHEMA comment
     for why that's a flat string rather than a nested object). Anything with
     a different placement (summary, skills, adjacent_skill, not_covered)
     isn't in bullet text at all, so bolding it here would find nothing.
@@ -117,7 +117,7 @@ _env.filters["link_href"] = link_href
 _env.filters["tel_href"] = tel_href
 
 # Fallback page target, used only when a caller doesn't pass one. The real target
-# is per-candidate and comes from claude_service.target_pages_for(master), which
+# is per-candidate and comes from llm_service.target_pages_for(master), which
 # derives it from career length (1 page under 10 years, 2 at or above). Both the
 # app and batch_runner pass it explicitly; this default just keeps the renderer
 # usable standalone.
@@ -362,7 +362,7 @@ def render_fitted_resume(
 
     c2c switches to the C2C-only layout (title/dates row, company+location
     below, bolded JD keywords — see TEMPLATE_PATH_C2C) — pass
-    claude_service.is_c2c(resume_json) from the master resume that produced
+    llm_service.is_c2c(resume_json) from the master resume that produced
     this tailored one, not anything read off resume_data itself: c2c_mode
     lives on the master resume as a pipeline key and is stripped before the
     model ever sees it, so it never appears in resume_data (the model's own

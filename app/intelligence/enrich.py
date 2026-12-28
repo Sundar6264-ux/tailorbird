@@ -10,7 +10,7 @@ from app.intelligence import budget, config
 
 _log = logging.getLogger("tailorbird.intelligence.enrich")
 
-# Measured with Haiku on real postings and a real 142 line resume in the
+# Measured with the fast model on real postings and a real 142 line resume in the
 # sandbox, evidence kept whole (2026-09-22, docs/fit-intelligence.md): 2,496
 # input and 158 output tokens a job, batched. The small labelled set measured
 # 427 and 89; real postings carry many more requirement lines. Used only for

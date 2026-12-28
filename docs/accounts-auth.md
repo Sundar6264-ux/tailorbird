@@ -30,7 +30,7 @@ real, exploitable security bugs, all fixed the same day:
   `identity` (a resume slug) straight from the POST body with no check that
   it belonged to the signed-in account - any logged-in account could
   unlock, overwrite, or delete the saved API key for ANY OTHER account's
-  resume, reading a real Anthropic API key straight out of their own
+  resume, reading a real LLM API key straight out of their own
   session. Fixed with `_identity_allowed()`, the same allow-list
   `_resume_dependent_context` already trusted for the "resume" form field,
   now checked first in all three routes. Verified with a real two-account
@@ -65,17 +65,17 @@ real, exploitable security bugs, all fixed the same day:
   1-hour mark. Verified: the same token that worked once was confirmed
   rejected immediately after a password change.
 - **Session cookie missing the `Secure` attribute.** The cookie (which
-  carries `unlocked_keys` - real Anthropic API keys, signed but not
+  carries `unlocked_keys` - real LLM API keys, signed but not
   encrypted) could be sent over a plain `http://` request, not just
   `https://`. This app is only ever reached over HTTPS in real use
   (Tailscale Funnel terminates TLS for both routes - see "Deployment" in
-  `/home/sundar/flockara-infra/CLAUDE.md`), so `secure=True` closes a real gap with no legitimate real-user
+  the private infrastructure notes), so `secure=True` closes a real gap with no legitimate real-user
   path affected. Verified local `127.0.0.1` testing (curl/browsers treat
   localhost as a trusted context regardless) still works unaffected.
 
 ### Resume ownership and edit permission (2026-09-11)
 
-**Verified issue, from a Claude-reviewed reliability plan:** `account_resumes`
+**Verified issue, from an external reliability review:** `account_resumes`
 was a flat grant table with no owner concept - `resumes.save_resume()`
 unconditionally overwrote the shared `resumes.data_json` for any account
 holding ANY grant, and `admin_routes.py`'s "Granted resumes" checkboxes are a
@@ -255,7 +255,7 @@ empty case, and through a real request against the running app.
 
 Priority 0 fix from the end-to-end reliability review. Unlocking either key
 store (typing a passphrase for a locked key) used to write the real,
-plaintext Anthropic key straight into the session payload -
+plaintext LLM key straight into the session payload -
 `unlocked_account_key` for `account_keys.py`, `unlocked_keys[identity]` for
 the legacy `api_keys.py` - which `app/auth.py`'s `_serializer.dumps()` only
 **signs** (`itsdangerous`), never **encrypts**. A signed cookie is tamper-

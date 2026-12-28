@@ -7,7 +7,7 @@ submitted values.
 
 from __future__ import annotations
 
-import claude_service
+import llm_service
 import config
 import cost_model
 
@@ -44,7 +44,7 @@ def defaults() -> dict:
         "page_mode": PAGE_AUTO,
         "effort": config.TAILOR_EFFORT or cost_model.DEFAULT_EFFORT,
         "c2c_enabled": False,
-        "c2c_pages": claude_service.C2C_DEFAULT_PAGES,
+        "c2c_pages": llm_service.C2C_DEFAULT_PAGES,
         "c2c_gate_optional": False,
         "smart_effort": False,
         "skip_poor_fit": False,
@@ -72,7 +72,7 @@ def _prefix_correction(resume_json: dict) -> float:
     accumulate.
     """
     try:
-        static = claude_service.tailor_params(
+        static = llm_service.tailor_params(
             resume_json, "", {"match_score": 0, "matched_keywords": [],
                               "missing_keywords": [], "missing_must_haves": [],
                               "notes": "", "fit_verdict": "", "fit_rationale": ""},
@@ -88,7 +88,7 @@ def _career_boundary_note(resume_json: dict) -> str | None:
     """Warn when this resume sits within a few months of the two-page tier
     boundary.
 
-    claude_service picks the bullet budget from career length:
+    llm_service picks the bullet budget from career length:
     DEEP_TWO_PAGE_YEARS = 5, i.e. exactly 61 months. At or above it the prompt
     asks for 28-31 bullets across 5-6 entries; below it, 24-27 across 4-5.
     Trimming a master resume for cost can quietly drop it under the line and
@@ -98,15 +98,15 @@ def _career_boundary_note(resume_json: dict) -> str | None:
     and moved it to the smaller budget.
     """
     try:
-        months = claude_service.experience_months(resume_json)
+        months = llm_service.experience_months(resume_json)
     except Exception:  # noqa: BLE001
         return None
-    threshold = claude_service._months_for(claude_service.DEEP_TWO_PAGE_YEARS)
+    threshold = llm_service._months_for(llm_service.DEEP_TWO_PAGE_YEARS)
     if abs(months - threshold) > 4:
         return None
     side = "just above" if months >= threshold else "just below"
     return (
-        f"This resume sits {side} the {claude_service.DEEP_TWO_PAGE_YEARS}-year mark "
+        f"This resume sits {side} the {llm_service.DEEP_TWO_PAGE_YEARS}-year mark "
         f"({months} months vs a {threshold}-month threshold), which is what picks the "
         "two-page bullet budget. Adding or removing a dated role can flip it between "
         "the 28-31 and 24-27 bullet tiers."
@@ -147,11 +147,11 @@ def compute(
         page_mode = PAGE_AUTO
     if scoring not in (SCORE_BOTH, SCORE_BEFORE_ONLY):
         scoring = SCORE_BOTH
-    if c2c_pages not in range(1, claude_service.C2C_MAX_PAGES + 1):
-        c2c_pages = claude_service.C2C_DEFAULT_PAGES
+    if c2c_pages not in range(1, llm_service.C2C_MAX_PAGES + 1):
+        c2c_pages = llm_service.C2C_DEFAULT_PAGES
     floor = max(0, min(90, floor))
 
-    auto_pages = claude_service.auto_pages_for(resume_json)
+    auto_pages = llm_service.auto_pages_for(resume_json)
     pages = PAGE_CHOICES[page_mode]
     effective_pages = c2c_pages if c2c_enabled else (pages or auto_pages)
     rescore = scoring == SCORE_BOTH
@@ -175,7 +175,7 @@ def compute(
     correction = _prefix_correction(resume_json)
     if correction != 1.0:
         prefix_cost = (
-            cost_model.TAILOR_PREFIX_TOKENS * cost_model.SONNET_INPUT / 1e6
+            cost_model.TAILOR_PREFIX_TOKENS * cost_model.MAIN_INPUT / 1e6
             * (cost_model.CACHE_WRITE_MULTIPLIER
                + cost_model.CACHE_READ_MULTIPLIER * max(0, jobs_n - 1))
             * cost_model.BATCH_DISCOUNT
@@ -272,5 +272,5 @@ def compute(
         "cost_basis": basis,
         "notes": notes,
         "effort_levels": cost_model.EFFORT_LEVELS,
-        "c2c_max_pages": claude_service.C2C_MAX_PAGES,
+        "c2c_max_pages": llm_service.C2C_MAX_PAGES,
     }

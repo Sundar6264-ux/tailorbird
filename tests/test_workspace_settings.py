@@ -27,7 +27,7 @@ class SettingsPage(WorkspaceCase):
         self.slug = id_store.get_link(self.me["id"], "tailorbird")["legacy_user_id"]
         self.sign_in(self.client, "ws@example.com", next_="/workspace")
         self._verify = account_keys.verify
-        account_keys.verify = lambda key: None if key.startswith("sk-ant-") else "That does not look like an Anthropic key."
+        account_keys.verify = lambda key: None if key.startswith("sk-ant-") else "That does not look like an LLM key."
 
     def tearDown(self):
         account_keys.verify = self._verify

@@ -33,7 +33,7 @@ def _build_report(
     look or a job needs re-running.
 
     usage, when given, is usage_report.fetch_actual_usage's return: real
-    token counts and dollar cost pulled from Anthropic's API for this run's
+    token counts and dollar cost pulled from the LLM provider's API for this run's
     batches, not cost_model.py's pre-run estimate. None if fetching it
     failed entirely (see bulk_runner._run) — the section is just omitted
     rather than shown as a misleading all-zero cost.
@@ -53,17 +53,17 @@ def _build_report(
         lines.append("")
 
     if usage:
-        lines.append("Cost & token usage (actual, from Anthropic — batch pricing already applied):")
-        h, s = usage["haiku"], usage["sonnet"]
+        lines.append("Cost & token usage (actual, from the LLM provider — batch pricing already applied):")
+        h, s = usage["fast"], usage["main"]
         lines.append(
-            f"  Haiku (scoring + rescoring):  input={h['input']} output={h['output']} "
+            f"  the fast model (scoring + rescoring):  input={h['input']} output={h['output']} "
             f"cache_write={h['cache_write']} cache_read={h['cache_read']} "
-            f"-> ${usage['haiku_cost']:.4f}"
+            f"-> ${usage['fast_cost']:.4f}"
         )
         lines.append(
-            f"  Sonnet (tailoring):           input={s['input']} output={s['output']} "
+            f"  the main model (tailoring):           input={s['input']} output={s['output']} "
             f"cache_write={s['cache_write']} cache_read={s['cache_read']} "
-            f"-> ${usage['sonnet_cost']:.4f}"
+            f"-> ${usage['main_cost']:.4f}"
         )
         per_resume = usage.get("per_resume_cost")
         per_resume_note = f" (~${per_resume:.4f} per resume)" if per_resume else ""

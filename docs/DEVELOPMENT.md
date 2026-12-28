@@ -1,6 +1,6 @@
 # Tailorbird - internal documentation
 
-AI resume tailoring: pick a resume, paste or upload job descriptions, and Claude
+AI resume tailoring: pick a resume, paste or upload job descriptions, and the model
 tailors a fit-scored PDF for each one, delivered by email with a live application
 tracker on the account dashboard. FastAPI + HTMX + Alpine.js, SQLite, arq/Redis for
 background runs. No frontend build step - vanilla CSS and two CDN scripts
@@ -39,7 +39,7 @@ up-to-date record for its subject, not a summary.
 | `docs/portfolio-api.md` | The public API behind somasundar.dev's role-fit checker, ask-about-Soma assistant and contact form: routes, costs, limits, honesty rules |
 | `docs/operations.md` | Drive OAuth upkeep, backups, and server migration |
 | `docs/roadmap.md` | Planned work, superseded plans, and known gaps versus the old app |
-| `/home/sundar/flockara-infra/CLAUDE.md` | Box-level infrastructure shared with the other apps: flockara.com, the Cloudflare Tunnel, Tailscale routing, SSH, email, reboot autostart |
+| the private infrastructure notes | Box-level infrastructure shared with the other apps: flockara.com, the Cloudflare Tunnel, Tailscale routing, SSH, email, reboot autostart |
 
 Two sibling projects share this server and keep their own documentation:
 `/home/sundar/job-portal` (Job Portal) and `/home/sundar/resume-pipeline` (the
@@ -48,12 +48,12 @@ old Streamlit app this one was migrated from, never modified by anything here).
 ## The one rule that matters most: `app/legacy/*` is never edited
 
 `app/legacy/` holds vendored, byte-for-byte copies of modules from the sibling
-Streamlit app at `/home/sundar/resume-pipeline` (claude_service.py, batch_runner.py,
+Streamlit app at `/home/sundar/resume-pipeline` (llm_service.py, batch_runner.py,
 pdf_renderer.py, cost_model.py, resume_store.py, users.py, email_service.py,
 drive_service.py, jd_index.py, login_log.py, config.py, activity_lock.py,
 recover_batch.py, usage_report.py, plus their prompts/ and templates/ subdirs).
 `app/__init__.py` bridges `app/legacy/` onto `sys.path` so these resolve as flat
-imports (`import claude_service`, not `from app.legacy import claude_service`),
+imports (`import llm_service`, not `from app.legacy import llm_service`),
 exactly as they do in the original app.
 
 These files are **never modified**, not even for a one-line fix. If vendored
@@ -94,15 +94,15 @@ app/
                       legacy/users.py's scheme)
   account_requests.py self-serve signup requests, pending admin approval
   resumes.py         saved master resumes (SQLite-backed)
-  resume_parser.py   PDF/text -> structured resume JSON via Claude (paid)
+  resume_parser.py   PDF/text -> structured resume JSON via the model (paid)
   job_naming.py       free heuristic: job stem -> (company, role) for PDF
                       naming and the application tracker
   legacy_patches.py   runtime fixes for real bugs found in app/legacy/*,
                       applied by app/__init__.py without editing app/legacy/*
-  cover_letter.py    optional per-job cover letter via Haiku, billed only
+  cover_letter.py    optional per-job cover letter via the fast model, billed only
                       to the account's own key, no server-key fallback
-  interview_prep.py  optional per-job interview prep, quick (Haiku) or
-                      thorough (Sonnet, high effort) tier, same own-key-only rule
+  interview_prep.py  optional per-job interview prep, quick (the fast model) or
+                      thorough (the main model, high effort) tier, same own-key-only rule
   jd_similarity.py   free, local near-duplicate JD detection (word overlap)
   faq_bot.py         free, local, rule-based Help-tab chatbot (word overlap,
                       no API call, never costs anything)
@@ -183,7 +183,7 @@ in `logs/`. Whether every service runs the code on disk: `/tailorbird/admin/vers
 (see `docs/operations.md`).
 
 See `docs/operations.md` for Drive auth upkeep, backups and server
-migration, and `/home/sundar/flockara-infra/CLAUDE.md` for autostart
+migration, and the private infrastructure notes for autostart
 after reboot and everything fronting this box.
 
 ## Testing discipline

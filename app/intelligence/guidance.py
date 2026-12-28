@@ -1,9 +1,9 @@
 """Turn a canonical fit into guidance for the tailoring call, and hand it to
 that call without touching app/legacy/*.
 
-The guidance is appended to the per-job (uncached) part of the Sonnet prompt by
+The guidance is appended to the per-job (uncached) part of the main-model prompt by
 `legacy_patches._fixed_tailor_params`, so the cached prefix stays byte identical
-and every existing rule in prompts/sonnet_tailor.md still applies. It only
+and every existing rule in prompts/tailor_prompt.md still applies. It only
 ranks and warns; it never grants permission to add anything. The existing
 validators (fabricated employers/certifications, adjacent skill limits, coverage
 warnings) run on the output exactly as before.

@@ -14,7 +14,7 @@
   <input type="hidden" name="identity" value="{{ identity }}" form="intake-form">
 
   {% macro onetime_key_field(state, typed) %}
-    <label>{% if state == "none" %}Your Anthropic API key{% else %}A different key for just this run{% endif %}
+    <label>{% if state == "none" %}Your LLM API key{% else %}A different key for just this run{% endif %}
       <div class="password-field" x-data="{ show: false }">
         <input :type="show ? 'text' : 'password'" name="api_key" placeholder="sk-ant-…" form="intake-form"
                value="{{ typed or '' }}"
@@ -71,12 +71,12 @@
     <summary>🔑 {% if is_admin %}Use your own API key (optional){% else %}Your API key (required){% endif %}</summary>
     {% if not is_admin %}
       <p style="color: var(--color-error); font-weight: 600;">
-        You cannot send this run without an <b>Anthropic API key</b> - your account has no shared
+        You cannot send this run without an <b>LLM API key</b> - your account has no shared
         key to fall back on. Paste one below for this run, or
         <a href="https://console.anthropic.com/settings/keys" target="_blank">get one at console.anthropic.com</a>
         if you do not have it yet.</p>
     {% else %}
-      <p>Paste your own Anthropic API key to bill your own account instead of the server's. With a key
+      <p>Paste your own LLM API key to bill your own account instead of the server's. With a key
          here, the submit password on the last step is not needed. Leave it blank to bill the server's
          key with the submit password.</p>
     {% endif %}

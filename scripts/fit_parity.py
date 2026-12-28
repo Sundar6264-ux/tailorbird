@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Compare the canonical fit verdict (Job Portal's engine, stored per job by
-app/intelligence/tailor.py) with the Haiku fit_verdict every tailoring run
+app/intelligence/tailor.py) with the fast-model fit_verdict every tailoring run
 already produces. Read only. This is the check to run before retiring either:
 see docs/fit-intelligence.md, "Parity before deprecation".
 
     ./venv/bin/python scripts/fit_parity.py [--account SLUG] [--json]
 
 Agreement is judged loosely on purpose, because the two vocabularies differ:
-canonical good_fit ~ Haiku strong/good fit, stretch ~ stretch, not_fit ~ poor
+canonical good_fit ~ the fast model strong/good fit, stretch ~ stretch, not_fit ~ poor
 fit. needs_clarification is reported on its own: it means the rules declined to
 decide, not a disagreement.
 """
@@ -42,7 +42,7 @@ def main() -> int:
         "decided": sum(decided.values()),
         "agree": agree,
         "agreement_rate": round(agree / sum(decided.values()), 3) if decided else None,
-        "matrix": [{"canonical": c, "haiku": h, "jobs": n} for (c, h), n in sorted(pairs.items(), key=lambda kv: -kv[1])],
+        "matrix": [{"canonical": c, "fast": h, "jobs": n} for (c, h), n in sorted(pairs.items(), key=lambda kv: -kv[1])],
     }
     if args.json:
         print(json.dumps(summary, indent=2))
@@ -52,7 +52,7 @@ def main() -> int:
     rate = "n/a" if summary["agreement_rate"] is None else f"{summary['agreement_rate']:.0%}"
     print(f"decided by both: {summary['decided']}, agreeing: {agree} ({rate})")
     for row in summary["matrix"]:
-        print(f"  {row['canonical']:<20} vs {row['haiku'] or '-':<12} {row['jobs']}")
+        print(f"  {row['canonical']:<20} vs {row['fast'] or '-':<12} {row['jobs']}")
     return 0
 
 

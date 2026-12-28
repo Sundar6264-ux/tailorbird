@@ -33,7 +33,7 @@ HEALTH_TEXT = {
     "key_locked": "Waiting for your key. Unlock it above and checks resume.",
     "daily_cap_reached": "Paused for today: this account reached its daily limit. Search still works.",
     "globally_capped": "Paused for today: the server reached its own daily limit. Search still works.",
-    "provider_unavailable": "Paused: Claude is not answering right now. Search still works.",
+    "provider_unavailable": "Paused: the model is not answering right now. Search still works.",
     "degraded": "Running, but several checks failed recently.",
     "disabled": "Off. Turn it on to have the top search results checked in depth.",
 }
@@ -91,7 +91,7 @@ def _back(notice: str = "", error: str = "") -> RedirectResponse:
 
 @router.post("/workspace/settings/key")
 async def settings_key(request: Request, api_key: str = Form(""), passphrase: str = Form(""), csrf: str = Form("")):
-    """Save or replace the account's Anthropic key, encrypted with a passphrase
+    """Save or replace the account's LLM key, encrypted with a passphrase
     exactly as the Tailorbird dashboard does."""
     got = ws._need(request, "workspace_navigation")
     if isinstance(got, Response):

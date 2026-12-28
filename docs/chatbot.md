@@ -2,7 +2,7 @@
 
 ## The "ask about Tailorbird" chatbot (app/faq_bot.py, added 2026-08-30)
 
-A rule-based FAQ matcher, deliberately NOT an LLM - it never calls Claude or
+A rule-based FAQ matcher, deliberately NOT an LLM - it never calls the model or
 any paid API, so there is zero ongoing cost and, just as importantly, zero
 risk of it hallucinating a plausible-sounding wrong answer about billing or
 data handling. Every answer is a real, pre-written string about actual app
@@ -145,7 +145,7 @@ as `message=` (no characters at all) crashed with a raw FastAPI 422 -
 `Form(...)` (required) treats a truly-empty form field as missing entirely,
 not as an empty string, so my own friendly "please include a message"
 validation code never even ran. Same bug CLASS already documented
-in `../CLAUDE.md`'s style rules: a non-2xx response doesn't get swapped into the
+in `DEVELOPMENT.md`'s style rules: a non-2xx response doesn't get swapped into the
 target by htmx, so this would have silently done nothing for a real user
 who clicked Send with an empty box. Fixed by switching `email`/`message` to
 `Form("")` (optional at the FastAPI layer) with the actual required-ness
@@ -178,11 +178,11 @@ specific, so a question about Job Portal asked right there on the homepage
 got an honest "not sure" instead of a real answer. A new "Job Portal"
 category (what it does, self-serve signup, refresh being admin-only,
 search/export) covers the same real behavior documented in job-scrape's
-own `CLAUDE.md`, plus a "what is flockara" entry in "Getting started"
+own `DEVELOPMENT.md`, plus a "what is flockara" entry in "Getting started"
 explaining the umbrella relationship between the two apps. "Job Portal" is
 also added to `PRE_LOGIN_CATEGORIES` so it's browsable from the homepage
 without an account. Job Portal itself deliberately does NOT get its own
-copy of this bot - see that project's own `CLAUDE.md` for why a plain
+copy of this bot - see that project's own `DEVELOPMENT.md` for why a plain
 static Help page was built there instead.
 
 

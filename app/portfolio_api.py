@@ -10,7 +10,7 @@ resume:
   master resume's matching skills, the job's named technologies the master does
   not have, and the master bullets that overlap most. Free and local: nothing
   is generated, every line shown is quoted from the master resume.
-- POST /portfolio-api/ask: questions about Soma answered by Claude Haiku from
+- POST /portfolio-api/ask: questions about Soma answered by the fast model from
   the master resume only. Billed to the owner's own key (the consented
   background copy, see app/intelligence/access.own_key), recorded in the
   usage ledger. The question is fenced as untrusted input. Capped at 5
@@ -187,8 +187,8 @@ engineer. Use ONLY the resume below. Rules:
 - If the resume does not cover something, say it is not on his resume and suggest contacting him through
   the contact page. Never guess, never round up, never add tools, employers, numbers or dates.
 - Do not discuss work authorization, visas, salary, or anything personal; for those, point to the contact page.
-- Only say a job or project used a tool, API or technique if that same entry of the resume says so. Claude Code
-  (a coding assistant he used to build software) is not the Claude API (which a product calls at runtime); keep
+- Only say a job or project used a tool, API or technique if that same entry of the resume says so. An AI tool
+  (a coding assistant he used to build software) is not an LLM API (which a product calls at runtime); keep
   them apart. Do not add benefits, results or descriptions the entry does not state.
 - When asked what he built with something, list every entry that names it, starting with work experience.
 - Be specific and brief: at most about 120 words, in plain sentences. No markdown: no asterisks, no bullet or
@@ -222,7 +222,7 @@ def _plain(text: str) -> str:
 
 def evidence(question: str, limit: int = 10) -> list[dict]:
     """The master lines most relevant to a question: whole-phrase matches of the
-    question's multi-word terms first ("Claude API" must not pull in "Claude
+    question's multi-word terms first ("LLM API" must not pull in "The model
     Code"), then plain word overlap. Handed to the model as the lines its
     answer must come from."""
     m = master()
@@ -260,16 +260,16 @@ def _with_evidence(question: str) -> str:
 
 
 def ask(session: str, question: str, api_key: str) -> tuple[str, float]:
-    import claude_service
+    import llm_service
     import cost_model
-    from config import HAIKU_MODEL
+    from config import FAST_MODEL
 
     resume = json.dumps(master(), ensure_ascii=False)
     with _HISTORY_LOCK:
         history = list(_HISTORY.get(session, []))[-8:]
-    client = claude_service.build_client(api_key)
+    client = llm_service.build_client(api_key)
     response = client.messages.create(
-        model=HAIKU_MODEL,
+        model=FAST_MODEL,
         max_tokens=400,
         temperature=0,
         system=[{"type": "text", "text": _SYSTEM},
@@ -278,10 +278,10 @@ def ask(session: str, question: str, api_key: str) -> tuple[str, float]:
     )
     answer = _plain("".join(getattr(b, "text", "") for b in response.content))
     u = response.usage
-    cost = (u.input_tokens * cost_model.HAIKU_INPUT
-            + (getattr(u, "cache_creation_input_tokens", 0) or 0) * cost_model.HAIKU_INPUT * 1.25
-            + (getattr(u, "cache_read_input_tokens", 0) or 0) * cost_model.HAIKU_INPUT * 0.1
-            + u.output_tokens * cost_model.HAIKU_OUTPUT) / 1e6
+    cost = (u.input_tokens * cost_model.FAST_INPUT
+            + (getattr(u, "cache_creation_input_tokens", 0) or 0) * cost_model.FAST_INPUT * 1.25
+            + (getattr(u, "cache_read_input_tokens", 0) or 0) * cost_model.FAST_INPUT * 0.1
+            + u.output_tokens * cost_model.FAST_OUTPUT) / 1e6
     with _HISTORY_LOCK:
         h = _HISTORY.setdefault(session, [])
         h += [{"role": "user", "content": _fence_visitor(question)}, {"role": "assistant", "content": answer}]

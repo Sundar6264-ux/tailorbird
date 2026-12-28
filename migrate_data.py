@@ -135,7 +135,7 @@ def migrate_jd_index(conn):
 
 def migrate_logins(conn):
     """Historical logins.csv rows, one-time, into audit_log - the login
-    TIMES/session names, not the CSV file itself (CLAUDE.md's "logins.csv
+    TIMES/session names, not the CSV file itself (docs/DEVELOPMENT.md's "logins.csv
     (Tailorbird has its own, separate audit_log table instead - not the
     same history)" refers to that raw file never being carried over
     wholesale, not to this metadata backfill). New logins from this app go

@@ -1,5 +1,5 @@
-"""Wraps the two Claude API calls used by both app.py (interactive) and
-batch_runner.py (bulk): Haiku keyword-match, Sonnet tailor.
+"""Wraps the two LLM API calls used by both app.py (interactive) and
+batch_runner.py (bulk): the fast model keyword-match, the main model tailor.
 
 Both calls use structured outputs (output_config.format with a JSON schema) so
 the API guarantees valid, schema-conforming JSON back — no fence-stripping or
@@ -19,7 +19,7 @@ import anthropic
 
 import activity_lock
 import config
-from config import ANTHROPIC_API_KEY, HAIKU_MODEL, SONNET_MODEL, PROMPTS_DIR
+from config import ANTHROPIC_API_KEY, FAST_MODEL, MAIN_MODEL, PROMPTS_DIR
 
 client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
 
@@ -50,11 +50,11 @@ def credential_error_message(e: Exception) -> str:
 
 DYNAMIC_SPLIT_MARKER = "<!-- DYNAMIC_SPLIT -->"
 
-HAIKU_STATIC_TEMPLATE, HAIKU_DYNAMIC_TEMPLATE = (
-    (PROMPTS_DIR / "haiku_keyword_match.md").read_text().split(DYNAMIC_SPLIT_MARKER)
+FAST_STATIC_TEMPLATE, FAST_DYNAMIC_TEMPLATE = (
+    (PROMPTS_DIR / "keyword_match_prompt.md").read_text().split(DYNAMIC_SPLIT_MARKER)
 )
-SONNET_STATIC_TEMPLATE, SONNET_DYNAMIC_TEMPLATE = (
-    (PROMPTS_DIR / "sonnet_tailor.md").read_text().split(DYNAMIC_SPLIT_MARKER)
+MAIN_STATIC_TEMPLATE, MAIN_DYNAMIC_TEMPLATE = (
+    (PROMPTS_DIR / "tailor_prompt.md").read_text().split(DYNAMIC_SPLIT_MARKER)
 )
 
 
@@ -125,7 +125,7 @@ def _object(properties: dict) -> dict:
 
 
 # Mirrors resume.json's shape, plus target_title (a per-job headline the master
-# resume doesn't have — Sonnet generates it fresh for each JD).
+# resume doesn't have — the main model generates it fresh for each JD).
 RESUME_SCHEMA = _object({
     "contact": _object({
         "name": {"type": "string"},
@@ -253,10 +253,10 @@ def _prompt_json(payload: dict) -> str:
 def _response_json(response) -> dict:
     if response.stop_reason == "max_tokens":
         raise RuntimeError(
-            "Claude response was truncated (hit max_tokens) — raise the limit."
+            "The model response was truncated (hit max_tokens) — raise the limit."
         )
     if response.stop_reason == "refusal":
-        raise RuntimeError("Claude declined the request (stop_reason: refusal).")
+        raise RuntimeError("The model declined the request (stop_reason: refusal).")
     text = next(b.text for b in response.content if b.type == "text")
     return json.loads(text)
 
@@ -264,7 +264,7 @@ def _response_json(response) -> dict:
 def keyword_match_params(
     resume_json: dict, job_description: str, ttl: str | None = None, cache: bool = True
 ) -> dict:
-    """Build the full messages.create kwargs for a Haiku keyword-match call.
+    """Build the full messages.create kwargs for a fast-model keyword-match call.
 
     Shared by the interactive path (match_keywords) and batch_runner, so the
     two can't drift apart. ttl (e.g. "1h") extends the prompt-cache TTL beyond
@@ -275,12 +275,12 @@ def keyword_match_params(
     tailored resume, since each one is unique and the cache entry would never
     be read (see _cached_content).
     """
-    static = HAIKU_STATIC_TEMPLATE.replace(
+    static = FAST_STATIC_TEMPLATE.replace(
         "{{RESUME_JSON}}", _prompt_json(_for_model(resume_json))
     )
-    dynamic = HAIKU_DYNAMIC_TEMPLATE.replace("{{JOB_DESCRIPTION}}", job_description)
+    dynamic = FAST_DYNAMIC_TEMPLATE.replace("{{JOB_DESCRIPTION}}", job_description)
     return {
-        "model": HAIKU_MODEL,
+        "model": FAST_MODEL,
         "max_tokens": 2048,
         # The prompt promises a "direct, reproducible weighted ratio" - that only
         # holds at temperature 0. At the default temperature the same resume+JD
@@ -298,9 +298,9 @@ def match_keywords(
     api_client: anthropic.Anthropic | None = None,
     cache: bool = True,
 ) -> dict:
-    """Call Haiku to score the resume against the job description and find gaps.
+    """Call the fast model to score the resume against the job description and find gaps.
 
-    api_client overrides which Anthropic client (and therefore which API key)
+    api_client overrides which LLM client (and therefore which API key)
     the call bills to — pass build_client(session_api_key) for a per-session key.
 
     Returns {match_score, matched_keywords, missing_keywords,
@@ -318,7 +318,7 @@ def match_keywords(
 # once on the tailored output that actually goes into the PDF.
 #
 # This is ADVISORY, not a gate. It used to block PDF generation, which meant a
-# job could consume a Sonnet call and then produce nothing at all - the tailored
+# job could consume a main-model call and then produce nothing at all - the tailored
 # resume was discarded unread. Two reasons that was wrong:
 #   - The comparison is structurally unfair to the tailored resume. "Before" is
 #     the full master (6 jobs, 33 bullets, 47 skills - an enormous keyword
@@ -337,14 +337,14 @@ def match_keywords(
 # observed cluster of weak matches and below the strong ones.
 MATCH_SCORE_THRESHOLD = 78
 
-# Applied to the pre-tailoring score purely to avoid burning a Sonnet call on a
+# Applied to the pre-tailoring score purely to avoid burning a main-model call on a
 # hopeless fit. No longer a guess: config sets it from the measured score
 # distribution, .env can override the default, and the sidebar overrides it per
 # run — so tuning it never means editing code. Re-exported here because every
 # call site already reads it from this module.
 PRE_TAILOR_FLOOR = config.PRE_TAILOR_FLOOR
 
-# Hard cap on inferred adjacent skills (see sonnet_tailor.md). Raised from 2 on
+# Hard cap on inferred adjacent skills (see tailor_prompt.md). Raised from 2 on
 # 2026-08-16: a cap of 2 was the binding constraint on keyword coverage, not the
 # page budget. Adjacent skills are the only route by which a JD term the master
 # resume never names can appear at all, so a ceiling of 2 meant no resume could
@@ -368,7 +368,7 @@ BANNED_SKILL_CATEGORY_WORDS = {
     "adjacent", "various", "general", "assorted", "etc",
 }
 
-# Languages and Tools are fixed buckets; dynamic_categories lets Sonnet name
+# Languages and Tools are fixed buckets; dynamic_categories lets the main model name
 # domain-specific groups per job. 4 rather than 3 because the master resume
 # carries two large free-form skill groups (frameworks, other) whose contents
 # are often the strongest keywords for a given JD - three buckets was too tight
@@ -380,7 +380,7 @@ def _repair_skill_categories(tailored: dict) -> list[str]:
     """Fold vague or over-cap dynamic skill categories into `tools`.
 
     Previously a category named "Other" raised and killed the entire job - a
-    cosmetic labelling choice costing a paid Sonnet call and producing no
+    cosmetic labelling choice costing a paid the main model call and producing no
     resume. The entries themselves are real, JD-relevant skills, so the repair
     is to keep them (moved into the Tools & Platforms line) and drop only the
     bad label. Returns a list of human-readable warnings.
@@ -716,7 +716,7 @@ def _bullet_budget_warnings(tailored: dict, bullet_ceiling: int) -> list[str]:
     warnings = []
     if mismatches:
         warnings.append(
-            "Sonnet miscounted its own output (" + "; ".join(mismatches) + ")"
+            "the main model miscounted its own output (" + "; ".join(mismatches) + ")"
         )
     if actual["total_combined_bullets"] > bullet_ceiling:
         warnings.append(
@@ -829,7 +829,7 @@ DEEP_TWO_PAGE_YEARS = 5  # at or above this, the full two-page budget applies
 # rather than as strings here for one concrete reason: prompt text kept in Python
 # is invisible to a review of the prompts. A change to the bullet budget altered
 # what the model was told while `git diff prompts/` showed nothing and
-# sonnet_tailor.md's mtime never moved, which is exactly the kind of silent edit
+# tailor_prompt.md's mtime never moved, which is exactly the kind of silent edit
 # a resume pipeline must not have. Everything the model reads now lives under
 # prompts/, and the whole prompt is reviewable in one place.
 #
@@ -968,7 +968,7 @@ def with_c2c_preference(
     and pages is missing or out of range, rather than silently accepting an
     unbounded value.
 
-    gate_optional, when True, does NOT skip the pre-tailoring Haiku call — its
+    gate_optional, when True, does NOT skip the pre-tailoring fast-model call — its
     missing_keywords still feed the rewrite exactly as always (see
     run_settings.py's module docstring for why that call itself stays
     mandatory). What it skips is the FLOOR REJECTION: every job gets tailored
@@ -1200,7 +1200,7 @@ def _timeline_gap_warnings(master: dict, tailored: dict) -> list[str]:
 def _sort_experience_reverse_chronological(tailored: dict) -> list[str]:
     """Reorder experience newest-first.
 
-    The tailoring prompt asks Sonnet to RANK entries by relevance in order to
+    The tailoring prompt asks the main model to RANK entries by relevance in order to
     decide what to keep. That is a selection instruction, but it sits right next
     to the output schema and can just as easily be read as an ordering one -
     which would produce a resume with a 2021 job above a 2025 one. Reverse
@@ -1228,9 +1228,9 @@ def tailor_resume(
     api_client: anthropic.Anthropic | None = None,
     effort: str | None = None,
 ) -> tuple[dict, list[str]]:
-    """Call Sonnet to rewrite the resume for this job, using the keyword gap analysis.
+    """Call the main model to rewrite the resume for this job, using the keyword gap analysis.
 
-    api_client overrides which Anthropic client (and therefore which API key)
+    api_client overrides which LLM client (and therefore which API key)
     the call bills to — pass build_client(session_api_key) for a per-session key.
 
     Returns (tailored_resume, warnings) — the resume in the same shape as
@@ -1292,7 +1292,7 @@ def validate_tailored(
     return warnings
 
 
-# Bookkeeping fields Sonnet emits for validation — not resume content, so they
+# Bookkeeping fields the main model emits for validation — not resume content, so they
 # are stripped before the tailored resume is re-scored.
 _NON_RESUME_FIELDS = ("bullet_budget_check", "adjacent_skills_added", "keyword_coverage")
 
@@ -1304,7 +1304,7 @@ def score_tailored_resume(
 ) -> dict:
     """Re-score a tailored resume against the same job description.
 
-    Same Haiku prompt as the pre-tailoring pass, so the before/after numbers are
+    Same fast-model prompt as the pre-tailoring pass, so the before/after numbers are
     directly comparable. Caching is off: every tailored resume is unique, so a
     cache write here would cost extra and never be read.
     """
@@ -1325,7 +1325,7 @@ def tailor_params(
     cache: bool = True,
     effort: str | None = None,
 ) -> dict:
-    """Build the full messages.create kwargs for a Sonnet tailoring call.
+    """Build the full messages.create kwargs for a main-model tailoring call.
 
     Shared by the interactive path (tailor_resume) and batch_runner. ttl (e.g.
     "1h") extends the prompt-cache TTL beyond the 5-minute default — see
@@ -1336,18 +1336,18 @@ def tailor_params(
     # the cacheable static prefix alongside the master resume — constant for a
     # given person, varying only between people.
     static = (
-        SONNET_STATIC_TEMPLATE
+        MAIN_STATIC_TEMPLATE
         .replace("{{LENGTH_BUDGET}}", _length_budget(resume_json))
         .replace("{{COMMON_PRACTICES}}", _common_practices_block(resume_json))
         .replace("{{RESUME_JSON}}", _prompt_json(_for_model(resume_json)))
     )
     dynamic = (
-        SONNET_DYNAMIC_TEMPLATE
+        MAIN_DYNAMIC_TEMPLATE
         .replace("{{JOB_DESCRIPTION}}", job_description)
         .replace("{{KEYWORD_MATCH_RESULT}}", _prompt_json(keyword_match_result))
     )
     return {
-        "model": SONNET_MODEL,
+        "model": MAIN_MODEL,
         # Headroom, not a budget: you are billed for tokens generated, never for
         # the ceiling, so raising this costs nothing. It has to clear the worst
         # case because adaptive thinking scales with how far the JD sits from the
@@ -1369,7 +1369,7 @@ def _output_config(effort: str | None) -> dict:
     Sending it explicitly would be equivalent - "high" is the API default - but
     an absent field keeps the cached prompt prefix byte-identical to every run
     before this existed, so turning the experiment on and off doesn't churn the
-    cache. Sonnet 5 rejects the older budget_tokens form outright; effort is the
+    cache. The main model rejects the older budget_tokens form outright; effort is the
     only supported way to cap thinking on this model.
     """
     active = config.TAILOR_EFFORT if effort is None else effort

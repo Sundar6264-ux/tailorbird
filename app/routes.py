@@ -16,7 +16,7 @@ from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-import claude_service
+import llm_service
 import config
 import email_service
 import resume_store  # slugify() only - pure function, no file I/O used here
@@ -581,7 +581,7 @@ def _identity_allowed(session: dict, identity: str) -> bool:
     at all - any signed-in account could unlock/overwrite/delete the saved
     key for ANY other resume's identity, including a legacy plaintext key
     (api_keys.load ignores the passphrase entirely for those), reading a
-    real Anthropic API key that belongs to someone else's resume/account
+    real LLM API key that belongs to someone else's resume/account
     straight out of their own session. Every /api-key/* route now calls this
     first and refuses with a plain error otherwise.
     """
@@ -727,7 +727,7 @@ _MAX_EMAIL_LEN = 254
 _CACHE_CHOICES = {"auto": (None, True), "always": (True, True), "fast": (True, False), "never": (False, True)}
 
 # Input floors/ceilings for a submitted run. A one-word "job description" is
-# not a job description, and it still costs a real Haiku scoring call - the
+# not a job description, and it still costs a real fast-model scoring call - the
 # floor stops that before any spend.
 _MIN_JD_CHARS = 120
 templates.env.globals["min_jd"] = _MIN_JD_CHARS  # intake.html's client-side hint mirrors this
@@ -795,9 +795,9 @@ async def submit(request: Request):
     # Pre-flight the master resume before anything is queued or billed.
     # batch_runner.main() has always done this; the web path never did, so a
     # structurally broken master (most importantly a missing
-    # experience[].company, which makes claude_service's anti-fabrication
+    # experience[].company, which makes llm_service's anti-fabrication
     # check read EVERY real employer as invented) failed the whole batch only
-    # after every Haiku and Sonnet call had been paid for. Two records in this
+    # after every fast-model and main-model call had been paid for. Two records in this
     # database are in exactly that state today.
     resume_errors, _ = resume_store.check_master_resume(resume_json)
     if resume_errors:
@@ -899,8 +899,8 @@ async def submit(request: Request):
     if not authorized:
         return _error(request, "Paste your own API key above, or enter the submit password to bill the server's key.")
 
-    resume_json = claude_service.with_page_preference(resume_json, p["pages"])
-    resume_json = claude_service.with_c2c_preference(
+    resume_json = llm_service.with_page_preference(resume_json, p["pages"])
+    resume_json = llm_service.with_c2c_preference(
         resume_json, p["c2c_enabled"], p["c2c_pages"], p["c2c_gate_optional"]
     )
 
@@ -980,7 +980,7 @@ async def submit(request: Request):
         #
         # The key is wrapped because arq logs every job's arguments through
         # arq.utils.args_to_string, which calls repr() on each one - so a raw
-        # string put roughly the first 46 characters of a live Anthropic key
+        # string put roughly the first 46 characters of a live LLM key
         # into logs/worker.log on every single run. Secret.__repr__ redacts it
         # while the worker still receives the real value.
         await pool.enqueue_job(

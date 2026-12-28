@@ -9,7 +9,7 @@ redis>=5.0.0
 
 # --- carried over from resume-pipeline (used verbatim by app/legacy/*) ---
 # Pinned exactly to resume-pipeline's working version - the vendored
-# claude_service.py/batch_runner.py were written against this SDK's API
+# llm_service.py/batch_runner.py were written against this SDK's API
 # shape, and anthropic 1.0.0 made a breaking change to Messages.stream()'s
 # accepted kwargs that broke keyword-match/tailor calls silently at runtime.
 anthropic==0.120.0

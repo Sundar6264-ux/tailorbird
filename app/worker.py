@@ -20,7 +20,7 @@ from pathlib import Path
 import anthropic
 import app  # noqa: F401 - runs the sys.path bootstrap for app/legacy/
 import batch_runner
-import claude_service
+import llm_service
 import cost_model
 import email_service
 import recover_batch
@@ -125,9 +125,9 @@ def _resolve_pages(run: dict, resume_json: dict) -> int:
     what a skipped duplicate would have cost (see cost_model.estimate's
     pages argument). Mirrors panel.compute's own resolution."""
     if run["c2c_enabled"]:
-        return run["c2c_pages"] or claude_service.C2C_DEFAULT_PAGES
+        return run["c2c_pages"] or llm_service.C2C_DEFAULT_PAGES
     explicit = panel.PAGE_CHOICES.get(run["page_mode"])
-    return explicit or claude_service.auto_pages_for(resume_json)
+    return explicit or llm_service.auto_pages_for(resume_json)
 
 _CACHE_LABEL_TO_CACHE = {"auto": None, "always": True, "fast": True, "never": False}
 
@@ -150,14 +150,14 @@ _POOR_FIT_VERDICT = "poor fit"
 
 
 def _fit_verdicts(resume_json: dict, jobs: list[dict], api_client) -> dict[str, str]:
-    """One up-front Haiku fit read per job, keyed by stem.
+    """One up-front fast-model fit read per job, keyed by stem.
 
-    Uses claude_service.match_keywords - the SAME prompt/schema
+    Uses llm_service.match_keywords - the SAME prompt/schema
     batch_runner.process_queue's own phase-1 scoring runs internally a moment
     later for the very same resume+JD, so (at temperature 0, see
     keyword_match_params) it reproduces the identical fit_verdict. There is no
     seam inside process_queue to reuse its result, so this genuinely is a
-    second Haiku scoring pass (~$0.01/job) - the Run Settings copy says so.
+    second fast-model scoring pass (~$0.01/job) - the Run Settings copy says so.
 
     Computed ONCE here and shared by both features that need it (smart effort
     and skip-poor-fit) rather than once each, so ticking both boxes costs the
@@ -170,7 +170,7 @@ def _fit_verdicts(resume_json: dict, jobs: list[dict], api_client) -> dict[str, 
     verdicts: dict[str, str] = {}
     for job in jobs:
         try:
-            result = claude_service.match_keywords(
+            result = llm_service.match_keywords(
                 resume_json, job["jd"], api_client=api_client, cache=True
             )
             verdicts[job["stem"]] = (result.get("fit_verdict") or "").strip().lower()
@@ -183,7 +183,7 @@ def _coverage_recheck(fitted: dict, before_scores: dict) -> list[str]:
     """Re-run the keyword-coverage check against the resume that was actually
     RENDERED, not the pre-trim draft.
 
-    batch_runner calls claude_service.validate_tailored BEFORE
+    batch_runner calls llm_service.validate_tailored BEFORE
     pdf_renderer.render_fitted_resume trims the document to fit its page
     budget, so a keyword whose only supporting bullet was cut for space is
     still reported to the user as "covered in the bullet". The report and the
@@ -195,7 +195,7 @@ def _coverage_recheck(fitted: dict, before_scores: dict) -> list[str]:
     rather than the same advisory twice.
     """
     try:
-        return claude_service._keyword_coverage_warnings(fitted, before_scores)
+        return llm_service._keyword_coverage_warnings(fitted, before_scores)
     except Exception:  # noqa: BLE001 - a diagnostic must never break a paid result
         return []
 
@@ -327,7 +327,7 @@ async def run_batch(ctx, request_id: str, api_key=None) -> None:
     # Metered so the direct calls this run makes (instant mode, the up-front fit
     # read) are in its emailed cost, not only the batches (app/run_cost.py).
     run_meter = run_cost.Meter()
-    api_client = run_cost.metered(claude_service.build_client(api_key), run_meter)
+    api_client = run_cost.metered(llm_service.build_client(api_key), run_meter)
     fit_row_ids: list = []
     cache, cache_split = _resolve_cache(run)
     target_pages_for_run = _resolve_pages(run, resume_json)
@@ -411,16 +411,16 @@ async def run_batch(ctx, request_id: str, api_key=None) -> None:
     verdicts: dict[str, str] = {}
     if skip_poor_fit or easier_effort is not None:
         # Off the event loop for the same reason _process exists: this makes
-        # one sequential Haiku call per job, so on a 20-job batch it would
+        # one sequential fast-model call per job, so on a 20-job batch it would
         # block every other concurrent run, arq's health check and its Redis
         # keepalive for the whole scoring pass.
         verdicts = await asyncio.to_thread(
             _fit_verdicts, resume_json, accepted_jobs, api_client
         )
 
-    # Reject the jobs the fit read says are not worth a Sonnet call at all.
-    # claude_service.match_keywords already produces this verdict on every job
-    # and prompts/haiku_keyword_match.md is explicit that it is a judgement
+    # Reject the jobs the fit read says are not worth a main-model call at all.
+    # llm_service.match_keywords already produces this verdict on every job
+    # and prompts/keyword_match_prompt.md is explicit that it is a judgement
     # about the PERSON versus the ROLE, not a restatement of the keyword score
     # ("a resume can score 90 on keywords and still be a stretch"). Until now
     # it gated nothing, so a poor-fit job cost a full tailoring call and was
@@ -760,13 +760,13 @@ async def run_batch(ctx, request_id: str, api_key=None) -> None:
 
     if usage_stats:
         # Whether the cache_split warm-up actually bought anything is decided
-        # by Anthropic's queue latency, not by the setting - a prefix write is
+        # by the LLM provider's queue latency, not by the setting - a prefix write is
         # only cheap if later requests READ it back, and the 1h TTL (the
         # maximum available) can expire while a batch sits queued. These two
         # numbers are already collected by fetch_actual_usage and were being
         # thrown away; logging them turns "always vs fast" into a measurable
         # choice instead of a guess.
-        for model in ("sonnet", "haiku"):
+        for model in ("main", "fast"):
             totals = usage_stats.get(model) or {}
             written, read = totals.get("cache_write", 0), totals.get("cache_read", 0)
             if written or read:
@@ -776,7 +776,7 @@ async def run_batch(ctx, request_id: str, api_key=None) -> None:
 
     # Record the tailoring cost now that the run has finished, and only if it
     # actually produced resumes - a run where every job fell below the fit
-    # floor cost only the cheap Haiku scoring calls and leaves no tailor_run
+    # floor cost only the cheap fast-model scoring calls and leaves no tailor_run
     # line (Option B, 2026-08-31; there is no longer a submit-time estimate).
     if run.get("account_slug") and succeeded:
         if usage_stats:
@@ -811,7 +811,7 @@ async def run_batch(ctx, request_id: str, api_key=None) -> None:
         # succeeded nor failures - added here so it still counts toward this
         # run's own totals instead of vanishing, same convention as an exact
         # duplicate (already inside failures, see the classification loop
-        # above and CLAUDE.md's note on this wrinkle).
+        # above and docs/DEVELOPMENT.md's note on this wrinkle).
         # Genuine failures only. batch_runner reports a skipped duplicate
         # inside `failures` (that is how it signals "moved to
         # queue/duplicate/"), and duplicate_count counts both those and the
@@ -840,7 +840,7 @@ async def run_batch(ctx, request_id: str, api_key=None) -> None:
 #
 # arq's job_timeout (WorkerSettings.job_timeout) cancels run_batch's
 # coroutine, but batch_runner.process_queue keeps polling on a background
-# thread Python cannot interrupt (see _timeout_message). During an Anthropic
+# thread Python cannot interrupt (see _timeout_message). During an LLM provider
 # Batch API backlog that thread can genuinely finish - writing every
 # tailored PDF into the session dir - well after the run was already marked
 # 'error' and with nothing left to send the results email or record the
@@ -850,7 +850,7 @@ async def run_batch(ctx, request_id: str, api_key=None) -> None:
 #
 # This sweep runs on a cron (see WorkerSettings.cron_jobs). It finds a batch
 # run stuck at 'error' or a long-quiet 'running', whose tailored PDFs are
-# sitting undelivered in the session dir, confirms every Anthropic batch has
+# sitting undelivered in the session dir, confirms every LLM batch has
 # actually ended (whenever the server key can see them), then runs the same
 # tracker + billing + email reconciliation the normal finish tail does. It
 # only ever advances a run from error/running to done/mail_failed, so a run
@@ -889,7 +889,7 @@ def _recovery_candidates() -> list[dict]:
 
 def _batches_all_ended(api_client, batches: list[dict]) -> tuple[bool, bool]:
     """(all_ended, could_check). could_check is False when the batches are
-    not visible to the server key (an own-key run) or Anthropic could not be
+    not visible to the server key (an own-key run) or the LLM provider could not be
     reached at all - the caller then falls back to an age heuristic instead
     of a status check."""
     if not batches:
@@ -985,7 +985,7 @@ def _reconcile_orphaned_run(run: dict, session_dir: Path, vendor_pdfs: list[Path
         usage.record_tailor_run(run["account_slug"], rid, len(succeeded), cost, actual=actual)
 
     note = ("Recovered by the orphaned-run sweep: the run hit the safety timeout while a "
-            "batch was still queued at Anthropic; the batch finished afterward and the "
+            "batch was still queued at the LLM provider; the batch finished afterward and the "
             "resumes rendered, but nothing was left to deliver them.")
     mail_error = None
     if not dry_run:
@@ -1015,7 +1015,7 @@ def _reconcile_orphaned_run(run: dict, session_dir: Path, vendor_pdfs: list[Path
 
 async def recover_orphaned_runs(ctx, *, dry_run: bool = False) -> dict:
     result: dict = {"checked": 0, "recovered": [], "skipped": {}}
-    api_client = claude_service.client
+    api_client = llm_service.client
     for run in _recovery_candidates():
         if len(result["recovered"]) >= _RECOVERY_MAX_PER_TICK:
             break
@@ -1034,7 +1034,7 @@ async def recover_orphaned_runs(ctx, *, dry_run: bool = False) -> dict:
 
         all_ended, could_check = _batches_all_ended(api_client, runs.get_batches(rid))
         if could_check and not all_ended:
-            result["skipped"][rid] = "a batch has not ended at Anthropic yet"
+            result["skipped"][rid] = "a batch has not ended at the LLM provider yet"
             continue
         if not could_check:
             ref = run.get("updated_at") or run["created_at"]
@@ -1193,7 +1193,7 @@ class WorkerSettings:
         Redis "this job is running" key (in_progress_timeout_s = job_timeout +
         10). A tailoring run takes hours, so after five minutes the guard
         expired and ANY worker could re-claim and re-execute the same run,
-        re-submitting every Haiku and Sonnet request. That really happened:
+        re-submitting every fast-model and main-model request. That really happened:
         one run was billed twice on 2026-09-02, visible as two full sets of
         phase batches under one request_id in run_batches.
 
@@ -1210,7 +1210,7 @@ class WorkerSettings:
         state that made concurrency unsafe is locked or thread-local now - see
         settings.MAX_CONCURRENT_RUNS for the full list.
 
-      job_timeout was 12h until 2026-09-10. Anthropic's Batch API SLA is
+      job_timeout was 12h until 2026-09-10. The LLM provider's Batch API SLA is
         "within 24h" PER batch, and a cache-split run fires up to four
         sequential batches, so during a queue backlog a run that is still
         making real progress can easily pass 12h: request zlmevahFd4Q was

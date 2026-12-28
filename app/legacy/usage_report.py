@@ -3,7 +3,7 @@ directly from each batch's actual results, not cost_model.py's pre-run
 estimate. Used by bulk_runner to attach a cost breakdown to the email report
 (see email_service._build_report).
 
-Reuses cost_model.py's pricing constants (SONNET_INPUT/OUTPUT, HAIKU_INPUT/
+Reuses cost_model.py's pricing constants (MAIN_INPUT/OUTPUT, FAST_INPUT/
 OUTPUT, CACHE_WRITE_MULTIPLIER, CACHE_READ_MULTIPLIER, BATCH_DISCOUNT) rather
 than duplicating them, so a price change only has to happen in one place.
 """
@@ -13,15 +13,15 @@ import cost_model
 # batch_runner.py's own label strings determine which model a batch used:
 # every tailoring-phase label contains "tailor" ("tailor cache warm-up",
 # "tailor N remaining", "tailor retry (lower effort)"); every other phase
-# (keyword-match, rescore) is Haiku. See batch_runner.process_queue.
+# (keyword-match, rescore) is the fast model. See batch_runner.process_queue.
 _PRICES = {
-    "haiku": {"input": cost_model.HAIKU_INPUT, "output": cost_model.HAIKU_OUTPUT},
-    "sonnet": {"input": cost_model.SONNET_INPUT, "output": cost_model.SONNET_OUTPUT},
+    "fast": {"input": cost_model.FAST_INPUT, "output": cost_model.FAST_OUTPUT},
+    "main": {"input": cost_model.MAIN_INPUT, "output": cost_model.MAIN_OUTPUT},
 }
 
 
 def _model_for_label(label: str) -> str:
-    return "sonnet" if "tailor" in label.lower() else "haiku"
+    return "main" if "tailor" in label.lower() else "fast"
 
 
 def _empty_totals() -> dict:
@@ -52,7 +52,7 @@ def fetch_actual_usage(batches: list[dict], api_client, succeeded_jobs: int) -> 
     blip, or a batch old enough to have been purged) doesn't lose the
     others — see the try/except per batch below.
     """
-    per_model: dict[str, dict] = {"haiku": _empty_totals(), "sonnet": _empty_totals()}
+    per_model: dict[str, dict] = {"fast": _empty_totals(), "main": _empty_totals()}
     fetched_any = False
     skipped = 0
 
@@ -77,15 +77,15 @@ def fetch_actual_usage(batches: list[dict], api_client, succeeded_jobs: int) -> 
     if not fetched_any:
         return None
 
-    haiku_cost = _cost(per_model["haiku"], "haiku")
-    sonnet_cost = _cost(per_model["sonnet"], "sonnet")
-    total_cost = haiku_cost + sonnet_cost
+    fast_cost = _cost(per_model["fast"], "fast")
+    main_cost = _cost(per_model["main"], "main")
+    total_cost = fast_cost + main_cost
 
     return {
-        "haiku": per_model["haiku"],
-        "sonnet": per_model["sonnet"],
-        "haiku_cost": haiku_cost,
-        "sonnet_cost": sonnet_cost,
+        "fast": per_model["fast"],
+        "main": per_model["main"],
+        "fast_cost": fast_cost,
+        "main_cost": main_cost,
         "total_cost": total_cost,
         "per_resume_cost": total_cost / succeeded_jobs if succeeded_jobs else None,
         "skipped_results": skipped,

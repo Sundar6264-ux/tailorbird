@@ -34,10 +34,10 @@ SHARED_KEY_PASSWORDS = tuple(
 
 # Model split: cheapest model for keyword extraction/matching (classification-style
 # task), mid-tier for the actual resume rewrite (wording quality matters there).
-HAIKU_MODEL = "claude-haiku-4-5"
-SONNET_MODEL = "claude-sonnet-5"
+FAST_MODEL = "claude-haiku-4-5"
+MAIN_MODEL = "claude-sonnet-5"
 
-# Pre-tailoring fit score below which a job is rejected before any Sonnet call.
+# Pre-tailoring fit score below which a job is rejected before any main-model call.
 # Set from measured data rather than intuition: across 62 scored jobs, a floor
 # of 50 rejected 13% and 60 rejected 24%, while 65 rejected 42% — the scores
 # cluster hard at 62 and 68, so 65 starts throwing away viable applications.
@@ -46,13 +46,13 @@ SONNET_MODEL = "claude-sonnet-5"
 # default here with PRE_TAILOR_FLOOR=... in .env.
 PRE_TAILOR_FLOOR = int(os.environ.get("PRE_TAILOR_FLOOR", "60"))
 
-# Whether to re-score the finished resume by default (an extra Haiku call per
+# Whether to re-score the finished resume by default (an extra fast-model call per
 # job, ~4% of a run). The pre-tailoring score cannot be turned off the same
 # way: it gates spending AND feeds missing_keywords into the rewrite, so it is
 # an input, not a duplicate measurement. See app.py's Scoring control.
 SCORE_AFTER_TAILORING = os.environ.get("SCORE_AFTER_TAILORING", "1") not in ("0", "false", "False")
 
-# Thinking depth for the Sonnet tailoring call. Unset means "send no effort
+# Thinking depth for the main-model tailoring call. Unset means "send no effort
 # field", which is the API default of "high" and the behaviour every run before
 # 2026-08-16 had. Set it to low/medium/high/xhigh/max to override.
 #
@@ -113,7 +113,7 @@ DRIVE_REFRESH_TOKEN = os.environ.get("DRIVE_REFRESH_TOKEN", "").strip()
 # from being typed on a shared screen) does not thereby also get "can spend
 # money" access. Neither is APP_PASSWORDS/SHARED_KEY_PASSWORDS above — those
 # are handed out freely to people already on the tailnet; these are the only
-# things standing between the public internet and your Anthropic bill, so
+# things standing between the public internet and your LLM provider bill, so
 # both must be long and random, not memorable. No default for either: unset
 # means the form (or the send button) refuses rather than falling back to
 # something guessable. Set both in .env.

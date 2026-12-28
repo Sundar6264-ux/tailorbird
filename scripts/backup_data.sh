@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Daily data backup, meant to run from a real system cron job (see
-# check_drive_auth.py's docstring for why cron and not a Claude-session job,
+# check_drive_auth.py's docstring for why cron and not an LLM-session job,
 # which doesn't persist).
 #
 # Backs up everything that's real, per-server DATA and can't be recreated

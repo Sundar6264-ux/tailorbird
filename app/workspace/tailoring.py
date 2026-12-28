@@ -170,7 +170,7 @@ async def start_many(request, identity: dict, application_list: list[dict], vers
     Applications that share a base resume go together; each keeps its own job in the run. Returns a result
     dict per application id: {"ok": bool, "code": str, "message": str}."""
     from app import routes as _routes
-    import claude_service as cs, resume_store as rs, config as lconfig     # vendored, resolved by app/__init__.py
+    import llm_service as cs, resume_store as rs, config as lconfig     # vendored, resolved by app/__init__.py
     from app.workspace.snapshots import MIN_DESCRIPTION
 
     results: dict[str, dict] = {}

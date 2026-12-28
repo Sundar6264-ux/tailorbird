@@ -6,13 +6,13 @@ for (owner report, 2026-09-24):
 
 * instant mode: every call is an ordinary streamed request, there are no
   batches, so the email had no cost section at all;
-* the up-front Haiku fit read (worker._fit_verdicts), one direct call per job
+* the up-front fast-model fit read (worker._fit_verdicts), one direct call per job
   when skip-poor-fit or smart effort is on;
 * fit verification (app/intelligence/verify.py), which writes its own
   fit_review ledger rows.
 
 The first two go through the run's own API client, so `metered()` wraps that
-client and tallies the usage Anthropic reports on every direct response. Batch
+client and tallies the usage the LLM provider reports on every direct response. Batch
 calls (messages.batches.*) pass straight through and are still priced from
 their results, so nothing is counted twice. Fit verification builds its own
 client, so its ledger rows are collected instead (`collect_fit_rows`).
@@ -33,13 +33,13 @@ fit_rows: contextvars.ContextVar[list | None] = contextvars.ContextVar("run_fit_
 
 
 def _family(model: str | None) -> str:
-    return "haiku" if "haiku" in (model or "").lower() else "sonnet"
+    return "fast" if "haiku" in (model or "").lower() else "main"
 
 
-# A 5-minute cache write costs 1.25x base input, a 1-hour one 2x (Anthropic's
+# A 5-minute cache write costs 1.25x base input, a 1-hour one 2x (the LLM provider's
 # published rates). cost_model.CACHE_WRITE_MULTIPLIER is the 1-hour rate, right
 # for the batches (keyword match and tailoring always write with ttl "1h"), but
-# the direct fit read (claude_service.match_keywords) writes with the 5-minute
+# the direct fit read (llm_service.match_keywords) writes with the 5-minute
 # default and was priced at 2x (found 2026-10-01). Direct responses report the
 # split in usage.cache_creation, so each part is priced at its own rate.
 CACHE_WRITE_5M_MULTIPLIER = 1.25
@@ -47,8 +47,8 @@ CACHE_WRITE_5M_MULTIPLIER = 1.25
 
 def _price(totals: dict, family: str) -> float:
     """Full (non batch) price, the same formula as usage_report._cost without its discount."""
-    inp = cost_model.HAIKU_INPUT if family == "haiku" else cost_model.SONNET_INPUT
-    out = cost_model.HAIKU_OUTPUT if family == "haiku" else cost_model.SONNET_OUTPUT
+    inp = cost_model.FAST_INPUT if family == "fast" else cost_model.MAIN_INPUT
+    out = cost_model.FAST_OUTPUT if family == "fast" else cost_model.MAIN_OUTPUT
     write_5m = totals.get("cache_write_5m", 0)
     return (totals["input"] * inp + totals["output"] * out
             + (totals["cache_write"] - write_5m) * cost_model.CACHE_WRITE_MULTIPLIER * inp
@@ -62,7 +62,7 @@ class Meter:
     def __init__(self):
         self._lock = threading.Lock()
         self.totals = {f: {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0, "cache_write_5m": 0}
-                       for f in ("haiku", "sonnet")}
+                       for f in ("fast", "main")}
         self.calls = 0
 
     def add(self, message) -> None:
@@ -149,7 +149,7 @@ def combine(batch_usage: dict | None, meter: Meter, fit_cost: float, succeeded: 
             had_batches: bool = False) -> dict | None:
     """One usage dict in usage_report's shape, covering the whole run.
 
-    haiku/sonnet token counts and costs add the batch results and the direct
+    fast/main token counts and costs add the batch results and the direct
     calls; total_cost adds fit verification on top. `tailoring_cost` is the part
     the tailor_run ledger line records (fit verification has its own rows).
     The extra keys are read by `report_with_run_total` and ignored by the
@@ -160,11 +160,11 @@ def combine(batch_usage: dict | None, meter: Meter, fit_cost: float, succeeded: 
         return None
     zero = {"input": 0, "output": 0, "cache_write": 0, "cache_read": 0}
     out = {"skipped_results": (batch_usage or {}).get("skipped_results", 0)}
-    for f in ("haiku", "sonnet"):
+    for f in ("fast", "main"):
         b = (batch_usage or {}).get(f) or zero
         out[f] = {k: b.get(k, 0) + meter.totals[f][k] for k in zero}
         out[f"{f}_cost"] = (batch_usage or {}).get(f"{f}_cost", 0.0) + meter.cost(f)
-    out["tailoring_cost"] = out["haiku_cost"] + out["sonnet_cost"]
+    out["tailoring_cost"] = out["fast_cost"] + out["main_cost"]
     out["fit_verification_cost"] = fit_cost
     out["total_cost"] = out["tailoring_cost"] + fit_cost
     out["per_resume_cost"] = out["total_cost"] / succeeded if succeeded else None
@@ -174,7 +174,7 @@ def combine(batch_usage: dict | None, meter: Meter, fit_cost: float, succeeded: 
     return out
 
 
-_VENDORED_HEADING = re.compile(r"^Cost & token usage \(actual, from Anthropic.*\):$", re.M)
+_VENDORED_HEADING = re.compile(r"^Cost & token usage \(actual, from the LLM provider.*\):$", re.M)
 _VENDORED_TOTAL = re.compile(r"^  Total: ", re.M)
 
 
@@ -188,16 +188,16 @@ def report_with_run_total(original):
         if not usage or not usage.get("run_measured"):
             return text
         if usage.get("run_instant"):
-            heading = "Cost & token usage for the whole run (actual, from Anthropic's reported usage, instant mode at full price):"
+            heading = "Cost & token usage for the whole run (actual, from the LLM provider's reported usage, instant mode at full price):"
         elif usage.get("run_mixed"):
-            heading = ("Cost & token usage for the whole run (actual, from Anthropic's reported usage; batch calls at batch "
+            heading = ("Cost & token usage for the whole run (actual, from the LLM provider's reported usage; batch calls at batch "
                        "price, the up-front fit read at full price):")
         else:
-            heading = "Cost & token usage for the whole run (actual, from Anthropic's reported usage, batch price):"
+            heading = "Cost & token usage for the whole run (actual, from the LLM provider's reported usage, batch price):"
         text = _VENDORED_HEADING.sub(lambda _m: heading, text, count=1)
         if usage.get("fit_verification_cost"):
             text = _VENDORED_TOTAL.sub(
-                lambda _m: f"  Fit verification (Haiku, full price):                    -> ${usage['fit_verification_cost']:.4f}\n"
+                lambda _m: f"  Fit verification (the fast model, full price):                    -> ${usage['fit_verification_cost']:.4f}\n"
                            "  Total: ", text, count=1)
         return text
     return _build_report

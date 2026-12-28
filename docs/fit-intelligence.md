@@ -1,7 +1,7 @@
 # Shared fit intelligence (engine v2, 2026-09-22)
 
 One candidate/job fit engine for both apps: a free local preliminary verdict for every result, a
-bounded and batched Claude verification for the few jobs that matter, and tailoring that uses the
+bounded and batched LLM verification for the few jobs that matter, and tailoring that uses the
 verified result. Flag: `fit_intelligence` (`off | internal | pct:N | on`) in `FLOCKARA_FLAGS`, read by
 both apps. Everything is off with the flag off. Rollback: flag off, then `scripts/rollback_fit_intelligence.sql`.
 Status: admin preview only (see "Not verified / limits"). Who "internal" covers is the same in
@@ -18,9 +18,9 @@ classifies every job line (`classify.py`), matches it against a numbered evidenc
 (`evidence.py`) under distinctive evidence rules, reads the job family and seniority (`families.py`) and
 produces a **preliminary** verdict: `good_fit`, `needs_review`, `stretch` or `not_fit`. It is never
 authoritative. For a small set of jobs (the top five of a search, a job the person opens, every job sent
-to tailoring) Tailorbird asks Claude to **verify** it: one request per batch of up to five jobs, compact
+to tailoring) Tailorbird asks the model to **verify** it: one request per batch of up to five jobs, compact
 structured corrections only, merged back by Job Portal (`engine_v2.merge_verification`), which validates
-every correction and recomputes the **final** verdict. Claude can move a verdict either way; it never sets
+every correction and recomputes the **final** verdict. The model can move a verdict either way; it never sets
 one directly. Tailoring reads the final fit as guidance.
 
 ## Architecture decisions
@@ -68,9 +68,9 @@ one directly. Tailoring reads the final fit as guidance.
 8. **Fit aware ranking** (`rerank.py`, flag on, relevance sort): keyword relevance multiplied by family
    compatibility, seniority gap, work authorization (posting restrictions vs the profile's sponsorship
    need) and remote preference. Unrelated professions sink but stay visible.
-9. **Guidance is appended to the uncached tail of the Sonnet prompt** by
+9. **Guidance is appended to the uncached tail of the main-model prompt** by
    `legacy_patches._fixed_tailor_params`; the cached prefix stays byte identical (tested). No `app/legacy/*` edit.
-10. **Haiku scoring is not removed.** `scripts/fit_parity.py` compares first.
+10. **The fast model scoring is not removed.** `scripts/fit_parity.py` compares first.
 
 ## Flow
 
@@ -113,7 +113,7 @@ Engine v2 decides what is worth tailoring. A job is skipped only when the final
 verdict is `not_fit` AND a hard conflict is confirmed (a missing licence, a
 profession mismatch, work authorization); a soft shortfall never skips, and
 `not_fit` with nothing confirmed never skips. The vendored keyword-match floor is
-handed `floor=0` so it can no longer reject on its own Haiku score, which is still
+handed `floor=0` so it can no longer reject on its own fast-model score, which is still
 computed, still shown and still drives smart effort.
 
 Why: the two systems disagreed. In run `v4du--b6cjY` (12 jobs, 2026-09-23) the old
@@ -141,7 +141,7 @@ background key, legacy plain key.
 | `FIT_ENRICH_GLOBAL_DAILY_USD_CAP` | 2.00 | whole server, every trigger |
 | `FIT_ENRICH_MAX_INPUT_TOKENS` | 12000 | per request; uncited evidence trimmed to fit, cited never |
 | `FIT_ENRICH_MAX_OUTPUT_TOKENS` | 1200 | per request, compact JSON |
-| `FIT_ENRICH_MODEL` | Haiku 4.5 | chosen by the model gate below |
+| `FIT_ENRICH_MODEL` | the fast model | chosen by the model gate below |
 
 **Reservation** (`budget.py`): before each call the worst case is reserved as a `fit_review` ledger row
 (`cost_basis` reserved) inside `BEGIN IMMEDIATE`, after checking both caps; a call that would exceed a cap
@@ -156,13 +156,13 @@ did not spend (cap, locked key, Job Portal down) gives its attempt back.
 **Cache key**: account, evidence index version (resume plus Screening Profile preferences), job content
 hash, engine version string, verification prompt version, model. Any change is a new key.
 
-## Measured (2026-09-22, sandbox, real Haiku calls)
+## Measured (2026-09-22, sandbox, real fast-model calls)
 
 Labelled set (46 pairs, `evaluate-v2`): batched in fives, 427 input and 89 output tokens a job,
 $0.00087 a job, 3.0 s a call, 0 repairs, 0 retries, identical results on two runs. One job a request:
 1,149 and 113 tokens, $0.0017 a job (twice the cost: the evidence index is sent once per request).
-Sonnet 5 batched: $0.0053 a job, truncated 8 of 19 calls at 1,200 to 1,500 output tokens, 15 jobs left
-unverified, 3 labelled conflicts missed: fails the gate. **Haiku is the cheapest model that passes.**
+The main model batched: $0.0053 a job, truncated 8 of 19 calls at 1,200 to 1,500 output tokens, 15 jobs left
+unverified, 3 labelled conflicts missed: fails the gate. **The fast model is the cheapest model that passes.**
 
 Real postings and a real 142 line resume (evidence kept whole): 2,496 input and 158 output tokens a job,
 $0.0033 a job, 3 jobs a call on average, median model latency 6.9 s, fit queue wait about 1.2 s, first
@@ -178,7 +178,7 @@ accountant, marketing, data science, warehouse, junior frontend needing sponsors
 families, 46 labelled pairs, 13 years parsing cases. **Labels are `authored_pending_human_review`**: written
 alongside the engine, two corrected after the first real model run (recorded in the file). Gates use an
 oracle verifier derived from the labels, so they test the engine's verdict logic; the real model numbers
-above are measured separately with the same labels. All gates pass on the oracle. With real Haiku:
+above are measured separately with the same labels. All gates pass on the oracle. With real fast model:
 22/22 labelled hard conflicts give not_fit, no false not_fit, 100% of verdicts inside the labelled
 acceptable set, good_fit precision 8/9 = 0.89 against the strict label (the one miss is labelled
 acceptable), recall 0.89. Real corpus top five (7 profiles, 35 results, fit aware ranking): 0 profession
@@ -210,8 +210,8 @@ opened job, verification before tailoring, metrics), `ui_fixture.py` (Playwright
 
 * Labels are the engine author's, pending human review; n is small (9 good_fit predictions). Treat every
   gate number as provisional.
-* No full Sonnet tailoring run was repeated in round 3 (round 2's is the PDF factuality evidence);
-  verification before tailoring was measured through the real `prepare_run` without starting Sonnet.
+* No full main-model tailoring run was repeated in round 3 (round 2's is the PDF factuality evidence);
+  verification before tailoring was measured through the real `prepare_run` without starting the main model.
 * Round 2's sandbox run sent its results email through the real SMTP server to the account owner's own
   address; round 3 captures all sandbox mail.
 * No automated axe audit: the browser tests check roles, live regions, labels, text not colour alone and

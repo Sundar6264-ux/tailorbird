@@ -6,7 +6,7 @@ directly in the session cookie's payload (app/auth.py, `unlocked_keys` and
 payload is just base64, tamper-evident but fully readable by anyone who
 gets hold of the raw cookie value (an XSS payload, a rogue browser
 extension, a shared or public computer, a saved HAR file, an intermediary's
-access log). That meant a real, live Anthropic API key - unlocked once with
+access log). That meant a real, live LLM API key - unlocked once with
 its passphrase specifically so it does NOT need to be retyped - sat in
 plain sight in the browser's own cookie jar for up to 5 hours.
 

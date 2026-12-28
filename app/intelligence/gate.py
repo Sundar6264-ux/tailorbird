@@ -2,9 +2,9 @@
 
 Until 2026-09-24 two different systems judged the same pair and disagreed. The
 chips in Job Portal and the fit recorded on every run come from engine v2
-(requirement by requirement, verified by Claude for anything sent to tailoring).
-The gate that actually decided whether to spend a Sonnet call was the vendored
-keyword-match pass: a single Haiku score against `PRE_TAILOR_FLOOR`, default 60.
+(requirement by requirement, verified by the model for anything sent to tailoring).
+The gate that actually decided whether to spend a main-model call was the vendored
+keyword-match pass: a single fast-model score against `PRE_TAILOR_FLOOR`, default 60.
 
 They disagreed badly. In run v4du--b6cjY (12 jobs, 2026-09-23) the old floor
 rejected 8, and engine v2 rated 5 of those stretch or good_fit, including a
@@ -14,7 +14,7 @@ those jobs BECAUSE the product told them they fit.
 So v2 is the gate now: a job is skipped only when the engine says not_fit with a
 verified hard conflict (a missing licence, a profession mismatch, work
 authorization). Everything else is tailored, and the vendored floor is passed 0
-so it can no longer reject anything. The Haiku score is still computed and still
+so it can no longer reject anything. The fast-model score is still computed and still
 shown, it just no longer decides.
 
 FIT_TAILOR_GATE=legacy puts the old floor back.
@@ -34,7 +34,7 @@ _log = logging.getLogger("tailorbird.intelligence.gate")
 
 
 def mode() -> str:
-    """'v2' (engine v2 decides) or 'legacy' (the vendored Haiku floor decides)."""
+    """'v2' (engine v2 decides) or 'legacy' (the vendored fast-model floor decides)."""
     value = (os.environ.get("FIT_TAILOR_GATE", "v2") or "v2").strip().lower()
     return value if value in ("v2", "legacy") else "v2"
 
